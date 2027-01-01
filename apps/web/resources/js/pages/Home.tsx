@@ -1,5 +1,5 @@
-import { router, usePage } from '@inertiajs/react';
-import { Check, LogOut } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Check, LogOut, ShieldCheck } from 'lucide-react';
 import { SpeakButton } from '@/field/parts';
 import { Office } from '@/layouts/Office';
 import { products } from '@/lib/products';
@@ -25,6 +25,7 @@ const day = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', ye
 /** A farmer sees no office: pictures, a voice and the way out. The work itself arrives with the field app. */
 function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pack }) {
 	const t = texts(pack);
+	const { modulesOn } = usePage<{ modulesOn: string[] }>().props;
 	return (
 		<main lang={pack.language} className="flex min-h-dvh flex-col bg-maize px-5 py-6 font-field">
 			<div className="mx-auto flex w-full max-w-md flex-1 flex-col">
@@ -40,6 +41,15 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 					<Picture name="tray" size={150} />
 					<p className="text-[25px] font-bold leading-snug">{t('farmer.soon')}</p>
 				</div>
+				{modulesOn.includes('farmers') && (
+					<Link
+						href="/my/answers"
+						className="mb-3 flex min-h-18 items-center justify-center gap-3 rounded-3xl bg-beetroot text-xl font-bold text-white"
+					>
+						<ShieldCheck size={29} aria-hidden="true" />
+						{t('farmer.consent.mine')}
+					</Link>
+				)}
 				<button
 					type="button"
 					onClick={() => router.post('/sign-out')}

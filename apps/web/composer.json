@@ -33,7 +33,8 @@
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/",
             "Modules\\ChangeHistory\\": "modules/change-history/src/",
-            "Modules\\Landing\\": "modules/landing/src/"
+            "Modules\\Landing\\": "modules/landing/src/",
+            "Modules\\Farmers\\": "modules/farmers/src/"
         }
     },
     "autoload-dev": {

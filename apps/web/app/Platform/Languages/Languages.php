@@ -39,7 +39,7 @@ class Languages
      */
     public function pack(string $language, string $group): array
     {
-        return Cache::remember(self::CACHE."{$language}.{$group}", 3600, function () use ($language, $group): array {
+        return Cache::remember($this->cacheKey($language, $group), 3600, function () use ($language, $group): array {
             $texts = $voices = [];
             foreach ($this->rows($language, $group) as $row) {
                 $texts[$row['key']] = $row['text'] ?? $row['source'];
@@ -150,10 +150,18 @@ class Languages
         return $this->source($this->groupOf($key))[$key];
     }
 
+    /** The content of the files is part of the key, so a release with new texts shows them at once. */
+    private function cacheKey(string $language, string $group): string
+    {
+        $files = array_map(fn (string $one) => (string) @md5_file(base_path("texts/{$one}/{$group}.json")), ['en', $language]);
+
+        return self::CACHE."{$language}.{$group}.".md5(implode($files));
+    }
+
     private function forget(string $language): void
     {
         foreach (array_keys(self::GROUPS) as $group) {
-            Cache::forget(self::CACHE."{$language}.{$group}");
+            Cache::forget($this->cacheKey($language, $group));
         }
     }
 

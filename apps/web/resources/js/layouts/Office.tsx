@@ -15,6 +15,7 @@ import {
 	Palette,
 	Plug,
 	Shapes,
+	Sprout,
 	UserRound,
 	Users,
 	X,
@@ -61,6 +62,14 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: 'People',
 		items: [
+			{
+				href: '/hq/farmers',
+				name: 'Farmers',
+				icon: Sprout,
+				tile: 'bg-maize text-soil',
+				module: 'farmers',
+				may: 'farmers.see',
+			},
 			{ href: '/hq/people', name: 'People', icon: Users, tile: 'bg-spinach text-white', may: 'people.see' },
 			{
 				href: '/hq/areas',

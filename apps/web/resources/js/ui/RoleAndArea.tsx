@@ -78,11 +78,14 @@ export function AreaChooser({
 	smallest,
 	chosen,
 	onChoose,
+	only: onlyLevel,
 }: {
 	starts: Pick<Area, 'id' | 'name' | 'level'>[];
 	smallest: Role['level'];
 	chosen: Pick<Area, 'id' | 'name'> | null;
 	onChoose: (area: Area | null) => void;
+	/** For a thing that lives in one ward: then a whole region cannot be chosen. */
+	only?: Role['level'];
 }) {
 	const [at, setAt] = useState<string | null>(starts.length === 1 ? (starts[0]?.id ?? null) : null);
 	const [here, setHere] = useState<Here | null>(null);
@@ -106,7 +109,8 @@ export function AreaChooser({
 	useEffect(() => {
 		if (only) onChoose(only);
 	}, [only]);
-	const fits = (level: Area['level']) => order.indexOf(level) <= order.indexOf(smallest);
+	const fits = (level: Area['level']) =>
+		(!onlyLevel || level === onlyLevel) && order.indexOf(level) <= order.indexOf(smallest);
 	const startPlaces = starts.map((start) => start.id);
 	const firstAllowed = here?.line.findIndex((area) => startPlaces.includes(area.id)) ?? 0;
 	const row =

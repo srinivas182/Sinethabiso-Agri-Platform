@@ -96,7 +96,7 @@ class AreasController
     public function choose(Request $request): JsonResponse
     {
         $area = $request->query('in') === null ? Area::nation() : Area::findOrFail((string) $request->query('in'));
-        abort_unless($this->access->may($request->user(), 'people.see'), 403);
+        abort_unless($this->access->may($request->user(), 'people.see') || $this->access->may($request->user(), 'farmers.see'), 403);
 
         return response()->json([
             'line' => $area->line()->map(fn (Area $one) => $this->toPage($one)),

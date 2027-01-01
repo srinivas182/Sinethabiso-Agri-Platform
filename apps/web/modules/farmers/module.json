@@ -5,7 +5,7 @@
     "product": "field",
     "icon": "users",
     "needs": [],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 4,
     "order": 10
