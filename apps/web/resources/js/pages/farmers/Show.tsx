@@ -5,6 +5,7 @@ import {
 	Camera,
 	ChevronRight,
 	FileText,
+	Footprints,
 	IdCard,
 	MapPin,
 	Pencil,
@@ -24,6 +25,7 @@ import type { Planting, Plot } from '@/lib/crops';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
 import { happenings } from '@/lib/history';
 import type { Pack } from '@/lib/texts';
+import type { Visit } from '@/lib/wards';
 import { exact, type Slip } from '@/lib/weighing';
 import { Button } from '@/ui/Button';
 import { Face } from '@/ui/Face';
@@ -33,6 +35,7 @@ import { GradeMark } from '@/ui/GradeMark';
 import { Panel } from '@/ui/Panel';
 import { Picture } from '@/ui/Picture';
 import { Status } from '@/ui/Status';
+import { VisitForm, VisitRow } from '@/ui/VisitParts';
 
 interface Props {
 	farmer: SmallFarmer & {
@@ -53,6 +56,7 @@ interface Props {
 	parts: {
 		animals?: Group[];
 		slips?: Slip[];
+		visits?: Visit[];
 		farm?: { plots: Plot[]; plantings: Planting[] };
 		lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[];
 	};
@@ -283,7 +287,7 @@ export default function Show(props: Props) {
 		doubles = [],
 		history,
 	} = props;
-	const [open, setOpen] = useState<'change' | 'paper' | 'leave' | 'ask' | null>(null);
+	const [open, setOpen] = useState<'change' | 'paper' | 'leave' | 'ask' | 'visit' | null>(null);
 	const [merging, setMerging] = useState<SmallFarmer | null>(null);
 	const [erasing, setErasing] = useState<Props['documents'][number] | null>(null);
 	const [problem, setProblem] = useState('');
@@ -568,6 +572,26 @@ export default function Show(props: Props) {
 						</Link>
 					</section>
 				)}
+				{parts.visits && (
+					<section>
+						<div className="mb-3 flex items-center justify-between gap-3">
+							<h2 className="text-2xl">Visits</h2>
+							{canWrite && !farmer.left && (
+								<Button icon={Footprints} onClick={() => setOpen('visit')}>
+									I was there
+								</Button>
+							)}
+						</div>
+						{parts.visits.length === 0 && (
+							<p className="rounded-2xl bg-mist p-5 text-lg">Nobody was at this farm yet.</p>
+						)}
+						<ul className="grid gap-2">
+							{parts.visits.map((one) => (
+								<VisitRow key={one.id} visit={one} />
+							))}
+						</ul>
+					</section>
+				)}
 				{parts.animals && (
 					<section>
 						<h2 className="mb-3 text-2xl">Animals</h2>
@@ -716,6 +740,7 @@ export default function Show(props: Props) {
 
 			{open === 'change' && <Change {...props} onClose={() => setOpen(null)} />}
 			{open === 'paper' && <AddPaper id={farmer.id} kinds={documentKinds} onClose={() => setOpen(null)} />}
+			{open === 'visit' && <VisitForm farmer={farmer} onClose={() => setOpen(null)} />}
 			{open === 'leave' && <Leave farmer={farmer} onClose={() => setOpen(null)} />}
 			{open === 'ask' && (
 				<Panel title={`Ask ${farmer.name}`} onClose={() => setOpen(null)}>

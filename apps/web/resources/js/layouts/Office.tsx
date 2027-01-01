@@ -5,12 +5,15 @@ import {
 	Blocks,
 	CircleCheck,
 	Egg,
+	Footprints,
 	GraduationCap,
 	History,
 	House,
 	IdCard,
 	Inbox,
 	Languages,
+	LayoutDashboard,
+	ListChecks,
 	LogOut,
 	type LucideIcon,
 	MapPinned,
@@ -55,6 +58,14 @@ const groups: { name: string; items: Item[] }[] = [
 			{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil', may: 'modules.manage' },
 			{ href: '/home', name: 'Home', icon: House, tile: 'bg-maize text-soil', unless: 'modules.manage' },
 			{
+				href: '/hq/wards',
+				name: 'Wards today',
+				icon: LayoutDashboard,
+				tile: 'bg-spinach text-white',
+				module: 'dashboards',
+				may: 'reports.see',
+			},
+			{
 				href: '/hq/demo-requests',
 				name: 'Demo requests',
 				icon: Inbox,
@@ -67,6 +78,21 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: 'People',
 		items: [
+			{
+				href: '/hq/jobs',
+				name: 'Jobs',
+				icon: ListChecks,
+				tile: 'bg-water text-white',
+				module: 'visits',
+			},
+			{
+				href: '/hq/visits',
+				name: 'Visits',
+				icon: Footprints,
+				tile: 'bg-beetroot text-white',
+				module: 'visits',
+				may: 'farmers.see',
+			},
 			{
 				href: '/hq/farmers',
 				name: 'Farmers',

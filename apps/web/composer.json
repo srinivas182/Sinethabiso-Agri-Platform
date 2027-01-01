@@ -39,7 +39,9 @@
             "Modules\\Training\\": "modules/training/src/",
             "Modules\\Crops\\": "modules/crops/src/",
             "Modules\\Livestock\\": "modules/livestock/src/",
-            "Modules\\Weighing\\": "modules/weighing/src/"
+            "Modules\\Weighing\\": "modules/weighing/src/",
+            "Modules\\Visits\\": "modules/visits/src/",
+            "Modules\\Dashboards\\": "modules/dashboards/src/"
         }
     },
     "autoload-dev": {

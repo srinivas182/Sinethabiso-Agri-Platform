@@ -8,7 +8,7 @@ import { useField, useStored } from '@/state';
 import { Btn, Chip, Field, Head, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame, Sheet } from './Frame';
-import { care, factNames, factText, jobs, kilos, purposeNames, seen, sick, when } from './words';
+import { care, factNames, factText, jobs, kilos, purposeNames, seen, sick, states, when } from './words';
 
 const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.add') return 'New training day';
@@ -27,6 +27,8 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'weigh.change') return `Slip ${work.data.number} is wrong`;
 	if (work.kind === 'weigh.grade')
 		return work.data.grade === 'refused' ? 'Refused' : `Grade ${work.data.grade}`;
+	if (work.kind === 'visit.add') return `Visit: ${states[work.data.state].name}`;
+	if (work.kind === 'job.done') return 'Job is done';
 	if (work.kind === 'animals.add') return `${work.data.number} new animals`;
 	if (work.kind === 'animals.end') return 'Animals finished';
 	if (work.kind === 'animals.problem') return `Help: ${sick[work.data.kind]?.name}`;
@@ -168,6 +170,7 @@ export function Outbox({ go }: { go: Go }) {
 	if (!work || !photos || !names) return <Frame go={go}>{null}</Frame>;
 	const waiting = work.filter((one) => one.state === 'waiting');
 	const name = (id: string) => days?.[id] ?? (/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
+	const title = (one: WorkRow) => (one.kind === 'job.done' ? one.data.title : name(one.farmer));
 	const nothing = work.length + photos.length === 0;
 	return (
 		<Frame go={go}>
@@ -194,9 +197,9 @@ export function Outbox({ go }: { go: Go }) {
 				)}
 				{work.map((one) =>
 					one.state === 'conflict' ? (
-						<Conflict key={one.id} work={one} name={name(one.farmer)} />
+						<Conflict key={one.id} work={one} name={title(one)} />
 					) : one.state === 'refused' ? (
-						<Refused key={one.id} work={one} name={name(one.farmer)} text={what(one, lessons ?? {})} />
+						<Refused key={one.id} work={one} name={title(one)} text={what(one, lessons ?? {})} />
 					) : null,
 				)}
 				{photos
@@ -214,10 +217,10 @@ export function Outbox({ go }: { go: Go }) {
 						</View>
 					))}
 				{[
-					...waiting.map((one) => ({ id: one.id, farmer: one.farmer, text: what(one, lessons ?? {}) })),
+					...waiting.map((one) => ({ id: one.id, name: title(one), text: what(one, lessons ?? {}) })),
 					...photos
 						.filter((one) => one.state === 'waiting')
-						.map((one) => ({ id: one.id, farmer: one.farmer, text: 'Photo' })),
+						.map((one) => ({ id: one.id, name: name(one.farmer), text: 'Photo' })),
 				].map((one) => (
 					<View
 						key={one.id}
@@ -232,7 +235,7 @@ export function Outbox({ go }: { go: Go }) {
 					>
 						<View style={{ flex: 1 }}>
 							<Txt w="bold" size={20}>
-								{name(one.farmer)}
+								{one.name}
 							</Txt>
 							<Txt>{one.text}</Txt>
 						</View>

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Platform\Field\WardParts;
 use App\Platform\Health\Health;
 use App\Platform\Health\WorkerBeat;
 use App\Platform\Modules\ModuleManager;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Crops;
+use Modules\Dashboards;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Livestock;
@@ -22,6 +24,7 @@ use Modules\Training\Lesson;
 use Modules\Training\Needs;
 use Modules\Training\StartContent;
 use Modules\Training\Training;
+use Modules\Visits;
 use Modules\Weighing;
 
 /** Invented people and areas with a known password, for tests and previews. It refuses to run in production. */
@@ -86,9 +89,11 @@ class MakeDemo extends Command
         $son = User::firstOrCreate(['email' => 'sizwe@example.com'], ['name' => 'Sizwe', 'phone' => '+27820000001']);
         Assignment::firstOrCreate(['user_id' => $son->id, 'role' => 'farmer', 'area_id' => $places['ward']->id]);
 
-        // A second field officer: one phone gets only a few sign-in codes in an hour, and the tests need more.
+        // More field officers: one phone gets only a few sign-in codes in an hour, and the tests need more.
         $ntombi = User::firstOrCreate(['email' => 'second-officer@example.com'], ['name' => 'Ntombi', 'phone' => '+27820000040', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $ntombi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+        $vusi = User::firstOrCreate(['email' => 'third-officer@example.com'], ['name' => 'Vusi', 'phone' => '+27820000041', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $vusi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
         if (! $modules->isOn('field-app')) {
             $modules->switch('field-app', true);
@@ -114,10 +119,63 @@ class MakeDemo extends Command
         }
         $this->weighing($places['ward'], User::where('email', 'weighing-clerk@example.com')->sole(), User::where('email', 'quality-checker@example.com')->sole());
 
+        foreach (['visits', 'dashboards'] as $module) {
+            if (! $modules->isOn($module)) {
+                $modules->switch($module, true);
+            }
+        }
+        $this->wards($places['region'], $places['ward']);
+
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    /** Three more wards to compare: a good one, one to watch, and one that needs help. */
+    private function wards(Area $region, Area $ward): void
+    {
+        if (Visits\Visit::exists()) {
+            return;
+        }
+        $rounds = app(Visits\Rounds::class);
+        $officer = User::where('email', 'field-officer@example.com')->sole();
+        $boss = User::where('email', 'ward-manager@example.com')->sole();
+        $find = fn (string $name): Farmer => Farmer::where('name', $name)->where('area_id', $ward->id)->with('area')->sole();
+        Farmer::whereKey($find('Thandi')->id)->update(['latitude' => -28.301, 'longitude' => 31.402]);
+        Farmer::whereKey($find('Bheki Mthembu')->id)->update(['latitude' => -28.322, 'longitude' => 31.431]);
+        $rounds->visit($officer, $find('Thandi'), ['state' => 'good', 'about' => ['crops', 'advice'], 'note' => 'The spinach looks strong'], now()->subDays(4));
+        $rounds->visit($officer, $find('Gogo Maseko'), ['state' => 'watch', 'about' => ['animals'], 'next' => today()->toDateString()], now()->subDays(7));
+        $rounds->visit($officer, $find('Bheki Mthembu'), ['state' => 'good', 'about' => ['water']], now()->subDays(45));
+        $rounds->give($boss, $ward, ['kind' => 'visit', 'for' => $officer->id, 'farmer' => $find('Jabu Ndlovu')->id, 'due' => today()->addDay()->toDateString(), 'words' => 'Look at the peach trees']);
+        $rounds->give($boss, $ward, ['kind' => 'repair', 'for' => $officer->id, 'due' => today()->toDateString(), 'words' => 'The gate behind the school']);
+        $late = $rounds->give($boss, $ward, ['kind' => 'other', 'for' => $officer->id, 'due' => today()->toDateString(), 'words' => 'Count the empty crates']);
+        $late->update(['due_on' => today()->subDays(2)]);
+
+        $names = ['Anele', 'Bafana', 'Cebile', 'Duduzile', 'Enhle', 'Fikile', 'Gugu', 'Hlengiwe', 'Innocent', 'Jabulani', 'Khethiwe', 'Lungile', 'Mandla', 'Nonhlanhla'];
+        $all = ['photo' => false, 'place' => true, 'messages' => true, 'share' => false];
+        // ward => [field officers, manager, farmers, how many were visited, how many answered everything]
+        foreach (['Ward 11' => [1, 'Nokuthula', 8, 7, 8], 'Ward 31' => [1, 'Mxolisi', 14, 3, 5], 'Ward 44' => [0, null, 9, 6, 9]] as $name => [$officers, $manager, $farmers, $visited, $asked]) {
+            $there = Area::where('parent_id', $region->id)->where('name', $name)->sole();
+            foreach (array_filter(['ward-manager' => $manager, 'field-officer' => $officers > 0 ? 'Officer of '.$name : null]) as $role => $who) {
+                $person = User::firstOrCreate(['email' => $role.'-'.Str::slug($name).'@example.com'], ['name' => $who, 'phone' => '+2783000'.substr($name, 5).($role === 'field-officer' ? '01' : '02'), 'password' => self::PASSWORD]);
+                Assignment::firstOrCreate(['user_id' => $person->id, 'role' => $role, 'area_id' => $there->id]);
+            }
+            foreach (array_slice($names, 0, $farmers) as $n => $who) {
+                $farmer = app(Farmers::class)->add($officer, $there, [
+                    'name' => "{$who} of {$name}", 'farms' => [Farmer::FARMS[$n % 6]], 'face' => $n % 8, 'latitude' => -28.4 - ($n * 7 % 11) / 100, 'longitude' => 31.5 + ($n * 5 % 13) / 100,
+                ], $n < $asked ? $all : ['place' => true])->load('area');
+                if ($name === 'Ward 11' && $n < 6) {
+                    app(Training::class)->learn($officer, $farmer, Lesson::where('key', 'clean-harvest')->sole(), [0, 1, 0], now());
+                }
+                if ($n < $visited) {
+                    $rounds->visit($officer, $farmer, ['state' => $n === 1 && $name === 'Ward 31' ? 'help' : 'good', 'about' => ['crops'], 'note' => $n === 1 ? 'The well is dry' : null], now()->subDays($n + 2));
+                }
+            }
+        }
+        foreach (Area::where('parent_id', $region->id)->where('level', 'ward')->get() as $one) {
+            Dashboards\CountWard::count($one, app(WardParts::class));
+        }
     }
 
     private function crops(Area $ward, User $officer): void

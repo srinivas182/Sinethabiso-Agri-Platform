@@ -5,6 +5,7 @@ import { type Api, Offline, SignedOut } from './api';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { cleanId, cleanPhone } from './id-number';
 import { easyPin, Pin } from './pin';
+import { inOrder, nextFor } from './round';
 import { alike, Store } from './store';
 import { Sync } from './sync';
 import type {
@@ -824,5 +825,93 @@ describe('the scale', () => {
 		expect(server.photos).toEqual(['slip:270115-AAAAA-AAAAA']);
 		expect(await store.counts()).toMatchObject({ farmers: 1, waiting: 0 });
 		expect(await store.toGrade()).toHaveLength(1);
+	});
+});
+
+describe('the round', () => {
+	const visit = (more: object = {}) => ({
+		...{ farmer: 'nomsa', id: 'v1', state: 'good' as const, about: [], note: null, next: null, card: false },
+		...more,
+	});
+	const job = (id: string, more: object = {}) => ({
+		...{
+			id,
+			kind: 'other',
+			words: 'Count the crates',
+			due: '2027-01-15',
+			by: 'Naledi',
+			late: false,
+			farmer: null,
+		},
+		...more,
+	});
+	const news = (jobs: ReturnType<typeof job>[]) => ({
+		news: { round: { mark: 'r', value: { visits: true, every: 30, jobs } } },
+	});
+
+	it('puts who needs us most on top', () => {
+		const known = (id: string, last: string, more: object = {}) =>
+			atServer({ id, name: id, visit: { last, state: 'good', next: null, by: 'Sipho', ...more } });
+		const sick = { id: 'x', kind: 'worms', note: null, photo: false, answer: null, by: null, open: true };
+		const planting = {
+			id: 'p',
+			crop: 'c',
+			plot: null,
+			day: '2026-11-01',
+			plants: 1,
+			variety: null,
+			lost: 0,
+			kg: 0,
+		};
+		const all = [
+			known('anna', '2026-12-10'),
+			known('bheki', '2026-12-01'),
+			known('cindy', '2027-01-10', { next: '2027-01-14' }),
+			known('dumi', '2027-01-12', { state: 'help' }),
+			known('elsie', '2027-01-13'),
+			atServer({ id: 'fana', name: 'fana' }),
+			{
+				...known('gugu', '2027-01-14'),
+				farm: { plots: [], plantings: [{ ...planting, safe: null, diary: [], problems: [sick] }] },
+			},
+		];
+		const order = inOrder(all, '2027-01-15', 30).map(({ farmer, next }) => `${farmer.id}:${next.why}`);
+		expect(order).toEqual([
+			'dumi:help',
+			'gugu:help',
+			'cindy:promised',
+			'fana:never',
+			'bheki:long',
+			'anna:long',
+		]);
+		expect(nextFor(all[6] as Farmer, '2027-01-15', 30)?.problem).toBe('worms');
+	});
+	it('takes a farm from the list at once, also without network, and the job to go there', async () => {
+		const go = job('j1', { kind: 'visit', farmer: { id: 'nomsa', name: 'Nomsa', phone: null } });
+		await store.receive(page([atServer()], news([go, job('j2')])));
+		expect((await store.toVisit('2027-01-15', 5)).amount).toBe(1);
+		server.breaks = 'before';
+		await store.visit({ kind: 'visit.add', data: visit() });
+		await store.jobDone({ kind: 'job.done', data: { task: 'j2', title: 'Count', answer: null } });
+		await sync.now();
+		expect((await store.toVisit(new Date().toISOString().slice(0, 10), 5)).amount).toBe(0);
+		expect(await store.myJobs()).toEqual([]);
+		expect(await store.counts()).toMatchObject({ farmers: 1, waiting: 2 });
+		server.breaks = 'never';
+		server.pages = [page([])];
+		await sync.now();
+		expect(server.order).toEqual(['visit.add:nomsa', 'job.done:j2']);
+		// Sent, and still not on the list before the next news.
+		expect(await store.myJobs()).toEqual([]);
+		expect((await store.farmer('nomsa'))?.visit).toMatchObject({ state: 'good', by: 'Sipho' });
+	});
+	it('gives a job back when the office refuses it and somebody throws it away', async () => {
+		await store.receive(page([], news([job('j2')])));
+		server.answers = () => ({ status: 'refused', message: 'This job was taken back.' });
+		await store.jobDone({ kind: 'job.done', data: { task: 'j2', title: 'Count', answer: 'x' } });
+		await sync.now();
+		const [refused] = await store.work('refused');
+		await store.throwAway(refused?.id ?? '');
+		expect((await store.myJobs()).map((one) => one.id)).toEqual(['j2']);
 	});
 });

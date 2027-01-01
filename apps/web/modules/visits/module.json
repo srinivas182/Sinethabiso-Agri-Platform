@@ -1,0 +1,15 @@
+{
+    "key": "visits",
+    "name": "Visits and jobs",
+    "description": "Who visits which farm, and who does what until when.",
+    "product": "field",
+    "icon": "footprints",
+    "needs": [
+        "farmers"
+    ],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 10,
+    "order": 16,
+    "provider": "Modules\\Visits\\VisitsServiceProvider"
+}

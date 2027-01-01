@@ -44,7 +44,7 @@ jobs:
   devices:
     name: computer, tablet and small phone
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     services:
       postgres:
         image: postgres:18-alpine

@@ -2,8 +2,11 @@
 
 namespace Modules\Training;
 
+use App\Models\User;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\WardParts;
 use App\Platform\Modules\ModuleManager;
+use App\Platform\People\Area;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -12,7 +15,7 @@ use Modules\Farmers\FarmerMerged;
 
 class TrainingServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts): void
+    public function boot(FieldParts $parts, WardParts $wards): void
     {
         $work = fn (): PhoneWork => $this->app->make(PhoneWork::class);
         $parts->work('training', 'training.add', fn ($me, $data, $at) => $work()->plan($me, $data, $at));
@@ -33,6 +36,8 @@ class TrainingServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->job(new CountNeeds)->dailyAt('02:10')->onOneServer());
 
+        $wards->number('training', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
+        $wards->waits('training', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Training::class)->move($one->double, $one->keep));
     }
 }

@@ -1,5 +1,6 @@
 import { applyAnimals, isAnimals } from './animals';
 import { applyFarm, isFarm } from './farm';
+import { applyVisit, inOrder, isVisit } from './round';
 import type {
 	AnimalWork,
 	Answer,
@@ -8,6 +9,7 @@ import type {
 	Facts,
 	Farmer,
 	FarmWork,
+	Job,
 	NewDay,
 	NewFarmer,
 	News,
@@ -15,6 +17,7 @@ import type {
 	Product,
 	Purpose,
 	Result,
+	RoundWork,
 	Slip,
 	ToGrade,
 	WeighWork,
@@ -91,7 +94,8 @@ const fresh = (data: NewFarmer): Farmer => ({
 });
 
 /** Work that belongs to no farmer on this phone: a training day, or a slip that waits for a grade. */
-const isDay = (kind: string) => kind === 'training.add' || kind === 'training.done' || kind === 'weigh.grade';
+const isDay = (kind: string) =>
+	kind === 'training.add' || kind === 'training.done' || kind === 'weigh.grade' || kind === 'job.done';
 
 /** What a farmer knows after this. Knowing stays, also when somebody takes back that she came. */
 function learn(farmer: Farmer, lesson: string, now: 'came' | 'passed' | null): Farmer {
@@ -134,6 +138,8 @@ function apply(
 		const slips = applySlips(farmer, work as WeighWork, products, by, work.at ?? '');
 		return { ...farmer, slips };
 	}
+	if (isVisit(work.kind) && work.kind === 'visit.add')
+		return { ...farmer, visit: applyVisit(farmer.visit, work, by, work.at ?? '') };
 	if (isAnimals(work.kind)) {
 		const today = new Date().toISOString().slice(0, 10);
 		return { ...farmer, animals: applyAnimals(farmer.animals, work as AnimalWork, by, today) };
@@ -339,6 +345,37 @@ export class Store {
 				await this.putPhoto(work.data.farmer, photo, `animal:${work.data.id}`);
 			await this.refresh(work.data.farmer);
 		});
+	}
+
+	// Visits and jobs
+
+	visit(work: Extract<RoundWork, { kind: 'visit.add' }>) {
+		return this.write(async () => {
+			await this.note(work, work.data.farmer);
+			await this.refresh(work.data.farmer);
+		});
+	}
+	jobDone(work: Extract<RoundWork, { kind: 'job.done' }>) {
+		return this.write(() => this.note(work, work.data.task));
+	}
+	/** Without what was done on this phone. A visit also does the job to go there. */
+	async myJobs(): Promise<Job[]> {
+		const work = await this.work();
+		const done = new Set(work.filter((one) => one.kind === 'job.done').map((one) => one.farmer));
+		const visited = new Set(work.filter((one) => one.kind === 'visit.add').map((one) => one.farmer));
+		return ((await this.news('round'))?.jobs ?? []).filter(
+			(one) => !done.has(one.id) && !(one.kind === 'visit' && one.farmer && visited.has(one.farmer.id)),
+		);
+	}
+	async toVisit(today: string, limit: number) {
+		const every = (await this.news('round'))?.every ?? 30;
+		const rows = await this.db.all<{ local: string }>('SELECT local FROM farmers');
+		const all = inOrder(
+			rows.map((row) => JSON.parse(row.local) as Farmer),
+			today,
+			every,
+		);
+		return { amount: all.length, farms: all.slice(0, limit) };
 	}
 
 	// The scale
@@ -590,6 +627,7 @@ export class Store {
 				if (!row) continue;
 				if (result.status === 'done' && row.kind.startsWith('training.')) await this.keepDay(row);
 				if (result.status === 'done' && row.kind === 'weigh.grade') await this.keepGrade(row.farmer);
+				if (result.status === 'done') await this.keepJobs(row);
 				if (result.status === 'done' && isDay(row.kind))
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
 				else if (result.status === 'done') {
@@ -693,6 +731,19 @@ export class Store {
 		if (!news) return;
 		const value = { ...news, queue: news.queue.filter((one) => one.number !== number) };
 		await this.db.run(`UPDATE news SET value = ? WHERE name = 'weighing'`, [JSON.stringify(value)]);
+	}
+
+	/** Done and sent: it is not on the list any more, also before the next news. */
+	private async keepJobs(work: WorkRow) {
+		if (work.kind !== 'job.done' && work.kind !== 'visit.add') return;
+		const news = await this.news('round');
+		if (!news) return;
+		const jobs = news.jobs.filter((one) =>
+			work.kind === 'job.done'
+				? one.id !== work.farmer
+				: one.kind !== 'visit' || one.farmer?.id !== work.farmer,
+		);
+		await this.db.run(`UPDATE news SET value = ? WHERE name = 'round'`, [JSON.stringify({ ...news, jobs })]);
 	}
 
 	private async note(work: Work, farmer: string) {

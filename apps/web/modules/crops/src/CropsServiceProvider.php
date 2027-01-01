@@ -2,8 +2,11 @@
 
 namespace Modules\Crops;
 
+use App\Models\User;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\Produce;
+use App\Platform\Field\WardParts;
+use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
@@ -16,7 +19,7 @@ use Modules\Farmers\Purpose;
 
 class CropsServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts): void
+    public function boot(FieldParts $parts, WardParts $wards): void
     {
         $phone = fn (): PhoneFarm => $this->app->make(PhoneFarm::class);
         foreach (['plot.add' => 'plot', 'planting.add' => 'planting', 'crop.care' => 'care', 'crop.harvest' => 'harvest', 'crop.problem' => 'problem', 'planting.end' => 'end'] as $kind => $about) {
@@ -37,6 +40,9 @@ class CropsServiceProvider extends ServiceProvider
                 DB::table('plots')->where('farmer_id', $farmer->id)->whereNotNull('shape')->update(['shape' => null]);
             }
         });
+        $wards->number('crops', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
+        $wards->waits('crops', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
+        $wards->call('crops', fn (Area $ward): array => $this->app->make(WardNumbers::class)->calls($ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Farm::class)->move($one->double, $one->keep));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

@@ -15,6 +15,7 @@ import { Home } from './screens/Home';
 import { Lesson } from './screens/Lesson';
 import { New } from './screens/New';
 import { Outbox } from './screens/Outbox';
+import { Round, Visit } from './screens/Round';
 import { PinScreen, SignIn } from './screens/SignIn';
 import { Lessons, Need, PlanDay, Training, TrainingDay } from './screens/Training';
 import { Slip, Slips, Weigh } from './screens/Weigh';
@@ -31,6 +32,8 @@ export type Place =
 	| { name: 'farm'; id: string }
 	| { name: 'animals'; id: string }
 	| { name: 'weigh'; farmer?: string }
+	| { name: 'round' }
+	| { name: 'visit'; farmer: string; card?: boolean }
 	| { name: 'slips' }
 	| { name: 'slip'; farmer: string; number: string; fresh?: boolean }
 	| { name: 'grade' }
@@ -59,7 +62,11 @@ function Screens() {
 			setPath(
 				path
 					.slice(0, -1)
-					.filter((one, n) => n === 0 || (one.name !== 'new' && one.name !== 'plan' && one.name !== 'weigh')),
+					.filter(
+						(one, n) =>
+							n === 0 ||
+							(one.name !== 'new' && one.name !== 'plan' && one.name !== 'weigh' && one.name !== 'visit'),
+					),
 			);
 			return true;
 		});
@@ -80,6 +87,8 @@ function Screens() {
 				{now.name === 'farm' && <Farm key={now.id} go={go} id={now.id} />}
 				{now.name === 'animals' && <Animals key={now.id} go={go} id={now.id} />}
 				{now.name === 'weigh' && <Weigh key={path.length} go={go} farmer={now.farmer} />}
+				{now.name === 'round' && <Round go={go} />}
+				{now.name === 'visit' && <Visit key={path.length} go={go} id={now.farmer} card={now.card} />}
 				{now.name === 'slips' && <Slips go={go} />}
 				{now.name === 'slip' && (
 					<Slip key={now.number} go={go} farmer={now.farmer} number={now.number} fresh={now.fresh} />
