@@ -1,0 +1,12 @@
+{
+    "key": "messages",
+    "name": "Messages and voice",
+    "description": "WhatsApp, SMS and voice calls in local languages.",
+    "product": "shared",
+    "icon": "message-circle",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 12,
+    "order": 60
+}

@@ -1,0 +1,12 @@
+{
+    "key": "ai-helper",
+    "name": "AI helper",
+    "description": "Ask by voice and get an answer with its source.",
+    "product": "shared",
+    "icon": "sparkles",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 20,
+    "order": 61
+}

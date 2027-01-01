@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Platform\Modules\ModuleManager;
+use App\Platform\Modules\ModuleRegistry;
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    public function share(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'customer' => config('tshala.customer'),
+            'me' => fn () => $request->user()?->only(['name', 'email', 'is_owner', 'language']),
+            'modulesOn' => fn () => $request->user() === null ? [] : array_values(array_filter(
+                array_keys(app(ModuleRegistry::class)->all()),
+                fn (string $key) => app(ModuleManager::class)->isOn($key),
+            )),
+            'notice' => fn () => $request->session()->get('notice'),
+        ];
+    }
+}

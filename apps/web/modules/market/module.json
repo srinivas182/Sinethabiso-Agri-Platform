@@ -1,0 +1,14 @@
+{
+    "key": "market",
+    "name": "Busane Market",
+    "description": "Lots, prices, bookings, sales and returns.",
+    "product": "market",
+    "icon": "store",
+    "needs": [
+        "weighing"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 18,
+    "order": 30
+}

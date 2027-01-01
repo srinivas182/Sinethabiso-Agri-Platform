@@ -1,0 +1,97 @@
+name: Check
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+concurrency: { group: "check-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+defaults: { run: { working-directory: apps/web } }
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_DB: tshala_test, POSTGRES_USER: tshala, POSTGRES_PASSWORD: tshala }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tshala" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "pdo_pgsql, redis, intl", coverage: none }
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: composer audit
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      - run: php artisan test
+      - name: Tables can go back and forward
+        run: php artisan migrate:fresh --force && php artisan migrate:rollback --force && php artisan migrate --force
+        env: { DB_DATABASE: tshala_test, CACHE_STORE: array }
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=high --omit=dev
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  devices:
+    name: computer, tablet and small phone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_DB: tshala, POSTGRES_USER: tshala, POSTGRES_PASSWORD: tshala }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tshala" --health-interval 5s --health-retries 20
+      redis: { image: "redis:8-alpine", ports: ["6379:6379"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "pdo_pgsql, redis, intl", coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: composer install --no-interaction --prefer-dist && npm ci --no-audit --no-fund && npm run build
+      - run: cp .env.example .env && php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
+      - run: npx playwright install --with-deps chromium
+      - name: Look at every page
+        run: |
+          mkdir -p shots
+          PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=127.0.0.1 --port=8010 --no-reload > serve.log 2>&1 &
+          sleep 3
+          SHOTS=shots E2E_URL=http://127.0.0.1:8010 npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures, path: "apps/web/shots", retention-days: 14 }
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: { context: apps/web, load: true, tags: "tshala:check", build-args: "APP_BUILD=check", cache-from: type=gha, cache-to: "type=gha,mode=max" }
+      - name: The finished package answers, like on a real server
+        working-directory: deploy
+        run: |
+          printf 'APP_ENV=production\nAPP_KEY=base64:%s\nAPP_URL=https://localhost\nSERVER_NAME=localhost\nLOG_CHANNEL=stderr\nDB_CONNECTION=pgsql\nDB_HOST=db\nDB_DATABASE=tshala\nDB_USERNAME=tshala\nDB_PASSWORD=check\nREDIS_HOST=memory\nREDIS_PASSWORD=check\nSESSION_DRIVER=redis\nCACHE_STORE=redis\nQUEUE_CONNECTION=redis\n' "$(openssl rand -base64 32)" > .env
+          mkdir -p extensions && export TSHALA_IMAGE=tshala:check
+          docker compose up -d --wait db memory
+          docker compose run --rm --no-deps web migrate --force
+          docker compose up -d
+          for i in $(seq 1 30); do curl -fsSk https://localhost/status && break || sleep 2; done
+          curl -fsSk https://localhost/status | grep '"status":"ok"'
+          curl -fsSk https://localhost/sign-in | grep -q 'SignIn'
+          sleep 65
+          docker compose exec -T web php artisan tinker --execute 'foreach (app(App\Platform\Health\Health::class)->checks() as $c) { echo ($c["ok"] ? "ok   " : "BAD  ").$c["name"].": ".$c["text"].PHP_EOL; }' | tee health.txt
+          ! grep -q BAD health.txt
+      - if: failure()
+        working-directory: deploy
+        run: docker compose logs --tail=80

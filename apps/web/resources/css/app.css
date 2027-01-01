@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/index.css";
+@import "@fontsource/andika/400.css";
+@import "@fontsource/andika/700.css";
+
+/* The values of the brand guide. Never write a colour anywhere else. */
+@theme {
+	--font-sans: "Bricolage Grotesque Variable", system-ui, sans-serif;
+	--font-field: "Andika", system-ui, sans-serif;
+	--color-spinach: #12804a;
+	--color-spinach-soft: #d6f0e0;
+	--color-spinach-dark: #0a5c34;
+	--color-maize: #ffc01f;
+	--color-maize-soft: #ffe9a8;
+	--color-maize-dark: #5f4300;
+	--color-beetroot: #98307a;
+	--color-beetroot-soft: #f3dcec;
+	--color-tomato: #ce3a20;
+	--color-tomato-soft: #fbd9d2;
+	--color-tomato-dark: #8e1e0b;
+	--color-water: #1b6ecb;
+	--color-water-soft: #d8e9fc;
+	--color-soil: #14281e;
+	--color-soil-soft: #4b6257;
+	--color-deep: #0b3b29;
+	--color-mist: #eef6f0;
+	--color-line: #dce6e0;
+}
+
+@layer base {
+	html {
+		color: var(--color-soil);
+		-webkit-text-size-adjust: 100%;
+	}
+	body {
+		font-variant-ligatures: none;
+		min-height: 100dvh;
+		background: #fff;
+	}
+	h1,
+	h2,
+	h3 {
+		font-weight: 700;
+		letter-spacing: -0.022em;
+		line-height: 1.12;
+		text-wrap: balance;
+	}
+	button,
+	[role="button"] {
+		cursor: pointer;
+	}
+	:focus-visible {
+		outline: 3px solid var(--color-water);
+		outline-offset: 3px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}
+
+dialog::backdrop {
+	background: rgb(11 59 41 / 0.55);
+}

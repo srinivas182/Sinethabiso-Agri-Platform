@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Platform\Health\Health;
+use App\Platform\Integrations\Catalog;
+use App\Platform\Integrations\Connection;
+use App\Platform\Modules\ModuleManager;
+use App\Platform\Modules\ModuleRegistry;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OverviewController
+{
+    public function __invoke(ModuleRegistry $registry, ModuleManager $modules, Catalog $catalog, Health $health): Response
+    {
+        $checks = $health->checks();
+        $broken = array_values(array_filter($checks, fn (array $check) => ! $check['ok']));
+        $connections = Connection::query()->pluck('status', 'provider');
+
+        return Inertia::render('hq/Overview', [
+            'version' => config('tshala.version'),
+            'health' => ['ok' => $broken === [], 'broken' => array_column($broken, 'name'), 'total' => count($checks)],
+            'modules' => array_values(array_map(fn ($module) => [
+                'key' => $module->key,
+                'name' => $module->name,
+                'product' => $module->product,
+                'state' => ! $module->ready ? 'building' : ($modules->isOn($module->key) ? 'on' : 'off'),
+            ], $registry->all())),
+            'connections' => [
+                'works' => $connections->filter(fn ($status) => $status === 'works')->count(),
+                'fails' => $connections->filter(fn ($status) => $status === 'fails')->count(),
+                'ready' => count(array_filter($catalog->all(), fn ($provider) => $provider->isReady())),
+            ],
+        ]);
+    }
+}

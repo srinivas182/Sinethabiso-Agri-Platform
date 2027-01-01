@@ -1,0 +1,14 @@
+{
+    "key": "livestock",
+    "name": "Poultry, eggs and fish",
+    "description": "Flocks, ponds, feed, eggs each day and health.",
+    "product": "field",
+    "icon": "egg",
+    "needs": [
+        "farmers"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 8,
+    "order": 13
+}

@@ -1,0 +1,12 @@
+{
+    "key": "budgets",
+    "name": "Budgets and accounts",
+    "description": "Budgets by area, income, costs and matching with the bank.",
+    "product": "finance",
+    "icon": "wallet",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 16,
+    "order": 41
+}

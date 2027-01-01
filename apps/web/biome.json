@@ -1,0 +1,9 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": {
+		"includes": ["resources/js/**", "resources/css/**", "e2e/**", "*.config.ts", "!resources/js/art/art.ts"]
+	},
+	"formatter": { "indentStyle": "tab", "lineWidth": 110 },
+	"javascript": { "formatter": { "quoteStyle": "single" } },
+	"css": { "parser": { "tailwindDirectives": true } }
+}

@@ -1,0 +1,15 @@
+{
+    "key": "distribution",
+    "name": "Seedling distribution",
+    "description": "What each ward needs, fair shares and proof of delivery.",
+    "product": "nursery",
+    "icon": "package-check",
+    "needs": [
+        "nursery",
+        "farmers"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 14,
+    "order": 21
+}

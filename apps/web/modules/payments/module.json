@@ -1,0 +1,14 @@
+{
+    "key": "payments",
+    "name": "Farmer payments",
+    "description": "What is owed, approved and paid for each farmer.",
+    "product": "finance",
+    "icon": "banknote",
+    "needs": [
+        "weighing"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 15,
+    "order": 40
+}

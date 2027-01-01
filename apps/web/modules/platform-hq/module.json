@@ -1,0 +1,12 @@
+{
+    "key": "platform-hq",
+    "name": "Many customers",
+    "description": "New customers, packages, safe updates and countries.",
+    "product": "shared",
+    "icon": "building-2",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 22,
+    "order": 63
+}

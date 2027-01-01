@@ -1,0 +1,44 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vite build",
+        "dev": "vite",
+        "typecheck": "tsc --noEmit",
+        "lint": "biome check",
+        "format": "biome check --write",
+        "test": "vitest run",
+        "e2e": "playwright test"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@biomejs/biome": "^2.6.12",
+        "@playwright/test": "^1.66.1",
+        "@tailwindcss/vite": "^4.0.0",
+        "@testing-library/jest-dom": "^8.0.0",
+        "@testing-library/react": "^16.3.3",
+        "@testing-library/user-event": "^14.6.15",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.4.0",
+        "jsdom": "^31.3.0",
+        "laravel-vite-plugin": "^3.2.2",
+        "tailwindcss": "^4.0.0",
+        "typescript": "^7.1.2",
+        "vite": "^8.4.6",
+        "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+        "@fontsource/andika": "^6.0.2",
+        "@inertiajs/react": "^3.12.0",
+        "i18next": "^27.2.17",
+        "lucide-react": "^1.98.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "react-i18next": "^18.0.5"
+    },
+    "name": "tshala-web"
+}

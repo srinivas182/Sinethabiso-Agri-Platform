@@ -1,0 +1,14 @@
+{
+    "key": "field-app",
+    "name": "Field officer app",
+    "description": "Visits and records on the phone, also without network.",
+    "product": "field",
+    "icon": "smartphone",
+    "needs": [
+        "farmers"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 5,
+    "order": 14
+}

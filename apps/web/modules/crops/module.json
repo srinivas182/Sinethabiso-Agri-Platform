@@ -1,0 +1,14 @@
+{
+    "key": "crops",
+    "name": "Crop and orchard records",
+    "description": "Planting, care, harvest and expected harvest.",
+    "product": "field",
+    "icon": "sprout",
+    "needs": [
+        "farmers"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 7,
+    "order": 12
+}

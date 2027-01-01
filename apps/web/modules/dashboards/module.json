@@ -1,0 +1,14 @@
+{
+    "key": "dashboards",
+    "name": "Ward-to-CEO dashboards",
+    "description": "One set of numbers on five levels, down to one farmer.",
+    "product": "control",
+    "icon": "layout-dashboard",
+    "needs": [
+        "farmers"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 10,
+    "order": 50
+}
