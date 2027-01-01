@@ -1,10 +1,12 @@
+import type { PictureName } from '@art';
 import { Camera, ChevronRight, CircleCheck, Pencil, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { Go } from '@/App';
+import { groupStage } from '@/core/animals';
 import { mustWait } from '@/core/farm';
 import { cleanPhone } from '@/core/id-number';
-import { type Farmer, purposes } from '@/core/types';
+import { type Farmer, type Group, purposes } from '@/core/types';
 import { takePhoto } from '@/platform/things';
 import { useField, useStored } from '@/state';
 import { Btn, Chip, Face, Field, Head, Picture, Problem, Speaker, Stepper, Title, Txt } from '@/ui/parts';
@@ -54,6 +56,48 @@ function Change({ farmer, onClose }: { farmer: Farmer; onClose: () => void }) {
 	);
 }
 
+function Door({
+	name,
+	text,
+	picture,
+	back,
+	onPress,
+}: {
+	name: string;
+	text: string;
+	picture: PictureName;
+	back: string;
+	onPress: () => void;
+}) {
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={name}
+			onPress={onPress}
+			style={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				gap: 14,
+				minHeight: 92,
+				borderRadius: 26,
+				backgroundColor: back,
+				padding: 14,
+			}}
+		>
+			<View style={{ padding: 8, borderRadius: 18, backgroundColor: c.white }}>
+				<Picture name={picture} size={48} />
+			</View>
+			<View style={{ flex: 1 }}>
+				<Txt w="bold" size={23} color={c.white}>
+					{name}
+				</Txt>
+				<Txt color={c.white}>{text}</Txt>
+			</View>
+			<ChevronRight size={28} color={c.white} />
+		</Pressable>
+	);
+}
+
 export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: boolean }) {
 	const { store, sync } = useField();
 	const farmer = useStored((one) => one.farmer(id), [id]);
@@ -78,6 +122,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 			),
 		[farmer?.farms.join(), farmer?.area],
 	);
+	const kinds = useStored(async (one) => (await one.news('animals'))?.kinds ?? null);
 	const hasFarm = useStored(async (one) => (await one.news('crops')) !== null);
 	const [open, setOpen] = useState<'ask' | 'change' | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -96,6 +141,13 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 			farmer.learned?.[lesson] ?? 'none'
 		];
 	const growing = farmer.farm?.plantings ?? [];
+	const animals = farmer.animals ?? [];
+	const stageOf = (one: Group) =>
+		groupStage(
+			one,
+			kinds?.find((kind) => kind.id === one.animals),
+			dayOf(),
+		);
 	const waiting = (work?.length ?? 0) > 0 || !!photo;
 	const left = purposes.filter((one) => farmer.answers[one] === undefined).length;
 	return (
@@ -182,37 +234,36 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 				)}
 				{problem && <Problem>{problem}</Problem>}
 				{hasFarm && (
-					<Pressable
-						accessibilityRole="button"
-						accessibilityLabel="Farm"
+					<Door
+						name="Farm"
+						picture="plot"
+						back={c.spinach}
 						onPress={() => go({ name: 'farm', id })}
-						style={{
-							flexDirection: 'row',
-							alignItems: 'center',
-							gap: 14,
-							minHeight: 92,
-							borderRadius: 26,
-							backgroundColor: c.spinach,
-							padding: 14,
-						}}
-					>
-						<View style={{ padding: 8, borderRadius: 18, backgroundColor: c.white }}>
-							<Picture name="plot" size={48} />
-						</View>
-						<View style={{ flex: 1 }}>
-							<Txt w="bold" size={23} color={c.white}>
-								Farm
-							</Txt>
-							<Txt color={c.white}>
-								{growing.length === 0
-									? 'Write down what grows'
-									: growing.some((one) => mustWait(one, dayOf()))
-										? 'Wait: there is spray on the food'
-										: `${growing.length} ${growing.length === 1 ? 'planting' : 'plantings'}`}
-							</Txt>
-						</View>
-						<ChevronRight size={28} color={c.white} />
-					</Pressable>
+						text={
+							growing.length === 0
+								? 'Write down what grows'
+								: growing.some((one) => mustWait(one, dayOf()))
+									? 'Wait: there is spray on the food'
+									: `${growing.length} ${growing.length === 1 ? 'planting' : 'plantings'}`
+						}
+					/>
+				)}
+				{kinds && (
+					<Door
+						name="Animals"
+						picture="hen"
+						back={c.beetroot}
+						onPress={() => go({ name: 'animals', id })}
+						text={
+							animals.length === 0
+								? 'Write down the animals'
+								: animals.some((one) => stageOf(one).many)
+									? 'Too many died this week'
+									: animals.some((one) => stageOf(one).wait)
+										? 'Wait: there is medicine in the food'
+										: `${animals.reduce((sum, one) => sum + one.number, 0)} animals`
+						}
+					/>
 				)}
 				<View style={{ gap: 4 }}>
 					<Title size={24}>What {farmer.name.split(' ')[0] ?? 'the farmer'} said</Title>

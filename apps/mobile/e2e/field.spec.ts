@@ -465,3 +465,121 @@ test('a day on a farm without network', async ({ page, context, browser }, info)
 	await office.close();
 	expect(problems).toEqual([]);
 });
+
+test('a day with hens and fish without network', async ({ page, context, browser }, info) => {
+	const at = info.project.name;
+	const look = (name: string) => easy(page, name, at);
+	const house = `House ${at} ${info.retry}`;
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(error.message));
+
+	await page.goto('/');
+	await page.getByLabel('Phone number').fill('082 000 0040');
+	await press(page, 'Next');
+	const demo = page.getByText(/The numbers are \d{6}/);
+	await expect(demo).toBeVisible();
+	await page.getByLabel('The 6 numbers').fill((await demo.innerText()).slice(-6));
+	await pin(page, '2580');
+	await pin(page, '2580');
+	// Birds die on several farms, and everybody who visits farms knows it at once.
+	await expect(page.getByText(/^Ward 12: many birds die on \d farms$/)).toBeVisible();
+	await expect(page.getByText('Everything is sent')).toBeVisible();
+	await look('animals-alarm');
+
+	await context.setOffline(true);
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await press(page, 'Nomsa Dlamini');
+	await expect(page.getByText(/Wait: there is medicine in the food|Too many died this week/)).toBeVisible();
+	await press(page, 'Animals');
+	await expect(page.getByText(/^Do not eat or sell the eggs before/).first()).toBeVisible();
+	await expect(page.getByText(/^Far fewer eggs than last week/)).toBeVisible();
+	await look('animals');
+	await press(page, 'Add animals');
+	await look('animals-kinds');
+	await press(page, 'Laying hens');
+	await press(page, 'Save');
+	await expect(page.getByText('Write how many.')).toBeVisible();
+	await page.getByLabel('How many?').fill('60');
+	await page.getByLabel('How many weeks old?').fill('30');
+	await page.getByLabel('Name of the house').fill(house);
+	await look('animals-new');
+	await press(page, 'Save');
+	const hens = page.getByLabel(house, { exact: true });
+	await expect(hens.getByText('No eggs yet today')).toBeVisible();
+
+	await press(page, `Eggs: ${house}`);
+	await press(page, '+ 30');
+	await press(page, '+ 10');
+	await press(page, '+ 1');
+	await expect(page.getByLabel('Eggs', { exact: true })).toHaveValue('41');
+	await look('eggs');
+	await press(page, 'Save');
+	await expect(hens.getByText('41 eggs today')).toBeVisible();
+	await press(page, `Medicine: ${house}`);
+	await press(page, 'Save');
+	await expect(page.getByText('Write the name on the label.')).toBeVisible();
+	await answer(page, /^Example powder$/);
+	await expect(page.getByLabel('Waiting days for meat')).toHaveValue('14');
+	await look('animals-medicine');
+	await press(page, 'Save');
+	await expect(hens.getByText(/^Do not eat or sell the eggs before/)).toBeVisible();
+	await press(page, `Sold: ${house}`);
+	await expect(page.getByText(/^There is medicine in them until/)).toBeVisible();
+	await page.getByLabel('Birds').fill('2');
+	await look('animals-sold-early');
+	await press(page, 'They were sold too early');
+	await press(page, `Died: ${house}`);
+	await page.getByLabel('Birds').fill('90');
+	await press(page, 'Save');
+	await expect(page.getByText('There are only 58 now.')).toBeVisible();
+	await page.getByLabel('Birds').fill('4');
+	await press(page, 'Save');
+	await expect(hens.getByText('4 died this week. That is too many.')).toBeVisible();
+	await press(page, `Problem: ${house}`);
+	await answer(page, /^Cough$/);
+	const camera = page.waitForEvent('filechooser');
+	await press(page, 'Photo of the animals');
+	await (await camera).setFiles('assets/icon.png');
+	await expect(page.getByRole('button', { name: 'The photo is ready' })).toBeVisible();
+	await look('animals-sick');
+	await press(page, 'Ask for help');
+	await expect(hens.getByText('Waiting')).toBeVisible();
+	await look('animals-after');
+
+	// A pond of another farmer.
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await press(page, 'Thandi');
+	await press(page, 'Animals');
+	await press(page, 'Water: Tilapia');
+	await answer(page, /^Dark green$/);
+	await page.getByLabel('How warm, in °C?').fill('24,5');
+	await look('animals-pond');
+	await press(page, 'Save');
+	await expect(page.getByText('Water: dark green, 24.5 °C').first()).toBeVisible();
+	await press(page, /All is safe/);
+	await expect(page.getByText('Eggs: 41')).toBeVisible();
+	await look('animals-outbox');
+
+	// The network is back, and the office sees the animals and the photo.
+	await context.setOffline(false);
+	await press(page, 'Send now');
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible();
+	const office = await browser.newPage();
+	await signInToOffice(office, 'ward-manager@example.com');
+	await office.goto(`${site}/hq/farmers?search=Nomsa`);
+	await office.getByRole('link', { name: /Nomsa Dlamini/ }).click();
+	await office.waitForURL(/farmers\/[0-9a-f-]{36}/);
+	await office.goto(`${office.url()}/animals`);
+	await expect(office.getByRole('heading', { name: `54 laying hens, ${house}` })).toBeVisible();
+	await expect
+		.poll(() =>
+			office.evaluate(() =>
+				[...document.images].some((one) => /photo/.test(one.src) && one.naturalWidth > 0),
+			),
+		)
+		.toBe(true);
+	await office.close();
+	expect(problems).toEqual([]);
+});

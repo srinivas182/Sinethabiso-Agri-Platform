@@ -28,6 +28,7 @@ export function Home({ go }: { go: Go }) {
 		if ((await store.news('lessons')) === null) return null;
 		return (await store.days()).filter((one) => one.day === dayOf() && !one.done);
 	});
+	const alarms = useStored(async (store) => (await store.news('animals'))?.alarms ?? []);
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -76,6 +77,29 @@ export function Home({ go }: { go: Go }) {
 							: 'Your farmers are coming to this phone.'}
 					</Txt>
 				</View>
+				{alarms?.map((one) => (
+					<View
+						key={one.id}
+						accessibilityRole="alert"
+						style={{
+							flexDirection: 'row',
+							gap: 14,
+							borderRadius: 26,
+							backgroundColor: c.tomato,
+							padding: 18,
+						}}
+					>
+						<TriangleAlert size={38} color={c.white} />
+						<View style={{ flex: 1, gap: 4 }}>
+							<Txt w="bold" size={21} color={c.white}>
+								{`${one.ward}: many ${one.about} die on ${one.farms} farms`}
+							</Txt>
+							<Txt color={c.white}>
+								{`Carry no ${one.about === 'birds' ? 'birds, eggs or feed' : 'fish, water or nets'} from farm to farm. Wash your hands and shoes at each farm.`}
+							</Txt>
+						</View>
+					</View>
+				))}
 				{me?.write !== false && (
 					<Pressable
 						accessibilityRole="button"

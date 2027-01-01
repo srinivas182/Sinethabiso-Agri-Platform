@@ -1,18 +1,22 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { applyAnimals, fewer, groupStage } from './animals';
 import { type Api, Offline, SignedOut } from './api';
-import { applyFarm, expected, harvestTime, landSize, stage } from './farm';
+import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { cleanId, cleanPhone } from './id-number';
 import { easyPin, Pin } from './pin';
 import { alike, Store } from './store';
 import { Sync } from './sync';
 import type {
+	AnimalKind,
+	AnimalWork,
 	Corner,
 	Crop,
 	Day,
 	Db,
 	Farm,
 	Farmer,
+	Group,
 	NewFarmer,
 	Page,
 	Planting,
@@ -612,5 +616,98 @@ describe('the farm', () => {
 		await old.open();
 		await old.open();
 		expect(await old.photoOf('nomsa')).toBe('face');
+	});
+});
+
+describe('the animals', () => {
+	const layers: AnimalKind = {
+		...{ id: 'layers', picture: 'hen', name: { en: 'Laying hens' }, type: 'eggs' },
+		...{ layFrom: 20, readyWeeks: null, kgEach: null, deathsLimit: 1, plan: [] },
+	};
+	const today = '2027-01-15';
+	const f = { farmer: 'nomsa', group: 'g1' };
+	const add = {
+		kind: 'animals.add',
+		data: { farmer: 'nomsa', id: 'g1', animals: 'layers', name: null, number: 100, weeks: 30, day: today },
+	} as const;
+	const empty = { broken: null, kg: null, temperature: null, colour: null };
+	const on = (kind: string, count: number | null, day = today) =>
+		({ kind: 'animals.day', data: { ...f, ...empty, kind, day, count } }) as const;
+	const medicine = (day: string, waitEggs: number, waitMeat: number) =>
+		({
+			kind: 'animals.medicine',
+			data: { ...f, kind: 'medicine', day, medicine: 'White bag', waitEggs, waitMeat },
+		}) as const;
+	const cough = { kind: 'animals.problem', data: { ...f, id: 'w1', kind: 'cough', note: null } } as const;
+	const after = (...work: AnimalWork[]) =>
+		work.reduce((now: Group[], one) => applyAnimals(now, one, 'Sipho', today), [])[0] as Group;
+
+	// The same numbers as in tests/Feature/LivestockTest.php, so that phone and server never disagree.
+	it('counts like the server', () => {
+		const one = after(add, on('eggs', 60), on('eggs', 20), on('dead', 1), on('sold', 9));
+		expect(one).toMatchObject({
+			eggs: 80,
+			number: 90,
+			dead: 1,
+			sold: 9,
+			eggDays: { [today]: 80 },
+			deadWeek: 1,
+		});
+		expect(groupStage(one, layers, today)).toMatchObject({ now: true, many: false, wait: null });
+		expect(groupStage(after(add, on('dead', 3)), layers, today).many).toBe(true);
+		expect(groupStage(after(add, on('dead', 3, '2027-01-08')), layers, today).many).toBe(false);
+	});
+	it('keeps the longest waiting time, and eggs in it are no harvest', () => {
+		const one = after(
+			add,
+			medicine('2027-01-14', 7, 14),
+			medicine('2027-01-14', 0, 0),
+			on('eggs', 50),
+			on('sold', 1),
+		);
+		expect(one).toMatchObject({
+			eggsSafe: '2027-01-21',
+			meatSafe: '2027-01-28',
+			eggs: 0,
+			eggDays: { [today]: 50 },
+		});
+		expect(one.diary.slice(0, 2).map((row) => row.early)).toEqual([true, true]);
+		expect(groupStage(one, layers, '2027-01-21').wait).toBeNull();
+	});
+	it('sees that there are far fewer eggs', () => {
+		const days = (...counts: number[]) =>
+			Object.fromEntries(counts.map((count, n) => [addDays(today, n - counts.length), count]));
+		expect(fewer(days(62, 64, 61, 63, 65, 62, 60, 41, 38, 36), today)).toBe(true);
+		expect(fewer(days(62, 64, 61, 63, 65, 62, 60, 61, 58, 56), today)).toBe(false);
+		expect(fewer(days(62, 20, 20, 20), today)).toBe(false);
+	});
+	it('works a day without network, and throws refused animals away with all that hangs on them', async () => {
+		await store.receive(page([atServer()]));
+		server.breaks = 'before';
+		await store.farm(add);
+		await store.farm(on('eggs', 70));
+		await store.farm(cough, 'hen');
+		await sync.now();
+		expect((await store.farmer('nomsa'))?.animals).toMatchObject([
+			{ number: 100, eggs: 70, problems: [{ kind: 'cough' }] },
+		]);
+		server.breaks = 'never';
+		server.pages = [page([])];
+		await sync.now();
+		expect(server.photos).toEqual(['animal:w1']);
+		expect(await store.counts()).toMatchObject({ waiting: 0 });
+
+		server.answers = (item) => ({ status: item.kind === 'animals.add' ? 'refused' : 'done' });
+		const second = { ...add, data: { ...add.data, id: 'g2' } };
+		await store.farm(second);
+		await store.farm({ ...cough, data: { ...cough.data, id: 'w2', group: 'g2' } }, 'hen');
+		await store
+			.nextWork(1)
+			.then((items) => server.api.send(items))
+			.then(({ results }) => store.finish(results));
+		const [refused] = await store.work('refused');
+		await store.throwAway(refused?.id ?? '');
+		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
+		expect((await store.farmer('nomsa'))?.animals).toHaveLength(1);
 	});
 });

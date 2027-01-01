@@ -75,3 +75,34 @@ export const shortDay = (day: string) =>
 	new Date(`${day}T12:00`).toLocaleDateString('en-ZA', { day: 'numeric', month: 'long' });
 export const kilos = (kg: number) =>
 	`${kg.toLocaleString('en-ZA', { maximumFractionDigits: kg < 10 ? 1 : 0 })} kg`;
+
+export const jobs: Record<string, { name: string; picture: PictureName }> = {
+	eggs: { name: 'Eggs', picture: 'egg' },
+	feed: { name: 'Feed', picture: 'feed' },
+	water: { name: 'Water', picture: 'can' },
+	dead: { name: 'Died', picture: 'gone' },
+	sold: { name: 'Sold', picture: 'money' },
+	pond: { name: 'Water', picture: 'pond' },
+	medicine: { name: 'Medicine', picture: 'medicine' },
+	vaccine: { name: 'Vaccine', picture: 'medicine' },
+};
+export const waters: Record<string, { name: string; picture: PictureName }> = {
+	clear: { name: 'Clear', picture: 'water-clear' },
+	green: { name: 'Green', picture: 'water-green' },
+	dark: { name: 'Dark green', picture: 'water-dark' },
+	brown: { name: 'Brown', picture: 'water-brown' },
+};
+/** What somebody can see. It is never the name of a sickness. */
+export const sick: Record<string, { name: string; picture: PictureName }> = {
+	cough: { name: 'Cough', picture: 'cough' },
+	droppings: { name: 'Bad droppings', picture: 'droppings' },
+	tired: { name: 'Tired', picture: 'sick' },
+	'few-eggs': { name: 'Few eggs', picture: 'few-eggs' },
+	animals: { name: 'Wild animals', picture: 'dog' },
+	gasping: { name: 'Fish at the top', picture: 'gasping' },
+	'fish-spots': { name: 'Spots', picture: 'fish-spots' },
+	water: { name: 'Bad water', picture: 'water-brown' },
+	other: { name: 'Something else', picture: 'call' },
+	deaths: { name: 'Too many died', picture: 'gone' },
+	'too-early': { name: 'Sold too early', picture: 'medicine' },
+};

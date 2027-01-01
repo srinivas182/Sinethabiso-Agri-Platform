@@ -19,6 +19,7 @@ import { type FormEvent, useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { ConsentQuestion } from '@/field/Consent';
 import { Office } from '@/layouts/Office';
+import type { Group } from '@/lib/animals';
 import type { Planting, Plot } from '@/lib/crops';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
 import { happenings } from '@/lib/history';
@@ -48,6 +49,7 @@ interface Props {
 		left: string | null;
 	};
 	parts: {
+		animals?: Group[];
 		farm?: { plots: Plot[]; plantings: Planting[] };
 		lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[];
 	};
@@ -558,6 +560,26 @@ export default function Show(props: Props) {
 									? 'Write down what grows'
 									: `${parts.farm.plantings.length} ${parts.farm.plantings.length === 1 ? 'planting grows' : 'plantings grow'}`}
 								{parts.farm.plantings.some((one) => one.safe) && '. Wait because of a spray'}
+							</span>
+							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
+						</Link>
+					</section>
+				)}
+				{parts.animals && (
+					<section>
+						<h2 className="mb-3 text-2xl">Animals</h2>
+						<Link
+							href={`${at}/animals`}
+							className="flex min-h-20 items-center gap-4 rounded-3xl bg-beetroot p-4 text-white"
+						>
+							<span className="grid size-16 flex-none place-items-center rounded-2xl bg-white">
+								<Picture name="hen" size={48} />
+							</span>
+							<span className="flex-1 text-xl font-bold leading-tight">
+								{parts.animals.length === 0
+									? 'Write down the animals'
+									: `${parts.animals.reduce((sum, one) => sum + one.number, 0).toLocaleString('en-ZA')} animals`}
+								{parts.animals.some((one) => one.eggsSafe ?? one.meatSafe) && '. Wait because of a medicine'}
 							</span>
 							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
 						</Link>
