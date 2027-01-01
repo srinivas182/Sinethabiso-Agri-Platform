@@ -1,0 +1,73 @@
+import {
+	Blocks,
+	Inbox,
+	KeyRound,
+	Languages,
+	LogIn,
+	type LucideIcon,
+	MapPinned,
+	Mic,
+	Palette,
+	Plug,
+	ShieldCheck,
+	UserRound,
+	UserRoundX,
+} from 'lucide-react';
+
+/** What the server writes down, in words. "Asha" + text. */
+export const happenings: Record<
+	string,
+	{ icon: LucideIcon; look: string; text: (subject: string) => string }
+> = {
+	'module.on': { icon: Blocks, look: 'bg-spinach text-white', text: (s) => `switched on ${s}` },
+	'module.off': { icon: Blocks, look: 'bg-tomato text-white', text: (s) => `switched off ${s}` },
+	'integration.saved': { icon: Plug, look: 'bg-beetroot text-white', text: (s) => `saved the keys of ${s}` },
+	'integration.removed': { icon: Plug, look: 'bg-tomato text-white', text: (s) => `erased the keys of ${s}` },
+	'person.signed-in': { icon: LogIn, look: 'bg-water text-white', text: () => 'signed in' },
+	'text.checked': { icon: Languages, look: 'bg-water text-white', text: (s) => `checked a text in ${s}` },
+	'voice.recorded': { icon: Mic, look: 'bg-beetroot text-white', text: (s) => `recorded a voice in ${s}` },
+	'voice.erased': { icon: Mic, look: 'bg-tomato text-white', text: (s) => `erased a recording in ${s}` },
+	'language.opened': { icon: Languages, look: 'bg-spinach text-white', text: (s) => `opened ${s}` },
+	'language.closed': { icon: Languages, look: 'bg-tomato text-white', text: (s) => `hid ${s}` },
+	'brand.changed': { icon: Palette, look: 'bg-maize text-soil', text: () => 'changed the brand' },
+	'demo-request.new': {
+		icon: Inbox,
+		look: 'bg-mist text-soil',
+		text: () => 'put a demo request back to new',
+	},
+	'demo-request.called': { icon: Inbox, look: 'bg-spinach text-white', text: () => 'called about a demo' },
+	'demo-request.done': { icon: Inbox, look: 'bg-spinach text-white', text: () => 'finished a demo request' },
+	'person.added': { icon: UserRound, look: 'bg-spinach text-white', text: (s) => `added ${s}` },
+	'person.invited': { icon: KeyRound, look: 'bg-maize text-soil', text: (s) => `made a link for ${s}` },
+	'person.password': { icon: KeyRound, look: 'bg-spinach text-white', text: () => 'chose a new password' },
+	'person.blocked': { icon: UserRoundX, look: 'bg-tomato text-white', text: (s) => `blocked ${s}` },
+	'person.unblocked': { icon: UserRound, look: 'bg-spinach text-white', text: (s) => `let ${s} in again` },
+	'person.signed-out-elsewhere': {
+		icon: LogIn,
+		look: 'bg-water text-white',
+		text: () => 'signed out everywhere else',
+	},
+	'role.given': { icon: UserRound, look: 'bg-spinach text-white', text: (s) => `gave a role to ${s}` },
+	'role.taken': { icon: UserRound, look: 'bg-tomato text-white', text: (s) => `took a role from ${s}` },
+	'role.changed': { icon: UserRound, look: 'bg-maize text-soil', text: (s) => `changed the role ${s}` },
+	'second-step.on': {
+		icon: ShieldCheck,
+		look: 'bg-spinach text-white',
+		text: () => 'set up the second step',
+	},
+	'second-step.off': {
+		icon: ShieldCheck,
+		look: 'bg-tomato text-white',
+		text: (s) => `cleared the second step of ${s}`,
+	},
+	'second-step.spare-used': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: () => 'used a spare code',
+	},
+	'area.added': { icon: MapPinned, look: 'bg-spinach text-white', text: (s) => `added areas in ${s}` },
+	'area.renamed': { icon: MapPinned, look: 'bg-maize text-soil', text: (s) => `named an area ${s}` },
+	'area.closed': { icon: MapPinned, look: 'bg-tomato text-white', text: (s) => `closed ${s}` },
+	'area.opened': { icon: MapPinned, look: 'bg-spinach text-white', text: (s) => `opened ${s}` },
+	'owner.made': { icon: UserRound, look: 'bg-maize text-soil', text: (s) => `made ${s} an owner` },
+};

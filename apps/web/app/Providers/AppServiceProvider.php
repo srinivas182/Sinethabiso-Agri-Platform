@@ -6,6 +6,8 @@ use App\Platform\Brand\Brand;
 use App\Platform\FrontPage;
 use App\Platform\Integrations\Catalog;
 use App\Platform\Languages\Languages;
+use App\Platform\People\Access;
+use App\Platform\People\Roles;
 use App\Platform\Settings\Settings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Catalog::class);
         $this->app->singleton(FrontPage::class);
-        foreach ([Settings::class, Languages::class, Brand::class] as $perRequest) {
+        foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);
         }
     }

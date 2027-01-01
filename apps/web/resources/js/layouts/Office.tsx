@@ -5,14 +5,18 @@ import {
 	CircleCheck,
 	History,
 	House,
+	IdCard,
 	Inbox,
 	Languages,
 	LogOut,
 	type LucideIcon,
+	MapPinned,
 	Menu,
 	Palette,
 	Plug,
 	Shapes,
+	UserRound,
+	Users,
 	X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -22,6 +26,7 @@ interface Shared {
 	customer: string;
 	me: { name: string } | null;
 	modulesOn: string[];
+	may: string[];
 	notice: string | null;
 	[key: string]: unknown;
 }
@@ -32,72 +37,125 @@ interface Item {
 	icon: LucideIcon;
 	tile: string;
 	module?: string;
+	/** Only for a person who may do this. */
+	may?: string;
+	unless?: string;
 }
 
 const groups: { name: string; items: Item[] }[] = [
 	{
 		name: '',
 		items: [
-			{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil' },
+			{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil', may: 'modules.manage' },
+			{ href: '/home', name: 'Home', icon: House, tile: 'bg-maize text-soil', unless: 'modules.manage' },
 			{
 				href: '/hq/demo-requests',
 				name: 'Demo requests',
 				icon: Inbox,
 				tile: 'bg-spinach text-white',
 				module: 'landing',
+				may: 'requests.manage',
 			},
+		],
+	},
+	{
+		name: 'People',
+		items: [
+			{ href: '/hq/people', name: 'People', icon: Users, tile: 'bg-spinach text-white', may: 'people.see' },
+			{
+				href: '/hq/areas',
+				name: 'Areas',
+				icon: MapPinned,
+				tile: 'bg-beetroot text-white',
+				may: 'areas.manage',
+			},
+			{ href: '/hq/roles', name: 'Roles', icon: IdCard, tile: 'bg-tomato text-white', may: 'roles.manage' },
 		],
 	},
 	{
 		name: 'Set up',
 		items: [
-			{ href: '/hq/modules', name: 'Modules', icon: Blocks, tile: 'bg-spinach text-white' },
-			{ href: '/hq/integrations', name: 'Integrations', icon: Plug, tile: 'bg-beetroot text-white' },
-			{ href: '/hq/brand', name: 'Brand', icon: Palette, tile: 'bg-maize text-soil' },
-			{ href: '/hq/languages', name: 'Languages', icon: Languages, tile: 'bg-water text-white' },
-			{ href: '/hq/look', name: 'Building blocks', icon: Shapes, tile: 'bg-tomato text-white' },
+			{
+				href: '/hq/modules',
+				name: 'Modules',
+				icon: Blocks,
+				tile: 'bg-spinach text-white',
+				may: 'modules.manage',
+			},
+			{
+				href: '/hq/integrations',
+				name: 'Integrations',
+				icon: Plug,
+				tile: 'bg-beetroot text-white',
+				may: 'integrations.manage',
+			},
+			{ href: '/hq/brand', name: 'Brand', icon: Palette, tile: 'bg-maize text-soil', may: 'brand.manage' },
+			{
+				href: '/hq/languages',
+				name: 'Languages',
+				icon: Languages,
+				tile: 'bg-water text-white',
+				may: 'languages.manage',
+			},
+			{
+				href: '/hq/look',
+				name: 'Building blocks',
+				icon: Shapes,
+				tile: 'bg-tomato text-white',
+				may: 'languages.manage',
+			},
 		],
 	},
 	{
 		name: 'Control',
 		items: [
-			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white' },
+			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white', may: 'health.see' },
 			{
 				href: '/hq/history',
 				name: 'Change history',
 				icon: History,
 				tile: 'bg-water text-white',
 				module: 'change-history',
+				may: 'history.see',
 			},
 		],
 	},
 ];
 
-function Navigation({ url, modulesOn }: { url: string; modulesOn: string[] }) {
+function Navigation({ url, modulesOn, may }: { url: string; modulesOn: string[]; may: string[] }) {
+	const shown = groups
+		.map((group) => ({
+			...group,
+			items: group.items.filter(
+				(item) =>
+					(!item.module || modulesOn.includes(item.module)) &&
+					(!item.may || may.includes(item.may)) &&
+					!(item.unless && may.includes(item.unless)),
+			),
+		}))
+		.filter((group) => group.items.length > 0);
 	const path = url.split('?')[0] ?? '';
 	return (
 		<nav aria-label="Main menu" className="flex flex-col gap-1">
-			{groups.map((group) => (
+			{shown.map((group) => (
 				<div key={group.name} className="flex flex-col gap-1">
 					{group.name && <p className="px-3 pt-4 pb-1 text-white/75">{group.name}</p>}
-					{group.items
-						.filter((item) => !item.module || modulesOn.includes(item.module))
-						.map(({ href, name, icon: Icon, tile }) => {
-							const here = path === href || (href !== '/hq' && path.startsWith(`${href}/`));
-							return (
-								<Link
-									key={href}
-									href={href}
-									aria-current={here ? 'page' : undefined}
-									className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[17px] font-medium ${here ? 'bg-white text-soil' : 'text-white hover:bg-white/10'}`}
-								>
-									<span className={`grid size-8 flex-none place-items-center rounded-lg ${tile}`}>
-										<Icon size={18} strokeWidth={2.2} aria-hidden="true" />
-									</span>
-									{name}
-								</Link>
-							);
-						})}
+					{group.items.map(({ href, name, icon: Icon, tile }) => {
+						const here = path === href || (href !== '/hq' && path.startsWith(`${href}/`));
+						return (
+							<Link
+								key={href}
+								href={href}
+								aria-current={here ? 'page' : undefined}
+								className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[17px] font-medium ${here ? 'bg-white text-soil' : 'text-white hover:bg-white/10'}`}
+							>
+								<span className={`grid size-8 flex-none place-items-center rounded-lg ${tile}`}>
+									<Icon size={18} strokeWidth={2.2} aria-hidden="true" />
+								</span>
+								{name}
+							</Link>
+						);
+					})}
 				</div>
 			))}
 		</nav>
@@ -117,10 +175,16 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 
 	const person = (
 		<div className="mt-auto flex items-center justify-between gap-2 px-3 pt-6 text-white">
-			<div className="min-w-0 leading-tight">
-				<p className="truncate font-semibold">{props.me?.name}</p>
-				<p className="truncate text-white/75">{props.customer}</p>
-			</div>
+			<Link
+				href="/me"
+				className="-ml-3 flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-3 leading-tight hover:bg-white/10"
+			>
+				<UserRound size={24} aria-hidden="true" className="flex-none" />
+				<span className="min-w-0">
+					<span className="block truncate font-semibold">{props.me?.name}</span>
+					<span className="block truncate text-white/75">My account</span>
+				</span>
+			</Link>
 			<button
 				type="button"
 				onClick={() => router.post('/sign-out')}
@@ -146,7 +210,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 				<div className="px-3 pb-5">
 					<Logo look="white" size={27} />
 				</div>
-				<Navigation url={url} modulesOn={props.modulesOn} />
+				<Navigation url={url} modulesOn={props.modulesOn} may={props.may} />
 				{person}
 			</aside>
 
@@ -175,7 +239,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 							<X size={26} aria-hidden="true" />
 						</button>
 					</div>
-					<Navigation url={url} modulesOn={props.modulesOn} />
+					<Navigation url={url} modulesOn={props.modulesOn} may={props.may} />
 					{person}
 				</div>
 			)}

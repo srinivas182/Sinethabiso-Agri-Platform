@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\RateLimiter;
 it('signs the owner in and writes it down', function () {
     owner()->forceFill(['email' => 'asha@example.com'])->save();
 
-    $this->post('/sign-in', ['email' => 'Asha@Example.com', 'password' => 'a-long-test-password'])->assertRedirect('/hq');
+    $this->post('/sign-in', ['email' => 'Asha@Example.com', 'password' => 'a-long-test-password'])->assertRedirect('/home');
 
     $this->assertAuthenticated();
     expect(HistoryEntry::sole()->action)->toBe('person.signed-in');
@@ -18,7 +18,7 @@ it('gives the same answer for a wrong password and an unknown person', function 
 
     foreach (['asha@example.com', 'nobody@example.com'] as $email) {
         $this->post('/sign-in', ['email' => $email, 'password' => 'wrong'])
-            ->assertSessionHasErrors(['email' => 'The email or the password is not right.']);
+            ->assertSessionHasErrors(['email' => 'farmer.signin.password.problem']);
     }
     $this->assertGuest();
 });
@@ -33,7 +33,7 @@ it('closes the door for a while after five wrong tries', function () {
     $this->assertGuest();
 
     $this->travel(6)->minutes();
-    $this->post('/sign-in', ['email' => 'asha@example.com', 'password' => 'a-long-test-password'])->assertRedirect('/hq');
+    $this->post('/sign-in', ['email' => 'asha@example.com', 'password' => 'a-long-test-password'])->assertRedirect('/home');
 });
 
 it('signs out', function () {
@@ -59,7 +59,7 @@ it('does not lock out a whole mobile network that shares one address', function 
         $this->post('/sign-in', ['email' => "person{$n}@example.com", 'password' => 'wrong'])->assertSessionHasErrors('email');
     }
 
-    $this->post('/sign-in', ['email' => 'naledi@example.com', 'password' => 'a-long-test-password'])->assertRedirect('/hq');
+    $this->post('/sign-in', ['email' => 'naledi@example.com', 'password' => 'a-long-test-password'])->assertRedirect('/home');
 });
 
 it('stops an address that keeps guessing for many people', function (): void {
@@ -68,5 +68,5 @@ it('stops an address that keeps guessing for many people', function (): void {
     }
 
     $this->post('/sign-in', ['email' => 'someone@example.com', 'password' => 'wrong'])
-        ->assertSessionHasErrors(['email' => 'Too many tries. Wait 5 minutes and try again.']);
+        ->assertSessionHasErrors(['email' => 'farmer.signin.wait']);
 });

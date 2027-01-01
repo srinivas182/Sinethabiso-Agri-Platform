@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $before
  * @property array<string, mixed>|null $after
  * @property string|null $reason
+ * @property string|null $ip_address
  */
 class HistoryEntry extends Model
 {

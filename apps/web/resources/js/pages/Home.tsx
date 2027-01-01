@@ -1,0 +1,103 @@
+import { router, usePage } from '@inertiajs/react';
+import { Check, LogOut } from 'lucide-react';
+import { SpeakButton } from '@/field/parts';
+import { Office } from '@/layouts/Office';
+import { products } from '@/lib/products';
+import { type Role, roleIcons } from '@/lib/roles';
+import { type Pack, texts } from '@/lib/texts';
+import { Initial } from '@/ui/Person';
+import { Picture } from '@/ui/Picture';
+
+interface Mine {
+	id: string;
+	role: Role | null;
+	area: string;
+	level: string;
+	until: string | null;
+}
+interface Props {
+	roles: Mine[];
+	words: Record<string, string>;
+	pack: Pack;
+}
+const day = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** A farmer sees no office: pictures, a voice and the way out. The work itself arrives with the field app. */
+function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pack }) {
+	const t = texts(pack);
+	return (
+		<main lang={pack.language} className="flex min-h-dvh flex-col bg-maize px-5 py-6 font-field">
+			<div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+				<div className="flex items-center gap-4">
+					<Initial name={name} size={60} look={2} />
+					<div className="flex-1 leading-tight">
+						<h1 className="text-[28px] tracking-normal">{t('farmer.hello', { name })}</h1>
+						<p className="text-lg">{area}</p>
+					</div>
+					<SpeakButton pack={pack} say="farmer.soon" />
+				</div>
+				<div className="my-6 flex flex-1 flex-col items-center justify-center gap-6 rounded-[32px] bg-white p-6 text-center">
+					<Picture name="tray" size={150} />
+					<p className="text-[25px] font-bold leading-snug">{t('farmer.soon')}</p>
+				</div>
+				<button
+					type="button"
+					onClick={() => router.post('/sign-out')}
+					className="flex min-h-16 items-center justify-center gap-3 rounded-3xl bg-soil text-xl font-bold text-white"
+				>
+					<LogOut size={27} aria-hidden="true" />
+					{t('farmer.signout')}
+				</button>
+			</div>
+		</main>
+	);
+}
+
+export default function Home({ roles, words, pack }: Props) {
+	const { me } = usePage<{ me: { name: string } }>().props;
+	const first = roles[0];
+	if (roles.length > 0 && roles.every((one) => one.role?.key === 'farmer') && first) {
+		return <FarmerHome name={me.name} area={first.area} pack={pack} />;
+	}
+	return (
+		<Office title={`Hello, ${me.name}`} lead={roles.length === 0 ? undefined : 'This is your work here.'}>
+			{roles.length === 0 && (
+				<div className="rounded-3xl bg-maize p-7">
+					<h2 className="text-2xl">You have no role yet</h2>
+					<p className="mt-2 text-lg">Ask your manager or the programme administrator to give you one.</p>
+				</div>
+			)}
+			<div className="grid gap-6 lg:grid-cols-2">
+				{roles.map(({ id, role, area, until }) => {
+					if (!role) return null;
+					const Icon = roleIcons[role.key];
+					return (
+						<section key={id} className={`rounded-[28px] p-7 ${products[role.product].tile}`}>
+							{Icon && <Icon size={46} strokeWidth={1.9} aria-hidden="true" />}
+							<h2 className="mt-4 text-[32px]">{role.name}</h2>
+							<p className="text-2xl font-semibold">{area}</p>
+							<p className="mt-2 text-lg">{role.sentence}</p>
+							{until && <p className="mt-1 text-lg font-semibold">Until {day.format(new Date(until))}</p>}
+							<div className="mt-6 rounded-2xl bg-white p-5 text-soil">
+								<h3 className="text-lg">You may</h3>
+								<ul className="mt-2 grid gap-2">
+									{role.abilities.map((ability) => (
+										<li key={ability} className="flex gap-2.5 text-lg leading-snug">
+											<Check
+												size={22}
+												strokeWidth={3}
+												aria-hidden="true"
+												className="mt-0.5 flex-none text-spinach"
+											/>
+											{words[ability]}
+										</li>
+									))}
+								</ul>
+							</div>
+						</section>
+					);
+				})}
+			</div>
+		</Office>
+	);
+}

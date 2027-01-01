@@ -6,17 +6,37 @@ use App\Models\User;
 use App\Platform\Health\Health;
 use App\Platform\Health\WorkerBeat;
 use App\Platform\Modules\ModuleManager;
+use App\Platform\People\Area;
+use App\Platform\People\Assignment;
+use App\Platform\SignIn\SecondStep;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
-/** An owner with a known password, for tests and previews. It refuses to run in production. */
+/** Invented people and areas with a known password, for tests and previews. It refuses to run in production. */
 class MakeDemo extends Command
 {
     protected $signature = 'tshala:demo';
 
-    protected $description = 'Make a demo owner for tests and previews';
+    protected $description = 'Make demo people and areas for tests and previews';
 
-    public function handle(ModuleManager $modules): int
+    public const PASSWORD = 'a-long-test-password';
+
+    /** The demo finance manager shows the second step. */
+    public const SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
+    /** role => [name, where] */
+    private const PEOPLE = [
+        'farmer' => ['Thandi', 'ward'], 'field-officer' => ['Sipho', 'ward'], 'trainer' => ['Lerato', 'ward'],
+        'ward-manager' => ['Naledi', 'ward'], 'weighing-clerk' => ['Bongani', 'ward'], 'quality-checker' => ['Busisiwe', 'ward'],
+        'nursery-manager' => ['Lindiwe', 'region'], 'nursery-worker' => ['Mpho', 'region'], 'seedling-quality-officer' => ['Kabelo', 'region'],
+        'driver' => ['Sello', 'region'], 'market-manager' => ['Kagiso', 'nation'], 'buyer' => ['Fresh Corner', 'nation'],
+        'regional-manager' => ['Themba', 'region'], 'provincial-manager' => ['Palesa', 'province'], 'national-executive' => ['Ayanda', 'nation'],
+        'group-ceo' => ['Zodwa', 'nation'], 'finance-manager' => ['Rethabile', 'nation'], 'payment-approver' => ['Dineo', 'nation'],
+        'internal-auditor' => ['Johan', 'nation'], 'privacy-officer' => ['Nomvula', 'nation'], 'programme-administrator' => ['Sibusiso', 'nation'],
+        'support-agent' => ['Zinhle', 'nation'], 'funder' => ['Dr Khoza', 'nation'],
+    ];
+
+    public function handle(ModuleManager $modules, SecondStep $second): int
     {
         if (app()->isProduction()) {
             $this->error('Not in production.');
@@ -24,12 +44,36 @@ class MakeDemo extends Command
             return self::FAILURE;
         }
         $user = User::firstOrNew(['email' => 'asha@example.com']);
-        $user->fill(['name' => 'Asha', 'password' => 'a-long-test-password']);
+        $user->fill(['name' => 'Asha', 'password' => self::PASSWORD]);
         $user->is_owner = true;
         $user->save();
         if (! $modules->isOn('landing')) {
             $modules->switch('landing', true);
         }
+
+        $places = ['nation' => Area::nation()];
+        foreach (['province' => 'KwaZulu-Natal', 'region' => 'Region 7', 'ward' => 'Ward 12'] as $level => $name) {
+            $above = end($places);
+            $places[$level] = Area::where('parent_id', $above->id)->where('name', $name)->first() ?? $above->addBelow($name);
+        }
+        foreach (['nation' => ['Gauteng', 'Limpopo'], 'province' => ['Region 6', 'Region 8'], 'region' => ['Ward 11', 'Ward 31', 'Ward 44']] as $level => $names) {
+            foreach ($names as $name) {
+                Area::where('parent_id', $places[$level]->id)->where('name', $name)->exists() || $places[$level]->addBelow($name);
+            }
+        }
+        $number = 0;
+        foreach (self::PEOPLE as $role => [$name, $where]) {
+            $person = User::firstOrNew(['email' => $role.'@example.com']);
+            // Thandi and her son Sizwe share one phone, like many families.
+            $person->fill(['name' => $name, 'phone' => '+2782000'.str_pad((string) ++$number, 4, '0', STR_PAD_LEFT), 'password' => self::PASSWORD])->save();
+            Assignment::firstOrCreate(['user_id' => $person->id, 'role' => $role, 'area_id' => $places[$where]->id]);
+            if ($role === 'finance-manager' && $person->second_step_at === null) {
+                $second->turnOn($person, self::SECRET);
+            }
+        }
+        $son = User::firstOrCreate(['email' => 'sizwe@example.com'], ['name' => 'Sizwe', 'phone' => '+27820000001']);
+        Assignment::firstOrCreate(['user_id' => $son->id, 'role' => 'farmer', 'area_id' => $places['ward']->id]);
+
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 

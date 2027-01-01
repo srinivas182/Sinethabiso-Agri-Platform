@@ -3,12 +3,12 @@ import { expect, type Page } from '@playwright/test';
 
 export const owner = { email: 'asha@example.com', password: 'a-long-test-password' };
 
-export async function signIn(page: Page) {
-	await page.goto('/sign-in');
-	await page.getByLabel('Email').fill(owner.email);
+export async function signIn(page: Page, email = owner.email, lands = /\/hq$/) {
+	await page.goto('/sign-in?with=email');
+	await page.getByLabel('Email').fill(email);
 	await page.getByLabel('Password', { exact: true }).fill(owner.password);
 	await page.getByRole('button', { name: 'Sign in' }).click();
-	await expect(page).toHaveURL(/\/hq$/);
+	await expect(page).toHaveURL(lands);
 }
 
 /** The rules every page must keep: nothing sticks out, everything can be read and touched. */
