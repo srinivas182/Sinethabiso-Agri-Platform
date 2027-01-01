@@ -1,0 +1,27 @@
+{
+	"day": "2027-02-10",
+	"places": [
+		{ "id": "warm", "kind": "warm", "watered": "2027-02-10" },
+		{ "id": "tunnel", "kind": "tunnel", "watered": "2027-02-07" },
+		{ "id": "shade", "kind": "shade", "watered": null },
+		{ "id": "empty", "kind": "open", "watered": null }
+	],
+	"batches": [
+		{ "id": "late", "state": "planned", "place": null, "sow": "2027-02-08", "sown": null, "ready": "2027-03-15", "counted": null, "fed": null, "done": [], "way": { "sprout_days": 8, "ready_days": 35, "harden_days": 7, "feed_every": 7, "steps": [] } },
+		{ "id": "later", "state": "planned", "place": null, "sow": "2027-02-11", "sown": null, "ready": "2027-03-18", "counted": null, "fed": null, "done": [], "way": { "sprout_days": 8, "ready_days": 35, "harden_days": 7, "feed_every": 7, "steps": [] } },
+		{ "id": "young", "state": "growing", "place": "warm", "sow": "2027-02-06", "sown": "2027-02-06", "ready": "2027-03-13", "counted": null, "fed": null, "done": [], "way": { "sprout_days": 8, "ready_days": 35, "harden_days": 7, "feed_every": 7, "steps": [] } },
+		{ "id": "up", "state": "growing", "place": "tunnel", "sow": "2027-02-01", "sown": "2027-02-01", "ready": "2027-03-08", "counted": null, "fed": null, "done": [], "way": { "sprout_days": 8, "ready_days": 35, "harden_days": 7, "feed_every": 7, "steps": [] } },
+		{ "id": "strong", "state": "growing", "place": "tunnel", "sow": "2027-01-08", "sown": "2027-01-08", "ready": "2027-02-12", "counted": "2027-01-16", "fed": "2027-02-05", "done": [], "way": { "sprout_days": 8, "ready_days": 35, "harden_days": 7, "feed_every": 7, "steps": [] } },
+		{ "id": "tree", "state": "growing", "place": "shade", "sow": "2026-05-01", "sown": "2026-05-01", "ready": "2027-10-23", "counted": "2026-07-01", "fed": "2027-02-01", "done": ["graft"], "way": { "sprout_days": 60, "ready_days": 540, "harden_days": 30, "feed_every": 30, "steps": [{ "key": "graft", "name": "Graft", "picture": "scissors", "day": 240 }, { "key": "look", "name": "Did the graft take?", "picture": "star", "day": 285 }, { "key": "stake", "name": "Tie", "picture": "scissors", "day": 360 }] } },
+		{ "id": "done", "state": "ready", "place": "shade", "sow": "2027-01-01", "sown": "2027-01-01", "ready": "2027-02-05", "counted": "2027-01-10", "fed": null, "done": [], "way": { "sprout_days": 8, "ready_days": 35, "harden_days": 7, "feed_every": 7, "steps": [] } }
+	],
+	"jobs": [
+		["water", "tunnel", null, 2],
+		["water", "shade", null, 0],
+		["sow", null, "late", 2],
+		["step", "shade", "tree", 0],
+		["count", "tunnel", "up", 1],
+		["harden", "tunnel", "strong", 5],
+		["feed", "tunnel", "up", 1]
+	]
+}

@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Weighing;
+namespace App\Platform\Support;
 
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;

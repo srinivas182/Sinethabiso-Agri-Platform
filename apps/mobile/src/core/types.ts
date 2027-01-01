@@ -1,3 +1,5 @@
+import type { Nursery, NurseryWork } from './nursery';
+
 /** The small part of SQLite that we use. The phone, the browser and the tests each bring their own. */
 export interface Db {
 	run(sql: string, params?: (string | number | null)[]): Promise<void>;
@@ -66,6 +68,7 @@ export type Work =
 	| WeighWork
 	| RoundWork
 	| PhotoWork
+	| NurseryWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
 export type Corner = [number, number];
@@ -435,6 +438,7 @@ export interface News {
 		points: { id: string; area: string; name: string }[];
 		queue: ToGrade[];
 	};
+	nursery: Nursery;
 }
 
 export type WorkState = 'waiting' | 'refused' | 'conflict';

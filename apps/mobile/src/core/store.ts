@@ -1,6 +1,7 @@
 import { applyAnimals, isAnimals } from './animals';
 import { applyPhoto, isPhoto } from './eyes';
 import { applyFarm, isFarm } from './farm';
+import { applyNursery, isNursery, type Nursery, type NurseryWork } from './nursery';
 import { applyVisit, inOrder, isVisit } from './round';
 import type {
 	AnimalWork,
@@ -95,9 +96,13 @@ const fresh = (data: NewFarmer): Farmer => ({
 	idEnd: data.id_number ? data.id_number.slice(-3) : null,
 });
 
-/** Work that belongs to no farmer on this phone: a training day, or a slip that waits for a grade. */
+/** Work that belongs to no farmer on this phone: a training day, a slip that waits for a grade, or plants in a nursery. */
 const isDay = (kind: string) =>
-	kind === 'training.add' || kind === 'training.done' || kind === 'weigh.grade' || kind === 'job.done';
+	kind === 'training.add' ||
+	kind === 'training.done' ||
+	kind === 'weigh.grade' ||
+	kind === 'job.done' ||
+	isNursery(kind);
 
 /** What a farmer knows after this. Knowing stays, also when somebody takes back that she came. */
 function learn(farmer: Farmer, lesson: string, now: 'came' | 'passed' | null): Farmer {
@@ -391,6 +396,24 @@ export class Store {
 		return { amount: all.length, farms: all.slice(0, limit) };
 	}
 
+	// The nursery
+
+	/** What the server told us, with everything on top that was not sent yet. */
+	async nursery(): Promise<Nursery | null> {
+		const known = await this.news('nursery');
+		if (!known) return null;
+		return (await this.work())
+			.filter((one) => isNursery(one.kind))
+			.reduce((all, one) => applyNursery(all, one as unknown as NurseryWork, one.at), known);
+	}
+	grow(work: NurseryWork, photo: string | null = null) {
+		return this.write(async () => {
+			const of = work.kind === 'nursery.water' ? work.data.at : work.data.batch;
+			await this.note(work, of);
+			if (photo && work.kind === 'nursery.check') await this.putPhoto(of, photo, `plants:${work.data.id}`);
+		});
+	}
+
 	// The scale
 
 	/** One slip, or somebody who says that a slip is wrong. */
@@ -580,7 +603,9 @@ export class Store {
 					? `problem:${one.data.id}`
 					: one.kind === 'animals.problem'
 						? `animal:${one.data.id}`
-						: null;
+						: one.kind === 'nursery.check'
+							? `plants:${one.data.id}`
+							: null;
 			const gone: WorkRow[] = [row];
 			if (row.kind === 'weigh.add')
 				for (const one of await this.work(undefined, row.farmer))
@@ -645,6 +670,7 @@ export class Store {
 				if (result.status === 'done' && row.kind.startsWith('training.')) await this.keepDay(row);
 				if (result.status === 'done' && row.kind === 'weigh.grade') await this.keepGrade(row.farmer);
 				if (result.status === 'done') await this.keepJobs(row);
+				if (result.status === 'done' && isNursery(row.kind)) await this.keepNursery(row);
 				if (result.status === 'done' && isDay(row.kind))
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
 				else if (result.status === 'done') {
@@ -685,7 +711,8 @@ export class Store {
 			if (result.status === 'done') {
 				await this.db.run('DELETE FROM photos WHERE id = ?', [result.id]);
 				if (row.about === null) await this.base(row.farmer, (base) => base && { ...base, photo: true });
-				if (!row.about?.startsWith('slip:')) await this.refresh(row.farmer);
+				if (!row.about?.startsWith('slip:') && !row.about?.startsWith('plants:'))
+					await this.refresh(row.farmer);
 			} else
 				await this.db.run(`UPDATE photos SET state = 'refused', message = ? WHERE id = ?`, [
 					result.message ?? null,
@@ -748,6 +775,13 @@ export class Store {
 		if (!news) return;
 		const value = { ...news, queue: news.queue.filter((one) => one.number !== number) };
 		await this.db.run(`UPDATE news SET value = ? WHERE name = 'weighing'`, [JSON.stringify(value)]);
+	}
+
+	private async keepNursery(work: WorkRow) {
+		const known = await this.news('nursery');
+		if (!known) return;
+		const value = applyNursery(known, work as unknown as NurseryWork, work.at);
+		await this.db.run(`UPDATE news SET value = ? WHERE name = 'nursery'`, [JSON.stringify(value)]);
 	}
 
 	/** Done and sent: it is not on the list any more, also before the next news. */

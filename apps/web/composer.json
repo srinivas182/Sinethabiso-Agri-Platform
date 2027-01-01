@@ -44,7 +44,8 @@
             "Modules\\Dashboards\\": "modules/dashboards/src/",
             "Modules\\PhotoAi\\": "modules/photo-ai/src/",
             "Modules\\Messages\\": "modules/messages/src/",
-            "Modules\\Alerts\\": "modules/alerts/src/"
+            "Modules\\Alerts\\": "modules/alerts/src/",
+            "Modules\\Nursery\\": "modules/nursery/src/"
         }
     },
     "autoload-dev": {

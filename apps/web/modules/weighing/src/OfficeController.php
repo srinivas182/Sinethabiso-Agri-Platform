@@ -6,6 +6,7 @@ use App\Platform\Field\Produce;
 use App\Platform\History\History;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
+use App\Platform\Support\Code;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

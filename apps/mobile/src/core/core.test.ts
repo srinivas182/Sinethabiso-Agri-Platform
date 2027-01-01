@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAnimals, fewer, groupStage } from './animals';
@@ -5,6 +6,7 @@ import { type Api, Offline, SignedOut } from './api';
 import { sureness } from './eyes';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { cleanId, cleanPhone } from './id-number';
+import { applyNursery, batchCode, jobsOf, type Nursery, toCheck } from './nursery';
 import { easyPin, Pin } from './pin';
 import { inOrder, nextFor } from './round';
 import { alike, Store } from './store';
@@ -940,5 +942,103 @@ describe('the round', () => {
 		const [refused] = await store.work('refused');
 		await store.throwAway(refused?.id ?? '');
 		expect((await store.myJobs()).map((one) => one.id)).toEqual(['j2']);
+	});
+});
+
+describe('the nursery', () => {
+	const file = JSON.parse(readFileSync('../web/tests/Fixtures/nursery-jobs.json', 'utf8'));
+	const way = { ...file.batches[0].way, cells: 200, sprout_percent: 80, hold_days: 10 };
+	const known = (): Nursery => ({
+		write: true,
+		release: false,
+		nurseries: [{ id: 'n', name: 'River nursery' }],
+		places: file.places,
+		batches: file.batches.map((one: object) => ({
+			...one,
+			way,
+			trays: 10,
+			seeds: 2000,
+			alive: 1800,
+			look: null,
+			safe: null,
+		})),
+		lots: [{ id: 'lot', nursery: 'n', left: 5000, crop: 'spinach' } as Nursery['lots'][number]],
+		sprays: [],
+	});
+
+	it('finds the same jobs as the server', () => {
+		expect(
+			jobsOf(file.batches, file.places, file.day).map((one) => [one.kind, one.place, one.batch, one.late]),
+		).toEqual(file.jobs);
+	});
+
+	it('puts unsent work on top, so that a job is gone at once', () => {
+		const day = file.day;
+		let now = applyNursery(
+			known(),
+			{ kind: 'nursery.water', data: { at: 'tunnel', day } },
+			`${day}T08:00:00Z`,
+		);
+		expect(jobsOf(now.batches, now.places, day).filter((one) => one.kind === 'water')).toHaveLength(1);
+		now = applyNursery(
+			now,
+			{ kind: 'nursery.sow', data: { batch: 'late', lot: 'lot', place: 'warm', trays: 12, day } },
+			`${day}T08:00:00Z`,
+		);
+		expect(now.lots[0]?.left).toBe(2600);
+		expect(now.batches.find((one) => one.id === 'late')).toMatchObject({
+			state: 'growing',
+			seeds: 2400,
+			ready: '2027-03-17',
+			old: '2027-03-27',
+		});
+		now = applyNursery(
+			now,
+			{ kind: 'nursery.lose', data: { batch: 'up', plants: 1800, reason: 'dry', day } },
+			`${day}T08:00:00Z`,
+		);
+		expect(now.batches.some((one) => one.id === 'up')).toBe(false);
+	});
+
+	it('knows what waits for the officer', () => {
+		expect(toCheck(known().batches, file.day).map((one) => one.id)).toEqual(['strong']);
+		const points = { roots: false, leaves: true, pests: true, size: true, outside: true };
+		const later = applyNursery(
+			known(),
+			{ kind: 'nursery.check', data: { batch: 'strong', id: 'c', points, result: 'later', note: 'Thin' } },
+			'2027-02-10T08:00:00Z',
+		);
+		expect(toCheck(later.batches, file.day)).toEqual([]);
+		expect(toCheck(later.batches, '2027-02-13')).toHaveLength(1);
+		expect(batchCode('https://tshala.example/plants/b-4k7m-2qxr')).toBe('B-4K7M-2QXR');
+	});
+
+	it('keeps the work of a nursery until it is sent, also a photo of a check', async () => {
+		const store = new Store(memory(), id, () => new Date('2027-02-10T08:00:00Z'));
+		await store.open();
+		await store.receive({
+			me: { name: 'Mpho', roles: [] },
+			wards: [],
+			farmers: [],
+			packs: null,
+			news: { nursery: { mark: 'a', value: known() } },
+			more: false,
+			since: 's',
+		} as unknown as Page);
+		await store.grow({ kind: 'nursery.feed', data: { batch: 'up', day: file.day } });
+		const points = { roots: true, leaves: true, pests: true, size: true, outside: true };
+		await store.grow(
+			{ kind: 'nursery.check', data: { batch: 'strong', id: 'check-1', points, result: 'yes', note: null } },
+			'photo',
+		);
+		expect((await store.nursery())?.batches.find((one) => one.id === 'strong')?.state).toBe('ready');
+		const rows = await store.nextWork(10);
+		expect(rows.map((one) => one.kind)).toEqual(['nursery.feed', 'nursery.check']);
+		await store.finish(rows.map((one) => ({ id: one.id, status: 'done' }) as Result));
+		expect((await store.nursery())?.batches.find((one) => one.id === 'up')?.fed).toBe(file.day);
+		const photo = await store.nextPhoto();
+		expect(photo?.about).toBe('plants:check-1');
+		await store.finishPhoto({ id: photo?.id ?? '', status: 'done' } as Result);
+		expect(await store.counts()).toMatchObject({ farmers: 0, waiting: 0, problems: 0 });
 	});
 });

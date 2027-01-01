@@ -4,6 +4,7 @@ namespace Modules\Weighing;
 
 use App\Platform\People\Access;
 use App\Platform\People\Area;
+use App\Platform\Support\Code;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;

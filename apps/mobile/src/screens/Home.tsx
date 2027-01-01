@@ -1,3 +1,4 @@
+import { say } from '@nursery';
 import {
 	BadgeCheck,
 	ChevronRight,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import type { Go } from '@/App';
+import { jobsOf, toCheck } from '@/core/nursery';
 import { useStored } from '@/state';
 import { Picture, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
@@ -34,6 +36,25 @@ export function Home({ go }: { go: Go }) {
 	const alarms = useStored(async (store) => (await store.news('animals'))?.alarms ?? []);
 	const scale = useStored(async (store) => await store.news('weighing'));
 	const toGrade = useStored(async (store) => (await store.toGrade()).length) ?? 0;
+	const plants = useStored(async (store) => {
+		const known = await store.nursery();
+		if (!known) return null;
+		const today = dayOf();
+		const jobs = known.write ? jobsOf(known.batches, known.places, today) : [];
+		const first = jobs[0];
+		return {
+			...known,
+			jobs: jobs.length,
+			checks: known.release ? toCheck(known.batches, today).length : 0,
+			first: first
+				? say(
+						first,
+						known.batches.find((one) => one.id === first.batch),
+						known.places.find((one) => one.id === first.place),
+					)
+				: null,
+		};
+	});
 	const round = useStored(async (store) => await store.news('round'));
 	const jobs = useStored((store) => store.myJobs()) ?? [];
 	const told = useStored((store) => store.news('told'));
@@ -120,6 +141,43 @@ export function Home({ go }: { go: Go }) {
 							: 'Whom to visit next',
 						() => go({ name: 'round' }),
 					)}
+				{plants && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={plants.write ? 'The nursery today' : 'Check plants'}
+						onPress={() => go({ name: 'nursery' })}
+						style={({ pressed }) => ({
+							minHeight: 190,
+							borderRadius: 32,
+							backgroundColor: c.maize,
+							padding: 20,
+							gap: 12,
+							transform: [{ scale: pressed ? 0.98 : 1 }],
+						})}
+					>
+						<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+							<View style={{ flex: 1 }}>
+								<Title size={27}>
+									{plants.write
+										? plants.jobs === 0
+											? 'All jobs are done'
+											: `${plants.jobs} ${plants.jobs === 1 ? 'job' : 'jobs'} in the nursery`
+										: plants.checks === 0
+											? 'Nothing to check'
+											: `${plants.checks} ${plants.checks === 1 ? 'batch' : 'batches'} to check`}
+								</Title>
+							</View>
+							<Picture name={plants.first?.picture ?? 'tray'} size={96} />
+						</View>
+						<Txt size={19}>
+							{plants.first
+								? `First: ${plants.first.title}`
+								: plants.write
+									? 'New jobs come by themselves.'
+									: 'Only strong plants leave.'}
+						</Txt>
+					</Pressable>
+				)}
 				{me?.write !== false && (
 					<Pressable
 						accessibilityRole="button"
@@ -195,7 +253,7 @@ export function Home({ go }: { go: Go }) {
 						'Look and decide',
 						() => go({ name: 'outbox' }),
 					)}
-				{(me?.write !== false || !scale?.grade) &&
+				{(me?.write !== false || (!scale?.grade && !plants)) &&
 					card(
 						c.spinach,
 						c.white,
