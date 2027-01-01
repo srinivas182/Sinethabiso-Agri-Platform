@@ -3,8 +3,10 @@
 namespace Modules\Livestock;
 
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\Produce;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Farmers\FarmerMerged;
@@ -21,6 +23,19 @@ class LivestockServiceProvider extends ServiceProvider
         $parts->news('livestock', 'animals', fn ($me) => $phone()->news($me));
         $parts->facts('livestock', 'animals', fn (array $farmers) => $this->app->make(Animals::class)->of($farmers));
         $parts->card('livestock', 'animals', fn (string $farmer) => $this->app->make(Animals::class)->of([$farmer], 1)[$farmer] ?? []);
+        $produce = $this->app->make(Produce::class);
+        $produce->offer('livestock', function (): array {
+            $all = [];
+            foreach (Kind::query()->open()->orderBy('created_at')->orderBy('id')->get() as $one) {
+                if ($one->laysEggs()) {
+                    $all[] = ['key' => "eggs:{$one->id}", 'name' => ['en' => "Eggs, {$one->name['en']}"], 'picture' => 'egg', 'unit' => 'eggs'];
+                }
+                $all[] = ['key' => "meat:{$one->id}", 'name' => $one->name, 'picture' => $one->picture, 'unit' => 'kg'];
+            }
+
+            return $all;
+        });
+        $produce->farm('livestock', fn (array $farmers, Carbon $day): array => $this->app->make(Animals::class)->toSell($farmers, $day));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Animals::class)->move($one->double, $one->keep));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

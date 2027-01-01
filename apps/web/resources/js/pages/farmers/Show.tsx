@@ -24,10 +24,12 @@ import type { Planting, Plot } from '@/lib/crops';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
 import { happenings } from '@/lib/history';
 import type { Pack } from '@/lib/texts';
+import { exact, type Slip } from '@/lib/weighing';
 import { Button } from '@/ui/Button';
 import { Face } from '@/ui/Face';
 import { FaceChooser, KindChooser, Stepper } from '@/ui/FarmerParts';
 import { Field } from '@/ui/Field';
+import { GradeMark } from '@/ui/GradeMark';
 import { Panel } from '@/ui/Panel';
 import { Picture } from '@/ui/Picture';
 import { Status } from '@/ui/Status';
@@ -50,6 +52,7 @@ interface Props {
 	};
 	parts: {
 		animals?: Group[];
+		slips?: Slip[];
 		farm?: { plots: Plot[]; plantings: Planting[] };
 		lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[];
 	};
@@ -583,6 +586,30 @@ export default function Show(props: Props) {
 							</span>
 							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
 						</Link>
+					</section>
+				)}
+				{parts.slips && parts.slips.length > 0 && (
+					<section>
+						<h2 className="mb-3 text-2xl">Last slips</h2>
+						<ul className="grid gap-2">
+							{parts.slips.map((one) => (
+								<li key={one.number}>
+									<Link
+										href={`/hq/weighing/slips/${one.number}`}
+										className="flex min-h-16 items-center gap-3 rounded-2xl border-2 border-line px-3 py-2 text-lg leading-tight"
+									>
+										<Picture name={one.picture} size={40} />
+										<span className="flex-1">
+											<strong className={one.state === 'cancelled' ? 'line-through' : ''}>
+												{exact(one.net, one.unit)}
+											</strong>{' '}
+											{one.name.en}
+										</span>
+										{one.grade && <GradeMark grade={one.grade} size={38} />}
+									</Link>
+								</li>
+							))}
+						</ul>
 					</section>
 				)}
 				{parts.lessons && (

@@ -1,4 +1,5 @@
 import {
+	BadgeCheck,
 	CircleCheck,
 	GraduationCap,
 	House,
@@ -6,6 +7,7 @@ import {
 	LogOut,
 	Menu,
 	RefreshCw,
+	Scale,
 	Send,
 	Users,
 	WifiOff,
@@ -96,6 +98,7 @@ export function Frame({
 	const counts = useStored((store) => store.counts());
 	const [open, setOpen] = useState(false);
 	const training = useStored(async (store) => (await store.news('lessons')) !== null);
+	const scale = useStored(async (store) => await store.news('weighing'));
 	const [leaving, setLeaving] = useState(false);
 	const waiting = (counts?.waiting ?? 0) + (counts?.problems ?? 0);
 	const item = (
@@ -215,6 +218,8 @@ export function Frame({
 					</View>
 					{item(House, 'Home', () => go({ name: 'home' }), c.maize, c.soil)}
 					{item(Users, 'Farmers', () => go({ name: 'farmers' }), c.spinach)}
+					{scale?.weigh && item(Scale, 'Weigh food', () => go({ name: 'weigh' }), c.maize, c.soil)}
+					{scale?.grade && item(BadgeCheck, 'Quality', () => go({ name: 'grade' }), c.spinach)}
 					{training && item(GraduationCap, 'Training', () => go({ name: 'training' }), c.beetroot)}
 					{item(Send, 'Waiting to send', () => go({ name: 'outbox' }), c.water)}
 					{item(Lock, 'Lock the app', lock, c.soilSoft)}

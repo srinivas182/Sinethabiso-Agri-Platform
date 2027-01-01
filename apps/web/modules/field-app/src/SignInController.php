@@ -3,6 +3,7 @@
 namespace Modules\FieldApp;
 
 use App\Models\User;
+use App\Platform\Field\FieldParts;
 use App\Platform\History\History;
 use App\Platform\People\Access;
 use App\Platform\People\Phone;
@@ -25,6 +26,7 @@ class SignInController
         private readonly SecondStep $second,
         private readonly Access $access,
         private readonly History $history,
+        private readonly FieldParts $parts,
     ) {}
 
     public function askCode(Request $request): JsonResponse
@@ -50,7 +52,7 @@ class SignInController
             $this->no('code', 'farmer.signin.code.problem');
         }
         $people = User::where('phone', $phone)->whereNull('blocked_at')->orderBy('name')->limit(12)->get()
-            ->filter(fn (User $one) => $this->access->may($one, 'farmers.write') || $this->access->may($one, 'training.write'))->values();
+            ->filter(fn (User $one) => array_intersect($this->parts->rights(), $this->access->abilities($one)) !== [])->values();
         if ($people->isEmpty()) {
             $this->no('code', 'This app is for people who visit farmers. Use the website instead.');
         }

@@ -12,10 +12,13 @@ import { kindPictures } from './words';
 export function FarmerRow({
 	farmer,
 	waiting,
+	plain,
 	onPress,
 }: {
 	farmer: Farmer;
 	waiting?: boolean;
+	/** Without what is still to ask, for somebody who only weighs. */
+	plain?: boolean;
 	onPress: () => void;
 }) {
 	return (
@@ -47,7 +50,7 @@ export function FarmerRow({
 					{waiting ? (
 						<Chip kind="wait">On this phone</Chip>
 					) : (
-						Object.keys(farmer.answers).length < 4 && <Chip kind="wait">Still to ask</Chip>
+						!plain && Object.keys(farmer.answers).length < 4 && <Chip kind="wait">Still to ask</Chip>
 					)}
 				</View>
 			</View>

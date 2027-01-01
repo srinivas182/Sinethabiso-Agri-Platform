@@ -20,9 +20,12 @@ import type {
 	NewFarmer,
 	Page,
 	Planting,
+	Product,
 	Result,
+	WeighWork,
 	WorkRow,
 } from './types';
+import { cardNumber, netOf, readScaleLine, sells, slipNumber } from './weighing';
 
 /** The real SQLite, in memory. */
 function memory(): Db {
@@ -709,5 +712,117 @@ describe('the animals', () => {
 		await store.throwAway(refused?.id ?? '');
 		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
 		expect((await store.farmer('nomsa'))?.animals).toHaveLength(1);
+	});
+});
+
+describe('the scale', () => {
+	const products: Product[] = [
+		{ key: 'crop:cabbage', name: { en: 'Cabbage' }, picture: 'cabbage', unit: 'kg' },
+		{ key: 'eggs:layers', name: { en: 'Eggs' }, picture: 'egg', unit: 'eggs' },
+	];
+	const queue = ['270115-AAAAA-AAAAA', '270115-BBBBB-BBBBB'].map((number) => ({
+		...{
+			number,
+			name: 'Spinach',
+			picture: 'spinach',
+			unit: 'kg' as const,
+			net: 5,
+			crates: 1,
+			point: null,
+			at: '',
+		},
+	}));
+	const news = { weighing: { mark: 'a', value: { weigh: true, grade: true, products, points: [], queue } } };
+	const number = '270115-K7QM4-XZPRT';
+	const add: WeighWork & { kind: 'weigh.add' } = {
+		kind: 'weigh.add',
+		data: {
+			farmer: 'nomsa',
+			number,
+			product: 'crop:cabbage',
+			crates: [12.5, 11.25],
+			tare: 1.5,
+			point: null,
+			agreed: true,
+			source: 'hand',
+		},
+	};
+	const planting = {
+		id: 'p',
+		crop: 'cabbage',
+		plot: null,
+		day: '2026-11-01',
+		plants: 1,
+		variety: null,
+		lost: 0,
+		kg: 0,
+		safe: '2027-01-20',
+		diary: [],
+		problems: [],
+	};
+
+	it('makes numbers that the server knows, and adds up crates', () => {
+		const made = slipNumber('2027-01-15', '00011f20ff1f10090807');
+		expect(made).toBe('270115-23Z2Z-ZJBA9');
+		expect(made).toMatch(/^\d{6}-[2-9A-HJ-NP-Z]{5}-[2-9A-HJ-NP-Z]{5}$/);
+		expect([netOf([12.5, 11.25, 9], 1.5, 'kg'), netOf([30, 30, 12], 1.5, 'eggs')]).toEqual([28.25, 72]);
+		expect(cardNumber('https://x/t-24c6-n8mz')).toBe('T-24C6-N8MZ');
+		expect(cardNumber('hello')).toBeNull();
+	});
+	it('reads what most scales send', () => {
+		expect(readScaleLine('ST,GS,+  12.34kg')).toEqual({ kg: 12.34, steady: true });
+		expect(readScaleLine('US,NT,-  500 g')).toEqual({ kg: -0.5, steady: false });
+		expect(readScaleLine('hello')).toBeNull();
+	});
+	it('refuses food with spray on it, also without network', async () => {
+		await store.receive(page([atServer({ farm: { plots: [], plantings: [planting] } })], { news }));
+		const nomsa = (await store.farmer('nomsa')) as Farmer;
+		expect(sells(nomsa, '2027-01-15')['crop:cabbage']).toEqual({ until: '2027-01-20', why: 'spray' });
+		expect(sells(nomsa, '2027-01-20')['crop:cabbage']).toBeNull();
+		await store.weigh(add);
+		expect((await store.farmer('nomsa'))?.slips).toMatchObject([
+			{ number, net: 20.75, state: 'refused', reason: 'spray' },
+		]);
+	});
+	it('keeps a slip through a day without network, and throws a refused one away with its change', async () => {
+		await store.receive(page([atServer()], { news }));
+		server.breaks = 'before';
+		await store.weigh(add);
+		const change = {
+			...{ farmer: 'nomsa', number, id: 'c1', kind: 'weight' as const },
+			now: 20,
+			why: 'Wrong',
+		};
+		await store.weigh({ kind: 'weigh.change', data: change });
+		await sync.now();
+		expect(await store.mySlips('2027-01-15')).toMatchObject([
+			{ number, net: 20.75, asked: true, farmer: { id: 'nomsa' } },
+		]);
+		server.breaks = 'never';
+		server.answers = (item) => ({ status: item.kind === 'weigh.add' ? 'refused' : 'done' });
+		await store
+			.nextWork(1)
+			.then((items) => server.api.send(items))
+			.then(({ results }) => store.finish(results));
+		const [refused] = await store.work('refused');
+		await store.throwAway(refused?.id ?? '');
+		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
+		expect((await store.farmer('nomsa'))?.slips ?? []).toEqual([]);
+	});
+	it('grades food that belongs to nobody on this phone, with the photo last', async () => {
+		await store.receive(page([atServer()], { news }));
+		server.breaks = 'before';
+		await store.grade(
+			{ kind: 'weigh.grade', data: { number: '270115-AAAAA-AAAAA', grade: 'refused', reason: 'dirty' } },
+			'food',
+		);
+		await sync.now();
+		expect((await store.toGrade()).map((one) => one.number)).toEqual(['270115-BBBBB-BBBBB']);
+		server.breaks = 'never';
+		server.pages = [page([])];
+		await sync.now();
+		expect(server.photos).toEqual(['slip:270115-AAAAA-AAAAA']);
+		expect(await store.counts()).toMatchObject({ farmers: 1, waiting: 0 });
+		expect(await store.toGrade()).toHaveLength(1);
 	});
 });

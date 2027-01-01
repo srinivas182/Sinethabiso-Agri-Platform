@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Farmers\Pictures;
@@ -44,7 +45,7 @@ class SyncController
         $me = $request->user();
         // A trainer sees the farmers of the lesson, and changes nothing about them.
         $write = $this->access->where($me, 'farmers.write');
-        $paths = array_values(array_unique([...$write, ...$this->access->where($me, 'training.write')]));
+        $paths = array_values(array_unique(array_merge(...array_map(fn (string $right): array => $this->access->where($me, $right), $this->parts->rights(farmersOnly: true)))));
         [$since, $after] = $this->cursor((string) $request->query('since'));
 
         $farmers = Farmer::query()->in($paths)->with('area')
@@ -81,7 +82,7 @@ class SyncController
     /** Photos travel alone and last, so that a weak network first brings the work home. */
     public function photo(Request $request, Farmers $farmers, Pictures $pictures, Work $work): JsonResponse
     {
-        $data = $request->validate(['id' => 'required|uuid', 'farmer' => 'required|uuid', 'image' => 'required|string|max:6000000', 'about' => ['nullable', 'string', 'regex:/^[a-z]{1,20}:[0-9a-f-]{36}$/']]);
+        $data = $request->validate(['id' => 'required|uuid', 'farmer' => 'required_without:about|nullable|string|max:40', 'image' => 'required|string|max:6000000', 'about' => ['nullable', 'string', 'regex:/^[a-z]{1,20}:[0-9A-Za-z-]{10,36}$/']]);
         $done = Action::find($data['id']);
         if ($done !== null) {
             return response()->json(['id' => $done->id, ...($done->user_id === $request->user()->id ? $done->result : ['status' => 'refused', 'message' => 'This was sent by another person.'])]);
@@ -89,7 +90,7 @@ class SyncController
         if (($data['about'] ?? null) !== null) {
             return $this->photoOf($request, $data, $pictures);
         }
-        $farmer = $work->mine($request->user(), $data['farmer']);
+        $farmer = Str::isUuid($data['farmer']) ? $work->mine($request->user(), $data['farmer']) : null;
         $result = match (true) {
             $farmer === null => ['status' => 'refused', 'message' => 'This farmer is not in your ward any more.'],
             // She may have said no after the photo was taken.

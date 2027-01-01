@@ -3,8 +3,10 @@
 namespace Modules\Crops;
 
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\Produce;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +26,10 @@ class CropsServiceProvider extends ServiceProvider
         $parts->news('crops', 'crops', fn ($me) => $phone()->crops($me));
         $parts->facts('crops', 'farm', fn (array $farmers) => $this->app->make(Farm::class)->of($farmers));
         $parts->card('crops', 'farm', fn (string $farmer) => $this->app->make(Farm::class)->of([$farmer], 1)[$farmer] ?? ['plots' => [], 'plantings' => []]);
+
+        $produce = $this->app->make(Produce::class);
+        $produce->offer('crops', fn (): array => array_values(Crop::query()->open()->orderBy('created_at')->orderBy('id')->get()->map(fn (Crop $one): array => ['key' => "crop:{$one->id}", 'name' => $one->name, 'picture' => $one->picture, 'unit' => 'kg'])->all()));
+        $produce->farm('crops', fn (array $farmers, Carbon $day): array => $this->app->make(Farm::class)->toSell($farmers, $day));
 
         // A "no" to the place erases the corners of the land too, in the same transaction. Also when the module is off.
         Farmer::saved(function (Farmer $farmer): void {

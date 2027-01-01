@@ -36,6 +36,8 @@ export interface Farmer extends Facts {
 	farm?: Farm | null;
 	/** Flocks and ponds. */
 	animals?: Group[] | null;
+	/** The last five. */
+	slips?: Slip[] | null;
 }
 export interface Answer {
 	answer: boolean;
@@ -57,6 +59,7 @@ export type Work =
 	| DayWork
 	| FarmWork
 	| AnimalWork
+	| WeighWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
 export type Corner = [number, number];
@@ -227,6 +230,72 @@ export type AnimalWork =
 	  }
 	| { kind: 'animals.problem'; data: OnGroup<{ id: string; kind: string; note: string | null }> }
 	| { kind: 'animals.end'; data: OnGroup<{ reason: string }> };
+export type Unit = 'kg' | 'eggs';
+export type Grade = 'A' | 'B' | 'C' | 'refused';
+export interface Product {
+	/** crop:<id>, eggs:<id> or meat:<id> */
+	key: string;
+	name: Record<string, string>;
+	picture: string;
+	unit: Unit;
+}
+export type Hold = { until: string; why: 'spray' | 'medicine' } | null;
+export interface Slip {
+	number: string;
+	day: string;
+	at: string;
+	product: string;
+	name: Record<string, string>;
+	picture: string;
+	unit: Unit;
+	net: number;
+	first: number;
+	grade: Grade | null;
+	reason: string | null;
+	hold: Hold;
+	state: 'waiting' | 'good' | 'refused' | 'cancelled';
+	lot: string | null;
+	by: string;
+	/** Somebody asked to change it, and nobody decided yet. */
+	asked?: boolean;
+}
+/** Food that waits for a grade. Without the farmer: a grade is for the food and not for the person. */
+export interface ToGrade {
+	number: string;
+	name: string;
+	picture: string;
+	unit: Unit;
+	net: number;
+	crates: number;
+	point: string | null;
+	at: string;
+}
+export type WeighWork =
+	| {
+			kind: 'weigh.add';
+			data: {
+				farmer: string;
+				number: string;
+				product: string;
+				crates: number[];
+				tare: number;
+				point: string | null;
+				agreed: true;
+				source: 'hand' | 'scale';
+			};
+	  }
+	| {
+			kind: 'weigh.change';
+			data: {
+				farmer: string;
+				number: string;
+				id: string;
+				kind: 'weight' | 'cancel';
+				now: number | null;
+				why: string;
+			};
+	  }
+	| { kind: 'weigh.grade'; data: { number: string; grade: Grade; reason: string | null } };
 /** Work on a training day. */
 export type DayWork =
 	| { kind: 'training.add'; data: NewDay }
@@ -293,6 +362,13 @@ export interface News {
 		medicines: { name: string; waitEggs: number; waitMeat: number }[];
 		/** Many deaths on several farms of a ward. */
 		alarms: { id: string; ward: string; about: 'birds' | 'fish'; farms: number }[];
+	};
+	weighing: {
+		weigh: boolean;
+		grade: boolean;
+		products: Product[];
+		points: { id: string; area: string; name: string }[];
+		queue: ToGrade[];
 	};
 }
 

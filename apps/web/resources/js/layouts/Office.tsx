@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
 	Activity,
+	BadgeCheck,
 	Blocks,
 	CircleCheck,
 	Egg,
@@ -16,6 +17,7 @@ import {
 	Menu,
 	Palette,
 	Plug,
+	Scale,
 	Shapes,
 	Sprout,
 	UserRound,
@@ -120,6 +122,22 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-maize text-soil',
 				module: 'livestock',
 				may: 'animals.manage',
+			},
+			{
+				href: '/hq/weighing',
+				name: 'Weighing',
+				icon: Scale,
+				tile: 'bg-beetroot text-white',
+				module: 'weighing',
+				may: ['farmers.see', 'weights.write', 'weights.correct'],
+			},
+			{
+				href: '/hq/weighing/grade',
+				name: 'Quality',
+				icon: BadgeCheck,
+				tile: 'bg-spinach text-white',
+				module: 'weighing',
+				may: 'weights.grade',
 			},
 			{ href: '/hq/people', name: 'People', icon: Users, tile: 'bg-spinach text-white', may: 'people.see' },
 			{
@@ -258,7 +276,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 	);
 
 	return (
-		<div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
+		<div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr] print:block">
 			<Head title={title} />
 			<a
 				href="#content"
@@ -266,7 +284,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 			>
 				Go to the content
 			</a>
-			<aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-menu px-3.5 py-6 lg:flex">
+			<aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-menu px-3.5 py-6 lg:flex print:hidden">
 				<div className="px-3 pb-5">
 					<Logo look="white" size={27} />
 				</div>
@@ -274,7 +292,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 				{person}
 			</aside>
 
-			<header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-menu px-4 lg:hidden">
+			<header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-menu px-4 lg:hidden print:hidden">
 				<Logo look="white" size={24} />
 				<button
 					type="button"
@@ -306,8 +324,8 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 
 			<main id="content" className="min-w-0 px-4 pt-7 pb-24 sm:px-8 lg:px-10 lg:pt-10">
 				<div className="mx-auto max-w-6xl">
-					<h1 className="text-[32px] sm:text-[38px]">{title}</h1>
-					{lead && <p className="mt-2 max-w-2xl text-lg">{lead}</p>}
+					<h1 className="text-[32px] sm:text-[38px] print:hidden">{title}</h1>
+					{lead && <p className="mt-2 max-w-2xl text-lg print:hidden">{lead}</p>}
 					<div className="mt-7">{children}</div>
 				</div>
 			</main>

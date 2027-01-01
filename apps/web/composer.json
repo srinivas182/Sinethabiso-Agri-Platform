@@ -38,7 +38,8 @@
             "Modules\\FieldApp\\": "modules/field-app/src/",
             "Modules\\Training\\": "modules/training/src/",
             "Modules\\Crops\\": "modules/crops/src/",
-            "Modules\\Livestock\\": "modules/livestock/src/"
+            "Modules\\Livestock\\": "modules/livestock/src/",
+            "Modules\\Weighing\\": "modules/weighing/src/"
         }
     },
     "autoload-dev": {

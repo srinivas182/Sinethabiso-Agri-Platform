@@ -156,6 +156,30 @@ class Animals
         });
     }
 
+    /**
+     * What can come to the scale, and what must wait because of a medicine.
+     *
+     * @param  list<string>  $farmers
+     * @return array<string, array<string, array{until: string, why: string}|null>>
+     */
+    public function toSell(array $farmers, Carbon $day): array
+    {
+        $all = [];
+        $today = $day->toDateString();
+        $rows = DB::table('animal_groups')->join('animal_kinds', 'animal_kinds.id', '=', 'animal_groups.kind_id')->whereIn('farmer_id', $farmers)
+            ->where(fn ($query) => $query->whereNull('ended_on')->orWhere('eggs_safe_on', '>', $today)->orWhere('meat_safe_on', '>', $today))
+            ->groupBy('farmer_id', 'kind_id', 'type')->selectRaw('farmer_id, kind_id, type, max(eggs_safe_on) AS eggs, max(meat_safe_on) AS meat')->get();
+        $wait = fn (?string $until): ?array => $until !== null && $until > $today ? ['until' => $until, 'why' => 'medicine'] : null;
+        foreach ($rows as $one) {
+            if ($one->type === 'eggs') {
+                $all[$one->farmer_id]["eggs:{$one->kind_id}"] = $wait($one->eggs);
+            }
+            $all[$one->farmer_id]["meat:{$one->kind_id}"] = $wait($one->meat);
+        }
+
+        return $all;
+    }
+
     /** The animals of the double belong to the same person. */
     public function move(Farmer $from, Farmer $to): void
     {

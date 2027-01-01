@@ -1,8 +1,10 @@
 import {
+	BadgeCheck,
 	ChevronRight,
 	CircleQuestionMark,
 	GraduationCap,
 	Plus,
+	ReceiptText,
 	TriangleAlert,
 	Users,
 } from 'lucide-react-native';
@@ -29,6 +31,8 @@ export function Home({ go }: { go: Go }) {
 		return (await store.days()).filter((one) => one.day === dayOf() && !one.done);
 	});
 	const alarms = useStored(async (store) => (await store.news('animals'))?.alarms ?? []);
+	const scale = useStored(async (store) => await store.news('weighing'));
+	const toGrade = useStored(async (store) => (await store.toGrade()).length) ?? 0;
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -134,6 +138,38 @@ export function Home({ go }: { go: Go }) {
 						<Picture name="tray" size={104} />
 					</Pressable>
 				)}
+				{scale?.weigh && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Weigh food"
+						onPress={() => go({ name: 'weigh' })}
+						style={({ pressed }) => ({
+							minHeight: me?.write === false ? 168 : 98,
+							borderRadius: 32,
+							backgroundColor: me?.write === false ? c.maize : c.maizeSoft,
+							padding: 20,
+							flexDirection: 'row',
+							alignItems: 'center',
+							gap: 16,
+							transform: [{ scale: pressed ? 0.98 : 1 }],
+						})}
+					>
+						<Picture name="scale" size={me?.write === false ? 88 : 58} />
+						<View style={{ flex: 1 }}>
+							<Title size={me?.write === false ? 27 : 24}>Weigh food</Title>
+						</View>
+						<ChevronRight size={30} color={c.soil} />
+					</Pressable>
+				)}
+				{scale?.grade &&
+					card(
+						toGrade > 0 ? c.maize : c.spinachSoft,
+						c.soil,
+						<BadgeCheck size={48} color={c.soil} />,
+						toGrade > 0 ? `${toGrade} to grade` : 'Nothing to grade',
+						'You do not see whose food it is',
+						() => go({ name: 'grade' }),
+					)}
 				{!!counts?.problems &&
 					card(
 						c.tomato,
@@ -143,14 +179,24 @@ export function Home({ go }: { go: Go }) {
 						'Look and decide',
 						() => go({ name: 'outbox' }),
 					)}
-				{card(
-					c.spinach,
-					c.white,
-					<Users size={44} color={c.white} />,
-					`${counts?.farmers ?? 0} farmers`,
-					'On this phone, also without network',
-					() => go({ name: 'farmers' }),
-				)}
+				{(me?.write !== false || !scale?.grade) &&
+					card(
+						c.spinach,
+						c.white,
+						<Users size={44} color={c.white} />,
+						`${counts?.farmers ?? 0} farmers`,
+						'On this phone, also without network',
+						() => go({ name: 'farmers' }),
+					)}
+				{scale?.weigh &&
+					card(
+						c.water,
+						c.white,
+						<ReceiptText size={44} color={c.white} />,
+						'My slips today',
+						'Look, share or say that one is wrong',
+						() => go({ name: 'slips' }),
+					)}
 				{training &&
 					card(
 						training.length > 0 ? c.maizeSoft : c.water,

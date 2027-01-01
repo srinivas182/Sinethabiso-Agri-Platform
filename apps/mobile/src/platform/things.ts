@@ -2,7 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
 
 /** Takes a photo, makes it small, and gives it as text. The file of the camera is not kept. */
 export async function takePhoto(of: 'farmer' | 'plant' = 'farmer'): Promise<string | null | 'not-allowed'> {
@@ -23,6 +23,15 @@ export async function takePhoto(of: 'farmer' | 'plant' = 'farmer'): Promise<stri
 		base64: true,
 	});
 	return small.base64 ?? null;
+}
+
+/** WhatsApp, a message or whatever this phone has. */
+export async function share(message: string): Promise<void> {
+	try {
+		await Share.share({ message });
+	} catch {
+		// Closed again, or nothing to share with. The slip stays where it is.
+	}
 }
 
 /** The place comes from satellites, so it also works without network. It can take a minute under a roof. */

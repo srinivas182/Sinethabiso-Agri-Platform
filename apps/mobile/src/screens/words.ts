@@ -106,3 +106,14 @@ export const sick: Record<string, { name: string; picture: PictureName }> = {
 	deaths: { name: 'Too many died', picture: 'gone' },
 	'too-early': { name: 'Sold too early', picture: 'medicine' },
 };
+
+export const whyNot: Record<string, { name: string; picture: PictureName }> = {
+	dirty: { name: 'Dirty', picture: 'dirty' },
+	rotten: { name: 'Rotten', picture: 'rotten' },
+	small: { name: 'Too small', picture: 'small' },
+	insects: { name: 'Insects', picture: 'worm' },
+	broken: { name: 'Broken', picture: 'cracked' },
+	other: { name: 'Something else', picture: 'call' },
+	spray: { name: 'Spray on it', picture: 'spray' },
+	medicine: { name: 'Medicine in it', picture: 'medicine' },
+};

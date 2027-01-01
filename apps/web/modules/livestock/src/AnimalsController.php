@@ -153,7 +153,7 @@ class AnimalsController
 
     public function keepProblem(Request $request, Group $group, Pictures $pictures): void
     {
-        $data = $request->validate([...Answers::rules('problem', $group), 'photo' => 'nullable|file|max:12288'], [...Answers::SAY, 'photo.*' => 'This photo cannot be used. Take it again.']);
+        $data = $request->validate([...Answers::rules('problem', $group), 'photo' => 'nullable|file|max:12288'], ['photo.*' => 'This photo cannot be used. Take it again.', ...Answers::SAY]);
         $path = null;
         if ($request->file('photo') instanceof UploadedFile) {
             $path = $pictures->keep($request->file('photo'), 'animals', 1080) ?? throw ValidationException::withMessages(['photo' => 'This photo cannot be used. Take it again.']);
