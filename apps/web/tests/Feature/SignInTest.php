@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Platform\History\HistoryEntry;
+use Illuminate\Support\Facades\RateLimiter;
 
 it('signs the owner in and writes it down', function () {
     owner()->forceFill(['email' => 'asha@example.com'])->save();
@@ -50,4 +51,22 @@ it('makes the first owner on the server only, with a long password', function ()
     $this->artisan('tshala:owner', ['email' => 'a@b.co', 'name' => 'A'])->expectsQuestion($ask, 'long enough password')->assertSuccessful();
 
     expect(User::sole()->is_owner)->toBeTrue();
+});
+
+it('does not lock out a whole mobile network that shares one address', function (): void {
+    User::factory()->create(['email' => 'naledi@example.com', 'password' => 'a-long-test-password']);
+    foreach (range(1, 60) as $n) {
+        $this->post('/sign-in', ['email' => "person{$n}@example.com", 'password' => 'wrong'])->assertSessionHasErrors('email');
+    }
+
+    $this->post('/sign-in', ['email' => 'naledi@example.com', 'password' => 'a-long-test-password'])->assertRedirect('/hq');
+});
+
+it('stops an address that keeps guessing for many people', function (): void {
+    foreach (range(1, 300) as $n) {
+        RateLimiter::hit('sign-in-address:'.sha1('127.0.0.1'), 300);
+    }
+
+    $this->post('/sign-in', ['email' => 'someone@example.com', 'password' => 'wrong'])
+        ->assertSessionHasErrors(['email' => 'Too many tries. Wait 5 minutes and try again.']);
 });

@@ -12,7 +12,7 @@ Route::redirect('/', '/sign-in')->name('home');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/sign-in', [SignInController::class, 'show'])->name('login');
-    Route::post('/sign-in', [SignInController::class, 'store'])->middleware('throttle:30,1');
+    Route::post('/sign-in', [SignInController::class, 'store']);
 });
 Route::post('/sign-out', [SignInController::class, 'destroy'])->middleware('auth');
 

@@ -27,3 +27,8 @@
 - English only. Languages come in sprint 2.
 - A release stops the pages for a few seconds on one server.
 - No load test yet.
+
+## Found while checking
+
+- The first sign-in limit counted every sign-in from one internet address. Phones on one mobile network often share an address, so honest people could be locked out. Now only wrong tries count: 5 for a person from one place, 20 for a person from anywhere, 300 for an address, each in 5 minutes.
+- The ports of the package can be set with `HTTP_PORT` and `HTTPS_PORT`.

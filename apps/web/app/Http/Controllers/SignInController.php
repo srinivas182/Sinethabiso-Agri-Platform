@@ -26,8 +26,10 @@ class SignInController
             ['email.*' => 'Write your email, like naledi@example.com.', 'password.*' => 'Write your password.'],
         );
         $email = mb_strtolower($data['email']);
-        // One limit for this person from this place, and a wider one for the person from anywhere.
-        $limits = ['sign-in:'.sha1($email.'|'.$request->ip()) => 5, 'sign-in:'.sha1($email) => 20];
+        // Only wrong tries count. Thousands of phones can share one address on a mobile network,
+        // so the limit for an address is wide and the limits for a person are strict.
+        $own = ['sign-in:'.sha1($email.'|'.$request->ip()) => 5, 'sign-in:'.sha1($email) => 20];
+        $limits = [...$own, 'sign-in-address:'.sha1((string) $request->ip()) => 300];
 
         foreach ($limits as $key => $tries) {
             if (RateLimiter::tooManyAttempts($key, $tries)) {
@@ -44,7 +46,7 @@ class SignInController
             throw ValidationException::withMessages(['email' => 'The email or the password is not right.']);
         }
 
-        foreach (array_keys($limits) as $key) {
+        foreach (array_keys($own) as $key) {
             RateLimiter::clear($key);
         }
         $request->session()->regenerate();
