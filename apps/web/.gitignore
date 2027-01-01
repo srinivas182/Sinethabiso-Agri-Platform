@@ -1,0 +1,15 @@
+/test-results
+/playwright-report
+/shots
+/public/hot
+/public/build
+/node_modules
+/vendor
+/extensions/*
+!/extensions/.gitkeep
+.env
+.env.*
+!.env.example
+/storage/*.key
+.phpunit.result.cache
+serve.log

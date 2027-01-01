@@ -1,0 +1,12 @@
+{
+    "key": "farmers",
+    "name": "Farmer and household profiles",
+    "description": "Photo, household, documents, place and consent of each farmer.",
+    "product": "field",
+    "icon": "users",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 4,
+    "order": 10
+}

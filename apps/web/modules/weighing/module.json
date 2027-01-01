@@ -1,0 +1,14 @@
+{
+    "key": "weighing",
+    "name": "Weighing, quality and slips",
+    "description": "Weight the farmer agrees to, a grade and a slip.",
+    "product": "field",
+    "icon": "scale",
+    "needs": [
+        "farmers"
+    ],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 9,
+    "order": 15
+}

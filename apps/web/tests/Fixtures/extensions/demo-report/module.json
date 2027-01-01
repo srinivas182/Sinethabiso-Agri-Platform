@@ -1,0 +1,1 @@
+{"key": "demo-report", "name": "Demo report", "description": "Made for one customer.", "product": "control", "ready": true, "onByDefault": false, "needs": ["change-history"]}

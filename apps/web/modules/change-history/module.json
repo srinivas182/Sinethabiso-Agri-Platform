@@ -1,0 +1,12 @@
+{
+    "key": "change-history",
+    "name": "Change history",
+    "description": "Who changed what, when, and why. Nobody can change or delete it.",
+    "product": "control",
+    "icon": "history",
+    "needs": [],
+    "ready": true,
+    "onByDefault": true,
+    "sprint": 1,
+    "order": 1
+}

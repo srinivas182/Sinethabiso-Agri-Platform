@@ -1,0 +1,12 @@
+{
+    "key": "approvals",
+    "name": "Approvals and audit",
+    "description": "A second person for each sensitive change.",
+    "product": "shared",
+    "icon": "shield-check",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 17,
+    "order": 62
+}

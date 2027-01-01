@@ -1,0 +1,12 @@
+{
+    "key": "nursery",
+    "name": "Nursery production",
+    "description": "Sowing plan, trays, batches and quality checks.",
+    "product": "nursery",
+    "icon": "flower-2",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 13,
+    "order": 20
+}

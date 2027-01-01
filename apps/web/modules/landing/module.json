@@ -1,0 +1,12 @@
+{
+    "key": "landing",
+    "name": "Public website",
+    "description": "The first page visitors see, with a form to ask for a demo.",
+    "product": "shared",
+    "icon": "globe",
+    "needs": [],
+    "ready": false,
+    "onByDefault": false,
+    "sprint": 2,
+    "order": 2
+}

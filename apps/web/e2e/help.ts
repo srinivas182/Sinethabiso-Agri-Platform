@@ -1,0 +1,55 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
+
+export const owner = { email: 'asha@example.com', password: 'a-long-test-password' };
+
+export async function signIn(page: Page) {
+	await page.goto('/sign-in');
+	await page.getByLabel('Email').fill(owner.email);
+	await page.getByLabel('Password', { exact: true }).fill(owner.password);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page).toHaveURL(/\/hq$/);
+}
+
+/** The rules every page must keep: nothing sticks out, everything can be read and touched. */
+export async function expectEasyPage(page: Page) {
+	await page.evaluate(() => document.fonts.ready);
+	// Colours are measured when a change of colour has finished, not halfway.
+	await page.waitForFunction(
+		() =>
+			!document.querySelector('[aria-busy="true"]') &&
+			document
+				.getAnimations()
+				.every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+	);
+	const wide = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	);
+	expect(wide, 'the page can be moved sideways').toBeLessThanOrEqual(0);
+
+	const small = await page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('a, button, input')]
+			.filter((element) => {
+				const box = element.getBoundingClientRect();
+				return box.width > 1 && box.height > 1 && (box.height < 40 || box.width < 40);
+			})
+			.map((element) => element.outerHTML.slice(0, 120)),
+	);
+	expect(small, 'too small for a thumb').toEqual([]);
+
+	const result = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+		.analyze();
+	expect(result.violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 160)}`)).toEqual([]);
+}
+
+/** Pictures for the status update. Only made when SHOTS names a folder. */
+export async function picture(page: Page, name: string, project: string) {
+	if (process.env.SHOTS) {
+		await page.waitForTimeout(250);
+		await page.screenshot({
+			path: `${process.env.SHOTS}/${name}-${project.replace(' ', '-')}.png`,
+			fullPage: true,
+		});
+	}
+}

@@ -1,0 +1,184 @@
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import {
+	Activity,
+	Blocks,
+	CircleCheck,
+	History,
+	House,
+	LogOut,
+	type LucideIcon,
+	Menu,
+	Plug,
+	X,
+} from 'lucide-react';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Logo } from '@/ui/Logo';
+
+interface Shared {
+	customer: string;
+	me: { name: string } | null;
+	modulesOn: string[];
+	notice: string | null;
+	[key: string]: unknown;
+}
+
+interface Item {
+	href: string;
+	name: string;
+	icon: LucideIcon;
+	tile: string;
+	module?: string;
+}
+
+const groups: { name: string; items: Item[] }[] = [
+	{ name: '', items: [{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil' }] },
+	{
+		name: 'Set up',
+		items: [
+			{ href: '/hq/modules', name: 'Modules', icon: Blocks, tile: 'bg-spinach text-white' },
+			{ href: '/hq/integrations', name: 'Integrations', icon: Plug, tile: 'bg-beetroot text-white' },
+		],
+	},
+	{
+		name: 'Control',
+		items: [
+			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white' },
+			{
+				href: '/hq/history',
+				name: 'Change history',
+				icon: History,
+				tile: 'bg-water text-white',
+				module: 'change-history',
+			},
+		],
+	},
+];
+
+function Navigation({ url, modulesOn }: { url: string; modulesOn: string[] }) {
+	const path = url.split('?')[0];
+	return (
+		<nav aria-label="Main menu" className="flex flex-col gap-1">
+			{groups.map((group) => (
+				<div key={group.name} className="flex flex-col gap-1">
+					{group.name && <p className="px-3 pt-4 pb-1 text-[#A9CDBB]">{group.name}</p>}
+					{group.items
+						.filter((item) => !item.module || modulesOn.includes(item.module))
+						.map(({ href, name, icon: Icon, tile }) => {
+							const here = path === href;
+							return (
+								<Link
+									key={href}
+									href={href}
+									aria-current={here ? 'page' : undefined}
+									className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[17px] font-medium ${here ? 'bg-white text-soil' : 'text-white hover:bg-white/10'}`}
+								>
+									<span className={`grid size-8 flex-none place-items-center rounded-lg ${tile}`}>
+										<Icon size={18} strokeWidth={2.2} aria-hidden="true" />
+									</span>
+									{name}
+								</Link>
+							);
+						})}
+				</div>
+			))}
+		</nav>
+	);
+}
+
+export function Office({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
+	const { props, url } = usePage<Shared>();
+	const [open, setOpen] = useState(false);
+	const [notice, setNotice] = useState(props.notice);
+
+	useEffect(() => {
+		setNotice(props.notice);
+		const timer = setTimeout(() => setNotice(null), 6000);
+		return () => clearTimeout(timer);
+	}, [props.notice]);
+
+	const person = (
+		<div className="mt-auto flex items-center justify-between gap-2 px-3 pt-6 text-white">
+			<div className="min-w-0 leading-tight">
+				<p className="truncate font-semibold">{props.me?.name}</p>
+				<p className="truncate text-[#A9CDBB]">{props.customer}</p>
+			</div>
+			<button
+				type="button"
+				onClick={() => router.post('/sign-out')}
+				aria-label="Sign out"
+				title="Sign out"
+				className="grid size-11 flex-none place-items-center rounded-xl hover:bg-white/10"
+			>
+				<LogOut size={21} aria-hidden="true" />
+			</button>
+		</div>
+	);
+
+	return (
+		<div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
+			<Head title={title} />
+			<a
+				href="#content"
+				className="fixed -top-24 left-3 z-50 rounded-xl bg-maize px-4 py-3 font-semibold focus:top-3"
+			>
+				Go to the content
+			</a>
+			<aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-deep px-3.5 py-6 lg:flex">
+				<div className="px-3 pb-5">
+					<Logo look="white" size={27} />
+				</div>
+				<Navigation url={url} modulesOn={props.modulesOn} />
+				{person}
+			</aside>
+
+			<header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-deep px-4 lg:hidden">
+				<Logo look="white" size={24} />
+				<button
+					type="button"
+					onClick={() => setOpen(true)}
+					aria-expanded={open}
+					className="flex min-h-11 items-center gap-2 rounded-xl bg-white/12 px-4 font-semibold text-white"
+				>
+					<Menu size={22} aria-hidden="true" />
+					Menu
+				</button>
+			</header>
+			{open && (
+				<div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-deep p-4 lg:hidden">
+					<div className="mb-4 flex h-8 items-center justify-between">
+						<Logo look="white" size={24} />
+						<button
+							type="button"
+							onClick={() => setOpen(false)}
+							aria-label="Close the menu"
+							className="grid size-11 place-items-center rounded-xl text-white"
+						>
+							<X size={26} aria-hidden="true" />
+						</button>
+					</div>
+					<Navigation url={url} modulesOn={props.modulesOn} />
+					{person}
+				</div>
+			)}
+
+			<main id="content" className="min-w-0 px-4 pt-7 pb-24 sm:px-8 lg:px-10 lg:pt-10">
+				<div className="mx-auto max-w-6xl">
+					<h1 className="text-[32px] sm:text-[38px]">{title}</h1>
+					{lead && <p className="mt-2 max-w-2xl text-lg">{lead}</p>}
+					<div className="mt-7">{children}</div>
+				</div>
+			</main>
+			<div
+				aria-live="polite"
+				className="pointer-events-none fixed inset-x-4 bottom-5 z-40 flex justify-center"
+			>
+				{notice && (
+					<p className="flex items-center gap-3 rounded-2xl bg-soil px-5 py-4 text-lg font-semibold text-white shadow-xl">
+						<CircleCheck size={24} className="flex-none text-maize" aria-hidden="true" />
+						{notice}
+					</p>
+				)}
+			</div>
+		</div>
+	);
+}
