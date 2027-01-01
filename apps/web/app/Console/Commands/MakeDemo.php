@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Platform\Health\Health;
 use App\Platform\Health\WorkerBeat;
+use App\Platform\Modules\ModuleManager;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -15,7 +16,7 @@ class MakeDemo extends Command
 
     protected $description = 'Make a demo owner for tests and previews';
 
-    public function handle(): int
+    public function handle(ModuleManager $modules): int
     {
         if (app()->isProduction()) {
             $this->error('Not in production.');
@@ -26,6 +27,9 @@ class MakeDemo extends Command
         $user->fill(['name' => 'Asha', 'password' => 'a-long-test-password']);
         $user->is_owner = true;
         $user->save();
+        if (! $modules->isOn('landing')) {
+            $modules->switch('landing', true);
+        }
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 

@@ -24,6 +24,11 @@
 	--color-soil-soft: #4b6257;
 	--color-deep: #0b3b29;
 	--color-mist: #eef6f0;
+	/* The customer chooses these two. See app/Platform/Brand. */
+	--color-main: #12804a;
+	--color-main-dark: #0a5c34;
+	--color-on-main: #ffffff;
+	--color-menu: #0b3b29;
 	--color-line: #dce6e0;
 }
 
@@ -65,4 +70,9 @@
 
 dialog::backdrop {
 	background: rgb(11 59 41 / 0.55);
+}
+
+/* A field from above. The furrows make a region look like land, not like a chart. */
+@utility furrows {
+	background-image: repeating-linear-gradient(104deg, rgb(0 0 0 / 0.07) 0 7px, transparent 7px 17px);
 }

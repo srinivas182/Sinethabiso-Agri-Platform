@@ -5,10 +5,14 @@ import {
 	CircleCheck,
 	History,
 	House,
+	Inbox,
+	Languages,
 	LogOut,
 	type LucideIcon,
 	Menu,
+	Palette,
 	Plug,
+	Shapes,
 	X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -31,12 +35,27 @@ interface Item {
 }
 
 const groups: { name: string; items: Item[] }[] = [
-	{ name: '', items: [{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil' }] },
+	{
+		name: '',
+		items: [
+			{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil' },
+			{
+				href: '/hq/demo-requests',
+				name: 'Demo requests',
+				icon: Inbox,
+				tile: 'bg-spinach text-white',
+				module: 'landing',
+			},
+		],
+	},
 	{
 		name: 'Set up',
 		items: [
 			{ href: '/hq/modules', name: 'Modules', icon: Blocks, tile: 'bg-spinach text-white' },
 			{ href: '/hq/integrations', name: 'Integrations', icon: Plug, tile: 'bg-beetroot text-white' },
+			{ href: '/hq/brand', name: 'Brand', icon: Palette, tile: 'bg-maize text-soil' },
+			{ href: '/hq/languages', name: 'Languages', icon: Languages, tile: 'bg-water text-white' },
+			{ href: '/hq/look', name: 'Building blocks', icon: Shapes, tile: 'bg-tomato text-white' },
 		],
 	},
 	{
@@ -55,16 +74,16 @@ const groups: { name: string; items: Item[] }[] = [
 ];
 
 function Navigation({ url, modulesOn }: { url: string; modulesOn: string[] }) {
-	const path = url.split('?')[0];
+	const path = url.split('?')[0] ?? '';
 	return (
 		<nav aria-label="Main menu" className="flex flex-col gap-1">
 			{groups.map((group) => (
 				<div key={group.name} className="flex flex-col gap-1">
-					{group.name && <p className="px-3 pt-4 pb-1 text-[#A9CDBB]">{group.name}</p>}
+					{group.name && <p className="px-3 pt-4 pb-1 text-white/75">{group.name}</p>}
 					{group.items
 						.filter((item) => !item.module || modulesOn.includes(item.module))
 						.map(({ href, name, icon: Icon, tile }) => {
-							const here = path === href;
+							const here = path === href || (href !== '/hq' && path.startsWith(`${href}/`));
 							return (
 								<Link
 									key={href}
@@ -100,7 +119,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 		<div className="mt-auto flex items-center justify-between gap-2 px-3 pt-6 text-white">
 			<div className="min-w-0 leading-tight">
 				<p className="truncate font-semibold">{props.me?.name}</p>
-				<p className="truncate text-[#A9CDBB]">{props.customer}</p>
+				<p className="truncate text-white/75">{props.customer}</p>
 			</div>
 			<button
 				type="button"
@@ -119,11 +138,11 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 			<Head title={title} />
 			<a
 				href="#content"
-				className="fixed -top-24 left-3 z-50 rounded-xl bg-maize px-4 py-3 font-semibold focus:top-3"
+				className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-50 focus:rounded-xl bg-maize focus:px-4 focus:py-3 font-semibold"
 			>
 				Go to the content
 			</a>
-			<aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-deep px-3.5 py-6 lg:flex">
+			<aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto bg-menu px-3.5 py-6 lg:flex">
 				<div className="px-3 pb-5">
 					<Logo look="white" size={27} />
 				</div>
@@ -131,7 +150,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 				{person}
 			</aside>
 
-			<header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-deep px-4 lg:hidden">
+			<header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-menu px-4 lg:hidden">
 				<Logo look="white" size={24} />
 				<button
 					type="button"
@@ -144,7 +163,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 				</button>
 			</header>
 			{open && (
-				<div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-deep p-4 lg:hidden">
+				<div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-menu p-4 lg:hidden">
 					<div className="mb-4 flex h-8 items-center justify-between">
 						<Logo look="white" size={24} />
 						<button

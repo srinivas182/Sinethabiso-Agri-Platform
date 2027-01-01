@@ -27,6 +27,11 @@ test('every page is easy on this device', async ({ page }, info) => {
 		['integrations', '/hq/integrations'],
 		['health', '/hq/health'],
 		['history', '/hq/history'],
+		['languages', '/hq/languages'],
+		['translate', '/hq/languages/zu/farmer'],
+		['brand', '/hq/brand'],
+		['look', '/hq/look?language=zu'],
+		['demo-requests', '/hq/demo-requests'],
 	] as const) {
 		await page.goto(url);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -71,4 +76,28 @@ test('a wrong address gets a kind page', async ({ page }, info) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('This page is not here');
 	await expectEasyPage(page);
 	await picture(page, 'problem', info.project.name);
+});
+
+test('a person records a voice, and hears it', async ({ page, context }, info) => {
+	// The devices share one server, so each one works on its own text.
+	const [word, other] =
+		{ computer: ['Yes', 'Paid'], tablet: ['No', 'Waiting'], 'small phone': ['Back', 'Weigh'] }[
+			info.project.name
+		] ?? [];
+	await context.grantPermissions(['microphone']);
+	await signIn(page);
+	await page.goto('/hq/languages/zu/farmer');
+	await page.getByRole('button', { name: `Record: ${word}`, exact: true }).click();
+	await page.waitForTimeout(700);
+	await page.getByRole('button', { name: `Stop recording: ${word}`, exact: true }).click();
+	await expect(page.getByRole('button', { name: `Hear: ${word}`, exact: true })).toBeVisible();
+	await page.getByRole('button', { name: `This is right: ${other}`, exact: true }).click();
+	await expect(page.getByText('Checked').first()).toBeVisible();
+	await expectEasyPage(page);
+	await picture(page, 'recorded', info.project.name);
+	const sound = page.waitForResponse((answer) => answer.url().includes('/voice/'));
+	await page.getByRole('button', { name: `Hear: ${word}`, exact: true }).click();
+	expect((await sound).headers()['content-type']).toMatch(/^audio\//);
+	await page.getByRole('button', { name: `Erase the recording: ${word}`, exact: true }).click();
+	await expect(page.getByRole('button', { name: `Record: ${word}`, exact: true })).toBeVisible();
 });

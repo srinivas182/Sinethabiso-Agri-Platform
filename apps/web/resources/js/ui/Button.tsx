@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes } from 'react';
 type Tone = 'main' | 'strong' | 'danger' | 'quiet';
 
 const tones: Record<Tone, string> = {
-	main: 'bg-spinach border-spinach text-white hover:bg-spinach-dark hover:border-spinach-dark',
+	main: 'bg-main border-main text-on-main hover:bg-main-dark hover:border-main-dark hover:text-white',
 	strong: 'bg-soil border-soil text-white hover:bg-deep',
 	danger: 'bg-tomato border-tomato text-white hover:bg-tomato-dark hover:border-tomato-dark',
 	quiet: 'bg-white border-soil text-soil hover:bg-mist',

@@ -1,5 +1,16 @@
 import { Link } from '@inertiajs/react';
-import { Blocks, LogIn, type LucideIcon, Pencil, Plug, UserRound } from 'lucide-react';
+import {
+	Blocks,
+	Inbox,
+	Languages,
+	LogIn,
+	type LucideIcon,
+	Mic,
+	Palette,
+	Pencil,
+	Plug,
+	UserRound,
+} from 'lucide-react';
 import { Office } from '@/layouts/Office';
 
 interface Entry {
@@ -17,6 +28,19 @@ const words: Record<string, { icon: LucideIcon; look: string; text: (subject: st
 	'integration.saved': { icon: Plug, look: 'bg-beetroot text-white', text: (s) => `saved the keys of ${s}` },
 	'integration.removed': { icon: Plug, look: 'bg-tomato text-white', text: (s) => `erased the keys of ${s}` },
 	'person.signed-in': { icon: LogIn, look: 'bg-water text-white', text: () => 'signed in' },
+	'text.checked': { icon: Languages, look: 'bg-water text-white', text: (s) => `checked a text in ${s}` },
+	'voice.recorded': { icon: Mic, look: 'bg-beetroot text-white', text: (s) => `recorded a voice in ${s}` },
+	'voice.erased': { icon: Mic, look: 'bg-tomato text-white', text: (s) => `erased a recording in ${s}` },
+	'language.opened': { icon: Languages, look: 'bg-spinach text-white', text: (s) => `opened ${s}` },
+	'language.closed': { icon: Languages, look: 'bg-tomato text-white', text: (s) => `hid ${s}` },
+	'brand.changed': { icon: Palette, look: 'bg-maize text-soil', text: () => 'changed the brand' },
+	'demo-request.new': {
+		icon: Inbox,
+		look: 'bg-mist text-soil',
+		text: () => 'put a demo request back to new',
+	},
+	'demo-request.called': { icon: Inbox, look: 'bg-spinach text-white', text: () => 'called about a demo' },
+	'demo-request.done': { icon: Inbox, look: 'bg-spinach text-white', text: () => 'finished a demo request' },
 	'owner.made': { icon: UserRound, look: 'bg-maize text-soil', text: (s) => `made ${s} an owner` },
 };
 

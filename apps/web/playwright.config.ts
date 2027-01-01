@@ -10,7 +10,11 @@ export default defineConfig({
 	use: {
 		baseURL: process.env.E2E_URL ?? 'http://127.0.0.1:8010',
 		trace: 'retain-on-failure',
-		launchOptions: chrome ? { executablePath: chrome } : {},
+		launchOptions: {
+			...(chrome ? { executablePath: chrome } : {}),
+			// A false microphone that beeps, for the recorder.
+			args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+		},
 	},
 	projects: [
 		{ name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },

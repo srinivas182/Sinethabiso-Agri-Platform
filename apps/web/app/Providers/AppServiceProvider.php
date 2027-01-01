@@ -2,7 +2,11 @@
 
 namespace App\Providers;
 
+use App\Platform\Brand\Brand;
+use App\Platform\FrontPage;
 use App\Platform\Integrations\Catalog;
+use App\Platform\Languages\Languages;
+use App\Platform\Settings\Settings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
@@ -13,6 +17,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Catalog::class);
+        $this->app->singleton(FrontPage::class);
+        foreach ([Settings::class, Languages::class, Brand::class] as $perRequest) {
+            $this->app->scoped($perRequest);
+        }
     }
 
     public function boot(): void
