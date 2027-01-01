@@ -76,3 +76,18 @@ dialog::backdrop {
 @utility furrows {
 	background-image: repeating-linear-gradient(104deg, rgb(0 0 0 / 0.07) 0 7px, transparent 7px 17px);
 }
+
+/* A new picture arrives, a wrong answer shakes its head. */
+@keyframes arrive {
+	from {
+		transform: scale(0.8);
+	}
+}
+@keyframes shake {
+	25% {
+		transform: translateX(-7px);
+	}
+	75% {
+		transform: translateX(7px);
+	}
+}

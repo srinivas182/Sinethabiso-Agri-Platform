@@ -24,6 +24,9 @@ import {
 	type ViewStyle,
 } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import type { LessonFile } from '@/core/types';
+import { address } from '@/platform/address';
+import { films, playSound, stopSound } from '@/platform/films';
 import { hush, say as speak, voiceFor } from '@/platform/things';
 import { c, font } from './theme';
 
@@ -149,37 +152,47 @@ export function Btn({
 	);
 }
 
-/** Only shown when this phone has a voice in the language. */
+/** A recording by a person comes first, then a voice of the phone. With neither, there is no button that stays silent. */
 export function Speaker({
 	text,
 	language,
 	look = 'soil',
+	recording,
 }: {
 	text: string;
 	language: string;
 	look?: 'soil' | 'white';
+	recording?: LessonFile;
 }) {
 	const [voice, setVoice] = useState<string | null>(null);
 	const [on, setOn] = useState(false);
+	const quiet = () => {
+		hush();
+		stopSound();
+	};
 	useEffect(() => {
 		let here = true;
+		setOn(false);
 		void voiceFor(language).then((one) => here && setVoice(one));
 		return () => {
 			here = false;
 			hush();
+			stopSound();
 		};
-	}, [language]);
-	if (!voice) return null;
+	}, [language, text]);
+	if (!voice && !recording) return null;
 	const Icon = on ? Square : Volume2;
 	return (
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={on ? 'Stop' : 'Listen'}
 			onPress={() => {
-				hush();
+				quiet();
 				if (on) return setOn(false);
 				setOn(true);
-				speak(text, language, voice, () => setOn(false));
+				const done = () => setOn(false);
+				if (recording) void films.source(recording, address).then((uri) => playSound(uri, done));
+				else if (voice) speak(text, language, voice, done);
 			}}
 			style={{
 				width: 58,

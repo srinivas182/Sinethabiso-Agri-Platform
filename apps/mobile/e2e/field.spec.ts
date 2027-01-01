@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 
@@ -218,4 +219,124 @@ test('a day in the field without network', async ({ page, context, browser }, in
 	await press(page, 'Look for news');
 	await expect(page.getByText(/This phone was closed, and everything on it is erased/)).toBeVisible();
 	await look('erased');
+});
+
+test('a training day without network', async ({ page, context, browser }, info) => {
+	const at = info.project.name;
+	const look = (name: string) => easy(page, name, at);
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(error.message));
+
+	// The office adds a video to a lesson. It is a blue square and no sign language.
+	const office = await browser.newPage();
+	await signInToOffice(office, 'programme-administrator@example.com');
+	await office.goto(`${site}/hq/training/lessons`);
+	await office.getByRole('link', { name: /Clean hands, clean food/ }).click();
+	await office.getByLabel('South African Sign Language', { exact: true }).setInputFiles({
+		name: 'film.webm',
+		mimeType: 'video/webm',
+		buffer: readFileSync('../web/e2e/film.webm'),
+	});
+	await expect(office.getByText('The video is saved')).toBeVisible();
+	await office.close();
+
+	await page.goto('/');
+	await page.getByLabel('Phone number').fill('082 000 0003');
+	await press(page, 'Next');
+	const demo = page.getByText(/The numbers are \d{6}/);
+	await expect(demo).toBeVisible();
+	await page.getByLabel('The 6 numbers').fill((await demo.innerText()).slice(-6));
+	await pin(page, '2580');
+	await pin(page, '2580');
+	await expect(page.getByRole('heading', { name: 'Hello, Lerato' })).toBeVisible();
+	await expect(page.getByText('Everything is sent')).toBeVisible();
+	// A trainer changes nothing about farmers.
+	await expect(page.getByRole('button', { name: 'Add a farmer' })).toHaveCount(0);
+	await look('trainer-home');
+	await press(page, 'Menu');
+	await press(page, 'Training');
+	await expect(page.getByRole('heading', { name: 'Who still needs a lesson' })).toBeVisible();
+	await look('training');
+	await press(page, 'All lessons');
+	await look('lessons');
+	await press(page, /^Clean hands, clean food/);
+	await expect(page.getByText('1 MB')).toBeVisible();
+	await press(page, 'Sign language');
+	await expect(page.getByRole('button', { name: 'Close the video' })).toBeVisible();
+	await look('film');
+	await press(page, 'Close the video');
+	await expect(page.getByText('1 MB')).toHaveCount(0);
+
+	// The network is gone. The video stays.
+	await context.setOffline(true);
+	await press(page, 'Sign language');
+	await expect(page.getByRole('button', { name: 'Close the video' })).toBeVisible();
+	await press(page, 'Close the video');
+	await look('lesson-start');
+	await press(page, 'Back');
+	await press(page, 'Back');
+	await press(page, 'Plan a training day');
+	await press(page, 'Save the day');
+	await expect(page.getByText('Choose a lesson.')).toBeVisible();
+	await answer(page, /Clean eggs sell better/);
+	await page.getByLabel('Where?').fill(`Church ${at}`);
+	await look('plan');
+	await press(page, 'Save the day');
+	await expect(page.getByText('Touch each farmer who is here')).toBeVisible();
+	await page.getByRole('checkbox', { name: 'Gogo Maseko' }).click();
+	await page.getByRole('checkbox', { name: 'Nomsa Dlamini' }).click();
+	await page.getByRole('checkbox', { name: 'Zanele Khumalo' }).click();
+	await page.getByRole('checkbox', { name: 'Zanele Khumalo' }).click();
+	await expect(page.getByRole('img', { name: '2 came' })).toBeVisible();
+	await look('day');
+	await press(page, 'The training is finished');
+	await expect(page.getByRole('button', { name: 'Open the list again' })).toBeVisible();
+
+	// Gogo answers the questions on the phone of the trainer.
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await press(page, 'Gogo Maseko');
+	await expect(
+		page.getByRole('button', { name: /^Clean eggs sell better\. (Heard it|Learned)/ }),
+	).toBeVisible();
+	await expect(
+		page.getByText('Chickens suffer in the heat. Give cool, clean water and shade.'),
+	).toBeVisible();
+	await look('farmer-lessons');
+	await press(page, /^Clean eggs sell better/);
+	await press(page, 'Start');
+	await look('lesson-step');
+	for (let n = 0; n < 5; n++) await press(page, 'Next');
+	await answer(page, /When the truck comes/);
+	await expect(page.getByText('Not this one. Look again.')).toBeVisible();
+	await look('lesson-wrong');
+	await answer(page, /Two times a day/);
+	await press(page, 'Next');
+	await answer(page, /Keep it apart/);
+	await press(page, 'Next');
+	await answer(page, /In a cool place/);
+	await press(page, 'Next');
+	await expect(page.getByText('Well done!')).toBeVisible();
+	await look('lesson-done');
+	await press(page, 'Okay');
+	await expect(page.getByRole('button', { name: 'Clean eggs sell better. Learned' })).toBeVisible();
+	await press(page, /All is safe/);
+	await look('training-outbox');
+
+	// The network is back, and the office sees all of it.
+	await context.setOffline(false);
+	await press(page, 'Send now');
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible();
+	const manager = await browser.newPage();
+	await signInToOffice(manager, 'trainer@example.com');
+	await manager.goto(`${site}/hq/training?show=past`);
+	await manager.getByRole('link', { name: new RegExp(`Church ${at}`) }).click();
+	await expect(manager.getByText('2 farmers came.')).toBeVisible();
+	await manager.goto(`${site}/hq/farmers?search=Gogo`);
+	await manager.getByRole('link', { name: /Gogo Maseko/ }).click();
+	await expect(manager.getByRole('link', { name: 'Certificate' })).toBeVisible();
+	if (process.env.SHOTS)
+		await manager.screenshot({ path: `${process.env.SHOTS}/web-farmer-lessons.png`, fullPage: true });
+	await manager.close();
+	expect(problems).toEqual([]);
 });

@@ -3,6 +3,7 @@ import {
 	Activity,
 	Blocks,
 	CircleCheck,
+	GraduationCap,
 	History,
 	House,
 	IdCard,
@@ -39,7 +40,7 @@ interface Item {
 	tile: string;
 	module?: string;
 	/** Only for a person who may do this. */
-	may?: string;
+	may?: string | string[];
 	unless?: string;
 }
 
@@ -69,6 +70,22 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-maize text-soil',
 				module: 'farmers',
 				may: 'farmers.see',
+			},
+			{
+				href: '/hq/training',
+				name: 'Training',
+				icon: GraduationCap,
+				tile: 'bg-water text-white',
+				module: 'training',
+				may: ['farmers.see', 'training.write'],
+			},
+			{
+				href: '/hq/training/lessons',
+				name: 'Lessons',
+				icon: GraduationCap,
+				tile: 'bg-water text-white',
+				module: 'training',
+				may: 'lessons.manage',
 			},
 			{ href: '/hq/people', name: 'People', icon: Users, tile: 'bg-spinach text-white', may: 'people.see' },
 			{
@@ -138,7 +155,7 @@ function Navigation({ url, modulesOn, may }: { url: string; modulesOn: string[];
 			items: group.items.filter(
 				(item) =>
 					(!item.module || modulesOn.includes(item.module)) &&
-					(!item.may || may.includes(item.may)) &&
+					(!item.may || [item.may].flat().some((one) => may.includes(one))) &&
 					!(item.unless && may.includes(item.unless)),
 			),
 		}))

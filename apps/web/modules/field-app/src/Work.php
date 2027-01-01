@@ -3,6 +3,7 @@
 namespace Modules\FieldApp;
 
 use App\Models\User;
+use App\Platform\Field\FieldParts;
 use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
@@ -27,7 +28,7 @@ class Work
 {
     private const FIELDS = ['name', 'phone', 'farms', 'adults', 'children', 'born', 'sex', 'face', 'language'];
 
-    public function __construct(private readonly Farmers $farmers, private readonly Access $access) {}
+    public function __construct(private readonly Farmers $farmers, private readonly Access $access, private readonly FieldParts $parts) {}
 
     /**
      * @param  array<string, mixed>  $item
@@ -47,7 +48,7 @@ class Work
                     'farmer.add' => $this->add($me, $item['data'], $at),
                     'farmer.answer' => $this->answer($me, $item['data'], $at),
                     'farmer.change' => $this->change($me, $item['data']),
-                    default => $this->refused('This phone needs a newer version of the app.'),
+                    default => $this->parts->do($item['kind'], $me, $item['data'], $at) ?? $this->refused('This phone needs a newer version of the app.'),
                 };
                 Action::create([
                     'id' => $item['id'], 'user_id' => $me->id, 'device_id' => $device->id, 'kind' => $item['kind'],

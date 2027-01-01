@@ -1,16 +1,16 @@
 import { Camera, CircleCheck, Pencil, Phone } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import type { Go } from '@/App';
 import { cleanPhone } from '@/core/id-number';
 import { type Farmer, purposes } from '@/core/types';
 import { takePhoto } from '@/platform/things';
 import { useField, useStored } from '@/state';
-import { Btn, Chip, Face, Field, Head, Picture, Problem, Stepper, Title, Txt } from '@/ui/parts';
+import { Btn, Chip, Face, Field, Head, Picture, Problem, Speaker, Stepper, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { ConsentQuestion, KindChooser } from './Consent';
 import { Frame, Sheet } from './Frame';
-import { kindPictures, purposeNames } from './words';
+import { fits, inSeason, kindPictures, picture, purposeNames } from './words';
 
 function Change({ farmer, onClose }: { farmer: Farmer; onClose: () => void }) {
 	const { store, sync } = useField();
@@ -62,6 +62,21 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 		async (one) => (await one.wards()).find((w) => w.id === farmer?.area)?.name,
 		[farmer?.area],
 	);
+	const write = useStored(async (one) => JSON.parse((await one.meta('me')) ?? '{}').write !== false) ?? true;
+	const lessons = useStored(
+		async (one) => ((await one.news('lessons')) ?? []).filter((row) => fits(row.farms, farmer?.farms ?? [])),
+		[farmer?.farms.join()],
+	);
+	const advice = useStored(
+		async (one) =>
+			((await one.news('advice')) ?? []).filter(
+				(row) =>
+					fits(row.farms, farmer?.farms ?? []) &&
+					(row.months.length === 0 || inSeason(row)) &&
+					(row.wards === null || row.wards.includes(farmer?.area ?? '')),
+			),
+		[farmer?.farms.join(), farmer?.area],
+	);
 	const [open, setOpen] = useState<'ask' | 'change' | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 	if (farmer === undefined) return <Frame go={go}>{null}</Frame>;
@@ -74,6 +89,10 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 				</View>
 			</Frame>
 		);
+	const known = (lesson: string) =>
+		(({ passed: ['good', 'Learned'], came: ['good', 'Heard it'], none: ['wait', 'Not yet'] }) as const)[
+			farmer.learned?.[lesson] ?? 'none'
+		];
 	const waiting = (work?.length ?? 0) > 0 || !!photo;
 	const left = purposes.filter((one) => farmer.answers[one] === undefined).length;
 	return (
@@ -104,10 +123,10 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 					<Head title={farmer.name} onBack={() => go({ name: 'farmers' })} />
 				)}
 				<View style={{ backgroundColor: c.maize, borderRadius: 30, padding: 20, gap: 16 }}>
-					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-						<Face face={farmer.face} photo={photo} size={88} />
+					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+						<Face face={farmer.face} photo={photo} size={80} />
 						<View style={{ flex: 1, gap: 4 }}>
-							<Txt w="bold" size={21}>
+							<Txt w="bold" size={farmer.number ? 18 : 20} numberOfLines={farmer.number ? 1 : 2}>
 								{farmer.number ?? 'The number comes later'}
 							</Txt>
 							{ward && <Txt>{ward}</Txt>}
@@ -135,27 +154,29 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 						Add the next farmer
 					</Btn>
 				)}
-				<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-					<Btn small tone="quiet" icon={Pencil} onPress={() => setOpen('change')}>
-						Change
-					</Btn>
-					{farmer.answers.photo && (
-						<Btn
-							small
-							tone="quiet"
-							icon={Camera}
-							onPress={async () => {
-								const taken = await takePhoto();
-								if (taken === 'not-allowed')
-									return setProblem('The camera is closed. Allow it in the settings of your phone.');
-								if (taken) await store.keepPhoto(id, taken);
-								void sync();
-							}}
-						>
-							Photo
+				{write && (
+					<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+						<Btn small tone="quiet" icon={Pencil} onPress={() => setOpen('change')}>
+							Change
 						</Btn>
-					)}
-				</View>
+						{farmer.answers.photo && (
+							<Btn
+								small
+								tone="quiet"
+								icon={Camera}
+								onPress={async () => {
+									const taken = await takePhoto();
+									if (taken === 'not-allowed')
+										return setProblem('The camera is closed. Allow it in the settings of your phone.');
+									if (taken) await store.keepPhoto(id, taken);
+									void sync();
+								}}
+							>
+								Photo
+							</Btn>
+						)}
+					</View>
+				)}
 				{problem && <Problem>{problem}</Problem>}
 				<View style={{ gap: 4 }}>
 					<Title size={24}>What {farmer.name.split(' ')[0] ?? 'the farmer'} said</Title>
@@ -188,9 +209,70 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 						</View>
 					))}
 				</View>
-				<Btn tone={left > 0 ? 'main' : 'quiet'} onPress={() => setOpen('ask')}>
-					{left > 0 ? `Ask ${left === 1 ? 'one question' : `${left} questions`}` : 'Change an answer'}
-				</Btn>
+				{write && (
+					<Btn tone={left > 0 ? 'main' : 'quiet'} onPress={() => setOpen('ask')}>
+						{left > 0 ? `Ask ${left === 1 ? 'one question' : `${left} questions`}` : 'Change an answer'}
+					</Btn>
+				)}
+				{!!advice?.length && (
+					<View style={{ gap: 10 }}>
+						<Title size={24}>Tell {farmer.name.split(' ')[0] ?? 'the farmer'} now</Title>
+						{advice.slice(0, 3).map((one) => (
+							<View
+								key={one.id}
+								style={{
+									flexDirection: 'row',
+									alignItems: 'center',
+									gap: 12,
+									borderRadius: 24,
+									backgroundColor: c.beetroot,
+									padding: 14,
+								}}
+							>
+								<View style={{ padding: 8, borderRadius: 18, backgroundColor: c.white }}>
+									<Picture name={picture(one.picture)} size={46} />
+								</View>
+								<Txt w="bold" color={c.white} style={{ flex: 1 }}>
+									{one.text[farmer.language] ?? one.text.en}
+								</Txt>
+								<Speaker
+									text={one.text[farmer.language] ?? one.text.en ?? ''}
+									language={one.text[farmer.language] ? farmer.language : 'en'}
+									look="white"
+								/>
+							</View>
+						))}
+					</View>
+				)}
+				{!!lessons?.length && (
+					<View style={{ gap: 10 }}>
+						<Title size={24}>Lessons</Title>
+						{lessons.map((one) => (
+							<Pressable
+								key={one.id}
+								accessibilityRole="button"
+								accessibilityLabel={`${one.title.en}. ${known(one.id)[1]}`}
+								onPress={() => go({ name: 'lesson', id: one.id, farmer: id })}
+								style={{
+									flexDirection: 'row',
+									alignItems: 'center',
+									gap: 12,
+									minHeight: 78,
+									borderRadius: 22,
+									borderWidth: 2,
+									borderColor: c.line,
+									padding: 10,
+								}}
+							>
+								<Picture name={picture(one.picture)} size={50} />
+								<View style={{ flex: 1, gap: 3 }}>
+									<Txt w="bold">{one.title.en}</Txt>
+									<Chip kind={known(one.id)[0]}>{known(one.id)[1]}</Chip>
+								</View>
+							</Pressable>
+						))}
+					</View>
+				)}
 				<Txt color={c.soilSoft}>
 					{[
 						farmer.adults !== null && `Adults: ${farmer.adults}`,

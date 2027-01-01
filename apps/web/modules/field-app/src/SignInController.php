@@ -50,7 +50,7 @@ class SignInController
             $this->no('code', 'farmer.signin.code.problem');
         }
         $people = User::where('phone', $phone)->whereNull('blocked_at')->orderBy('name')->limit(12)->get()
-            ->filter(fn (User $one) => $this->access->may($one, 'farmers.write'))->values();
+            ->filter(fn (User $one) => $this->access->may($one, 'farmers.write') || $this->access->may($one, 'training.write'))->values();
         if ($people->isEmpty()) {
             $this->no('code', 'This app is for people who visit farmers. Use the website instead.');
         }

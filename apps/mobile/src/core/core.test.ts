@@ -5,7 +5,7 @@ import { cleanId, cleanPhone } from './id-number';
 import { easyPin, Pin } from './pin';
 import { alike, Store } from './store';
 import { Sync } from './sync';
-import type { Db, Farmer, NewFarmer, Page, Result, WorkRow } from './types';
+import type { Day, Db, Farmer, NewFarmer, Page, Result, WorkRow } from './types';
 
 /** The real SQLite, in memory. */
 function memory(): Db {
@@ -356,4 +356,120 @@ it('reads numbers like the server does', () => {
 	expect(cleanId('8001015009088')).toBeNull();
 	expect(cleanPhone('082 123 4567')).toBe('+27821234567');
 	expect(cleanPhone('082 123')).toBeNull();
+});
+
+describe('training', () => {
+	const today = {
+		id: 'd1',
+		lesson: 'eggs',
+		area: 'w12',
+		place: 'School hall',
+		day: '2027-01-08',
+		time: '09:00',
+	};
+	const atServerDay = (more: Partial<Day> = {}): Day => ({
+		...today,
+		trainer: 'Lerato',
+		done: false,
+		guests: [],
+		...more,
+	});
+	const news = (days: Day[], mark = 'm1'): Partial<Page> => ({ news: { days: { mark, value: days } } });
+	const dayOne = async () => (await store.day('d1')) as Day;
+	beforeEach(() => store.receive(page([atServer()], news([]))));
+
+	it('does a whole training day without network, and the server hears it in the right order', async () => {
+		server.breaks = 'before';
+		await store.planDay(today);
+		await store.came(await dayOne(), 'nomsa', true);
+		await store.learned('nomsa', 'eggs', [0, 1, 0], true);
+		await store.finishDay(await dayOne(), true);
+		expect(await sync.now()).toBe('offline');
+		expect(await dayOne()).toMatchObject({ guests: ['nomsa'], done: true, trainer: 'Sipho' });
+		expect((await store.farmer('nomsa'))?.learned).toEqual({ eggs: 'passed' });
+
+		server.breaks = 'never';
+		await sync.now();
+		expect(server.order.map((one) => one.split(':')[0])).toEqual([
+			'training.add',
+			'training.came',
+			'lesson.done',
+			'training.done',
+		]);
+		// The news with the day did not come yet, and it is still on the screen.
+		expect(await dayOne()).toMatchObject({ guests: ['nomsa'], done: true });
+		expect((await store.farmer('nomsa'))?.learned).toEqual({ eggs: 'passed' });
+		expect(await store.counts()).toMatchObject({ waiting: 0, farmers: 1 });
+	});
+	it('sends only the last touch, and nothing when it is as before', async () => {
+		await store.receive(page([], news([atServerDay()], 'm2')));
+		await store.came(await dayOne(), 'nomsa', true);
+		await store.came(await dayOne(), 'nomsa', false);
+		expect(await store.counts()).toMatchObject({ waiting: 0 });
+		await store.came(await dayOne(), 'nomsa', true);
+		expect(await store.counts()).toMatchObject({ waiting: 1 });
+		await sync.now();
+		await store.came(await dayOne(), 'nomsa', false);
+		expect((await dayOne()).guests).toEqual([]);
+		expect((await store.farmer('nomsa'))?.learned).toEqual({});
+	});
+	it('hears two quick touches as yes and no', async () => {
+		await store.receive(page([], news([atServerDay()], 'm2')));
+		const day = await dayOne();
+		await Promise.all([store.touch(day, 'nomsa'), store.touch(day, 'nomsa')]);
+		expect((await dayOne()).guests).toEqual([]);
+		expect(await store.counts()).toMatchObject({ waiting: 0 });
+	});
+	it('takes back a mark that was on its way', async () => {
+		await store.receive(page([], news([atServerDay()], 'm2')));
+		await store.came(await dayOne(), 'nomsa', true);
+		server.breaks = 'after';
+		await sync.now();
+		await store.came(await dayOne(), 'nomsa', false);
+		expect(await store.counts()).toMatchObject({ waiting: 2 });
+		server.breaks = 'never';
+		await sync.now();
+		expect((await dayOne()).guests).toEqual([]);
+	});
+	it('holds the list back when the day was refused, and throws both away together', async () => {
+		server.answers = (item) =>
+			item.kind === 'training.add' ? { status: 'refused', message: 'Not your ward.' } : { status: 'done' };
+		await store.planDay(today);
+		await store
+			.nextWork(1)
+			.then((items) => server.api.send(items))
+			.then(({ results }) => store.finish(results));
+		await store.came(await dayOne(), 'nomsa', true);
+		await sync.now();
+		expect(server.order).toEqual(['training.add:d1']);
+		const [refused] = await store.work('refused');
+		await store.throwAway(refused?.id ?? '');
+		expect(await store.work()).toEqual([]);
+		expect(await store.farmers()).toHaveLength(1);
+		expect((await store.farmer('nomsa'))?.learned ?? {}).toEqual({});
+	});
+	it('a new farmer comes to a training before the phone ever had network', async () => {
+		server.breaks = 'before';
+		await store.add(thandi());
+		await store.planDay(today);
+		await store.came(await dayOne(), 'thandi', true);
+		expect((await store.farmer('thandi'))?.learned).toEqual({ eggs: 'came' });
+		server.breaks = 'never';
+		await sync.now();
+		expect(server.order).toEqual(['farmer.add:thandi', 'training.add:d1', 'training.came:thandi']);
+	});
+	it('knows who still needs a lesson, and forgets all of it when the module is off', async () => {
+		await store.receive(
+			page([atServer({ farms: ['eggs'] }), atServer({ id: 'bheki', name: 'Bheki', farms: ['fish'] })]),
+		);
+		const names = async (farms: string[]) =>
+			(await store.stillNeed({ id: 'eggs', farms })).map((one) => one.name);
+		expect(await names(['eggs'])).toEqual(['Nomsa']);
+		expect(await names([])).toEqual(['Bheki', 'Nomsa']);
+		await store.learned('nomsa', 'eggs', [0], true);
+		expect(await names(['eggs'])).toEqual([]);
+		await store.receive(page([], { news: { days: { mark: 'off', value: null } } }));
+		expect(await store.news('days')).toBeNull();
+		expect(await store.marks()).toEqual({ days: 'off' });
+	});
 });

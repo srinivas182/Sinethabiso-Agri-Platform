@@ -2,6 +2,7 @@
 
 namespace Modules\FieldApp;
 
+use App\Platform\Field\FieldParts;
 use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
@@ -21,7 +22,7 @@ class SyncController
 {
     private const PAGE = 500;
 
-    public function __construct(private readonly Access $access) {}
+    public function __construct(private readonly Access $access, private readonly FieldParts $parts) {}
 
     /** What the phone wrote down while it had no network. Each piece gets its own answer. */
     public function send(Request $request, Work $work): JsonResponse
@@ -41,7 +42,9 @@ class SyncController
     public function fetch(Request $request, Roles $roles, Languages $languages): JsonResponse
     {
         $me = $request->user();
-        $paths = $this->access->where($me, 'farmers.write');
+        // A trainer sees the farmers of the lesson, and changes nothing about them.
+        $write = $this->access->where($me, 'farmers.write');
+        $paths = array_values(array_unique([...$write, ...$this->access->where($me, 'training.write')]));
         [$since, $after] = $this->cursor((string) $request->query('since'));
 
         $farmers = Farmer::query()->in($paths)->with('area')
@@ -51,11 +54,12 @@ class SyncController
             ->orderBy('updated_at')->orderBy('id')->limit(self::PAGE)->get();
         $more = $farmers->count() === self::PAGE;
         $last = $farmers->last();
+        $facts = $this->parts->factsOf($farmers->pluck('id')->all());
         $wards = Area::query()->where('level', 'ward')->whereNull('closed_at')->where(fn ($query) => Area::below($query, $paths, 'areas.path'))
             ->orderByRaw('length(name), name')->limit(500)->get(['id', 'name']);
 
         return response()->json([
-            'me' => ['name' => $me->name, 'roles' => $this->access->of($me)->map(fn (Assignment $one) => ['name' => $roles->find($one->role)?->name, 'area' => $one->area->name])->values()],
+            'me' => ['name' => $me->name, 'write' => $write !== [], 'roles' => $this->access->of($me)->map(fn (Assignment $one) => ['name' => $roles->find($one->role)?->name, 'area' => $one->area->name])->values()],
             'wards' => $wards->map(fn (Area $ward) => ['id' => $ward->id, 'name' => $ward->name]),
             'packs' => $more ? null : collect($languages->open('farmer'))->mapWithKeys(fn (string $one) => [$one => [
                 'name' => Languages::NAMES[$one], 'texts' => $languages->pack($one, 'farmer')['texts'],
@@ -64,7 +68,10 @@ class SyncController
                 'id' => $one->id, 'number' => $one->number, 'name' => $one->name, 'area' => $one->area_id, 'phone' => $one->phone, 'language' => $one->language,
                 'farms' => $one->farms, 'adults' => $one->adults, 'children' => $one->children, 'born' => $one->born, 'sex' => $one->sex,
                 'face' => $one->face, 'answers' => (object) $one->answers, 'photo' => $one->photo_path !== null, 'place' => $one->latitude !== null, 'idEnd' => $one->id_number === null ? null : substr($one->id_number, -3),
+                ...array_map(fn (array $known) => $known[$one->id] ?? null, $facts),
             ]),
+            // Lessons, training days and so on, only when they are not what this phone has.
+            'news' => $more ? (object) [] : (object) $this->parts->newsFor($me, array_map('strval', array_filter((array) $request->query('has'), 'is_string'))),
             'more' => $more,
             // Two minutes back: a change that was still being saved elsewhere is then not missed. Getting one twice does no harm.
             'since' => $more && $last !== null ? $last->updated_at->toIso8601String().'|'.$last->id : now()->subMinutes(2)->toIso8601String().'|00000000-0000-0000-0000-000000000000',
