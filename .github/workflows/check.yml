@@ -80,18 +80,23 @@ jobs:
         with: { context: apps/web, load: true, tags: "tshala:check", build-args: "APP_BUILD=check", cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: The finished package answers, like on a real server
         working-directory: deploy
+        env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }
         run: |
           printf 'APP_ENV=production\nAPP_KEY=base64:%s\nAPP_URL=https://localhost\nSERVER_NAME=localhost\nLOG_CHANNEL=stderr\nDB_CONNECTION=pgsql\nDB_HOST=db\nDB_DATABASE=tshala\nDB_USERNAME=tshala\nDB_PASSWORD=check\nREDIS_HOST=memory\nREDIS_PASSWORD=check\nSESSION_DRIVER=redis\nCACHE_STORE=redis\nQUEUE_CONNECTION=redis\n' "$(openssl rand -base64 32)" > .env
-          mkdir -p extensions && export TSHALA_IMAGE=tshala:check
+          mkdir -p extensions
           docker compose up -d --wait db memory
           docker compose run --rm --no-deps web migrate --force
           docker compose up -d
-          for i in $(seq 1 30); do curl -fsSk https://localhost/status && break || sleep 2; done
-          curl -fsSk https://localhost/status | grep '"status":"ok"'
-          curl -fsSk https://localhost/sign-in | grep -q 'SignIn'
+          for i in $(seq 1 30); do curl -fsSk https://localhost:18443/status && break || sleep 2; done
+          curl -fsSk https://localhost:18443/status | grep '"status":"ok"'
+          curl -fsSk https://localhost:18443/sign-in | grep -q 'SignIn'
           sleep 65
           docker compose exec -T web php artisan tinker --execute 'foreach (app(App\Platform\Health\Health::class)->checks() as $c) { echo ($c["ok"] ? "ok   " : "BAD  ").$c["name"].": ".$c["text"].PHP_EOL; }' | tee health.txt
           ! grep -q BAD health.txt
       - if: failure()
         working-directory: deploy
-        run: docker compose logs --tail=80
+        env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }
+        run: |
+          docker compose ps -a
+          sudo ss -lntup
+          docker compose logs --tail=80
