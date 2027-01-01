@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import type { Go } from '@/App';
 import type { PlantWork, TripWork } from '@/core/giving';
 import { cleanId } from '@/core/id-number';
+import type { PayWork } from '@/core/money';
 import type { NurseryWork } from '@/core/nursery';
 import type { WorkRow } from '@/core/types';
 import { useField, useStored } from '@/state';
@@ -32,6 +33,12 @@ const givingWork: Record<(TripWork | PlantWork)['kind'], string> = {
 	'plants.planted': 'Planted',
 	'plants.died': 'Plants died',
 };
+const payWork: Record<PayWork['kind'], string> = {
+	'pay.way': 'Where the money goes',
+	'pay.say': 'Yes or no to pay back',
+	'pay.question': 'Question about a payment',
+};
+const isPay = (work: WorkRow): work is Extract<WorkRow, PayWork> => work.kind in payWork;
 const isGiving = (work: WorkRow): work is Extract<WorkRow, TripWork | PlantWork> => work.kind in givingWork;
 const isNursery = (work: WorkRow): work is Extract<WorkRow, NurseryWork> => work.kind in nurseryWork;
 const what = (work: WorkRow, lessons: Record<string, string>) => {
@@ -46,6 +53,7 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
+	if (isPay(work)) return payWork[work.kind];
 	if (isGiving(work)) return givingWork[work.kind];
 	if (isNursery(work)) return nurseryWork[work.kind];
 	if (work.kind === 'weigh.add')

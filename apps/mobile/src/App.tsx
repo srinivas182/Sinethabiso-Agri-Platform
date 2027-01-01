@@ -13,6 +13,7 @@ import { Farmers } from './screens/Farmers';
 import { Grade } from './screens/Grade';
 import { Home } from './screens/Home';
 import { Lesson } from './screens/Lesson';
+import { Money } from './screens/Money';
 import { New } from './screens/New';
 import { Batch, Nursery } from './screens/Nursery';
 import { Outbox } from './screens/Outbox';
@@ -45,6 +46,7 @@ export type Place =
 	| { name: 'trips' }
 	| { name: 'stop'; trip: string; id: string }
 	| { name: 'plants'; id: string }
+	| { name: 'money'; id: string }
 	| { name: 'bad' }
 	| { name: 'batch'; id: string }
 	| { name: 'told' }
@@ -109,6 +111,7 @@ function Screens() {
 				{now.name === 'trips' && <Trips go={go} />}
 				{now.name === 'stop' && <Stop key={now.id} go={go} trip={now.trip} id={now.id} />}
 				{now.name === 'plants' && <Plants key={now.id} go={go} id={now.id} />}
+				{now.name === 'money' && <Money key={now.id} go={go} id={now.id} />}
 				{now.name === 'bad' && <BadPlants go={go} />}
 				{now.name === 'batch' && <Batch key={now.id} go={go} id={now.id} />}
 				{now.name === 'told' && <Told go={go} />}

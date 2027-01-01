@@ -18,7 +18,7 @@ class Scale
     /** A load takes what was weighed in the last days. Older food is not fresh. */
     public const LOT_DAYS = 14;
 
-    public function __construct(private readonly History $history, private readonly Produce $produce) {}
+    public function __construct(private readonly History $history, private readonly Produce $produce, private readonly Locks $locks) {}
 
     /**
      * @param  array{product: string, crates: list<float|int|string>, tare?: float|int|string|null, point?: string|null, source?: string|null}  $data
@@ -71,6 +71,7 @@ class Scale
                 $slip->cancelled_at !== null => throw new Wrong('This slip was cancelled.'),
                 $slip->hold_until !== null => throw new Wrong('There is spray or medicine on this food. It stays refused.'),
                 $slip->lot !== null => throw new Wrong('This food left already.'),
+                $this->locks->why($slip) !== null => throw new Wrong((string) $this->locks->why($slip)),
                 $slip->grade !== null && $slip->graded_by_id !== $by->id => throw new Wrong("{$slip->graded_by} gave a grade already."),
                 default => null,
             };
@@ -100,6 +101,7 @@ class Scale
             match (true) {
                 $slip->cancelled_at !== null => throw new Wrong('This slip was cancelled.'),
                 $slip->lot !== null && $data['kind'] !== Change::QUESTION => throw new Wrong("This food left already, in the load {$slip->lot}."),
+                $data['kind'] !== Change::QUESTION && $this->locks->why($slip) !== null => throw new Wrong((string) $this->locks->why($slip)),
                 Change::where('number', $slip->number)->whereNull('decided_at')->exists() => throw new Wrong('Somebody asked already. The ward manager looks at it.'),
                 default => null,
             };
@@ -129,6 +131,7 @@ class Scale
                 $change->asked_by_id === $by->id => throw new Wrong('You asked for this yourself. Somebody else decides.'),
                 $slip->by_id === $by->id => throw new Wrong('You weighed this yourself. Somebody else decides.'),
                 $yes && $slip->lot !== null && $change->kind !== Change::QUESTION => throw new Wrong("This food left already, in the load {$slip->lot}."),
+                $yes && $change->kind !== Change::QUESTION && $this->locks->why($slip) !== null => throw new Wrong((string) $this->locks->why($slip)),
                 default => null,
             };
             $change->update(['accepted' => $yes, 'answer' => $answer, 'decided_by' => $by->name, 'decided_at' => now()]);

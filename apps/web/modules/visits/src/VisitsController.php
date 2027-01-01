@@ -31,8 +31,9 @@ class VisitsController
     public function store(Request $request, Farmer $farmer): RedirectResponse
     {
         abort_unless($this->access->may($request->user(), 'farmers.write', $farmer->area), 404);
-        $data = $request->validate([...Rounds::visitRules(), 'day' => 'nullable|date_format:Y-m-d|before_or_equal:today'], ['day.*' => 'Choose the day again.', ...Rounds::SAY]);
-        $at = isset($data['day']) && $data['day'] !== today()->toDateString() ? today()->parse($data['day'])->setTime(12, 0) : now();
+        $data = $request->validate([...Rounds::visitRules(), 'day' => 'nullable|date_format:Y-m-d|before_or_equal:tomorrow'], ['day.*' => 'Choose the day again.', ...Rounds::SAY]);
+        // After midnight the day of the phone is ahead of the clock here. Then it is now.
+        $at = isset($data['day']) && $data['day'] < today()->toDateString() ? today()->parse($data['day'])->setTime(12, 0) : now();
         try {
             $this->rounds->visit($request->user(), $farmer, $data, $at);
         } catch (Wrong $wrong) {

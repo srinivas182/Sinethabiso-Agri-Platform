@@ -29,6 +29,7 @@ class CountWeights implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $ward = $modules->isOn('weighing') ? Area::find($this->ward) : null;
         if ($ward !== null) {
             self::count($ward, $this->day);
+            event(new Weighed($ward->id));
         }
     }
 

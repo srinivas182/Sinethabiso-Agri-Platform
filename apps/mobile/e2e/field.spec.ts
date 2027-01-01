@@ -1035,3 +1035,60 @@ test('a driver brings plants without network, and an officer writes what became 
 	await driver.context.close();
 	await officer.context.close();
 });
+
+test('an officer asks where the money goes, without network, and a farmer signs', async ({
+	browser,
+}, info) => {
+	test.setTimeout(150_000);
+	const at = info.project.name;
+	const problems: string[] = [];
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	const page = await context.newPage();
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0044');
+	await press(page, /^\d+ farmers/);
+	await page
+		.getByRole('button', { name: /Thandi/ })
+		.first()
+		.click();
+	await context.setOffline(true);
+	await press(page, /^Money/);
+	await easy(page, 'money-farmer', at);
+	await press(page, 'Show the farmer how much');
+	await expect(page.getByText('R 691,50', { exact: true })).toBeVisible();
+	await press(page, /^Payment of/);
+	await expect(page.getByText('Gets', { exact: true })).toBeVisible();
+	await easy(page, 'money-slip', at);
+	await press(page, 'Close');
+	// Two devices share one farmer. Who comes later finds the yes.
+	if ((await page.getByRole('button', { name: 'Ask for one bag of seed' }).count()) > 0) {
+		await press(page, 'Ask for one bag of seed');
+		await press(page, 'The farmer says yes');
+		await expect(page.getByText('The farmer signs for a yes.', { exact: true })).toBeVisible();
+		const pad = await page.getByLabel('Sign here with a finger').boundingBox();
+		if (!pad) throw new Error('No place to sign');
+		await page.mouse.move(pad.x + 40, pad.y + 60);
+		await page.mouse.down();
+		for (let step = 1; step <= 8; step++)
+			await page.mouse.move(pad.x + 40 + step * 20, pad.y + (step % 2 ? 30 : 75));
+		await page.mouse.up();
+		await easy(page, 'money-sign', at);
+		await press(page, 'The farmer says yes');
+	}
+	await expect(page.getByRole('button', { name: 'Ask for one bag of seed' })).toHaveCount(0);
+	await press(page, 'Change it');
+	await page.getByLabel('Number of the account').fill('0000004321');
+	await press(page, 'Save');
+	await expect(page.getByText('Choose the bank.')).toBeVisible();
+	await answer(page, /^Capitec$/);
+	await easy(page, 'money-way', at);
+	await press(page, 'Save');
+	await expect(page.getByText('Capitec, ends with 4321')).toBeVisible();
+	await expect(page.getByText('A second person looks')).toBeVisible();
+	await easy(page, 'money-next', at);
+	await context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+	await context.close();
+});

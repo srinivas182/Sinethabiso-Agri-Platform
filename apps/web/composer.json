@@ -46,7 +46,8 @@
             "Modules\\Messages\\": "modules/messages/src/",
             "Modules\\Alerts\\": "modules/alerts/src/",
             "Modules\\Nursery\\": "modules/nursery/src/",
-            "Modules\\Distribution\\": "modules/distribution/src/"
+            "Modules\\Distribution\\": "modules/distribution/src/",
+            "Modules\\Payments\\": "modules/payments/src/"
         }
     },
     "autoload-dev": {

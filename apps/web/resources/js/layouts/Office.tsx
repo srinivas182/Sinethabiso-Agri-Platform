@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
 	Activity,
 	BadgeCheck,
+	Banknote,
 	Bell,
 	Blocks,
 	CircleCheck,
@@ -15,6 +16,7 @@ import {
 	House,
 	IdCard,
 	Inbox,
+	Landmark,
 	Languages,
 	LayoutDashboard,
 	ListChecks,
@@ -29,6 +31,7 @@ import {
 	ScanEye,
 	Shapes,
 	Sprout,
+	Tag,
 	Target,
 	Truck,
 	UserRound,
@@ -274,6 +277,38 @@ const groups: { name: string; items: Item[] }[] = [
 				module: 'distribution',
 				may: 'reports.see',
 			},
+			{
+				href: '/hq/money',
+				name: 'Payments',
+				icon: Banknote,
+				tile: 'bg-spinach text-white',
+				module: 'payments',
+				may: 'payments.see',
+			},
+			{
+				href: '/hq/money/prices',
+				name: 'Prices',
+				icon: Tag,
+				tile: 'bg-maize text-soil',
+				module: 'payments',
+				may: ['payments.see', 'market.write'],
+			},
+			{
+				href: '/hq/money/ways',
+				name: 'Bank details',
+				icon: Landmark,
+				tile: 'bg-beetroot text-white',
+				module: 'payments',
+				may: ['jobs.give', 'payments.prepare'],
+			},
+			{
+				href: '/hq/money/numbers',
+				name: 'Money by area',
+				icon: Banknote,
+				tile: 'bg-spinach text-white',
+				module: 'payments',
+				may: 'reports.see',
+			},
 			{ href: '/hq/people', name: 'People', icon: Users, tile: 'bg-spinach text-white', may: 'people.see' },
 			{
 				href: '/hq/areas',
@@ -358,16 +393,21 @@ function Navigation({
 		}))
 		.filter((group) => group.items.length > 0);
 	const path = url.split('?')[0] ?? '';
+	/** Only one is "here": /hq/money/prices is Prices, and not Payments as well. */
+	const fits = (href: string, also?: string) =>
+		path === href || (href !== '/hq' && path.startsWith(`${href}/`))
+			? href.length
+			: also !== undefined && path.startsWith(also)
+				? also.length
+				: 0;
+	const best = Math.max(...shown.flatMap((group) => group.items.map((one) => fits(one.href, one.also))));
 	return (
 		<nav aria-label="Main menu" className="flex flex-col gap-1">
 			{shown.map((group) => (
 				<div key={group.name} className="flex flex-col gap-1">
 					{group.name && <p className="px-3 pt-4 pb-1 text-white/75">{group.name}</p>}
 					{group.items.map(({ href, also, name, icon: Icon, tile }) => {
-						const here =
-							path === href ||
-							(href !== '/hq' && path.startsWith(`${href}/`)) ||
-							(also !== undefined && path.startsWith(also));
+						const here = best > 0 && fits(href, also) === best;
 						return (
 							<Link
 								key={href}

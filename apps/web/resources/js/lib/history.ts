@@ -1,4 +1,5 @@
 import {
+	Banknote,
 	Blocks,
 	Check,
 	Egg,
@@ -382,6 +383,100 @@ export const happenings: Record<
 		icon: Sprout,
 		look: 'bg-tomato text-white',
 		text: (s) => `wrote down dead plants of ${s}`,
+	},
+	'price.asked': { icon: Banknote, look: 'bg-maize text-soil', text: (s) => `wrote a new price for ${s}` },
+	'price.agreed': {
+		icon: Banknote,
+		look: 'bg-spinach text-white',
+		text: (s) => `agreed to the price of ${s}`,
+	},
+	'price.refused': {
+		icon: Banknote,
+		look: 'bg-tomato text-white',
+		text: (s) => `said no to the price of ${s}`,
+	},
+	'pay-way.asked': {
+		icon: Banknote,
+		look: 'bg-maize text-soil',
+		text: (s) => `wrote where the money of ${s} goes`,
+	},
+	'pay-way.agreed': {
+		icon: Banknote,
+		look: 'bg-spinach text-white',
+		text: (s) => `agreed where the money of ${s} goes`,
+	},
+	'pay-way.refused': {
+		icon: Banknote,
+		look: 'bg-tomato text-white',
+		text: (s) => `refused the bank details of ${s}`,
+	},
+	'pay-way.stopped': {
+		icon: Banknote,
+		look: 'bg-tomato text-white',
+		text: (s) => `stopped the bank details of ${s}`,
+	},
+	'pay-back.asked': {
+		icon: Banknote,
+		look: 'bg-maize text-soil',
+		text: (s) => `asked ${s} to pay something back`,
+	},
+	'pay-back.agreed': {
+		icon: Banknote,
+		look: 'bg-spinach text-white',
+		text: (s) => `wrote down the yes of ${s} to pay back`,
+	},
+	'pay-back.refused': {
+		icon: Banknote,
+		look: 'bg-mist text-soil',
+		text: (s) => `wrote down the no of ${s} to pay back`,
+	},
+	'pay-back.stopped': {
+		icon: Banknote,
+		look: 'bg-mist text-soil',
+		text: (s) => `stopped what ${s} pays back`,
+	},
+	'pay-run.made': { icon: Banknote, look: 'bg-maize text-soil', text: (s) => `prepared the payment "${s}"` },
+	'pay-run.asked': {
+		icon: Banknote,
+		look: 'bg-maize text-soil',
+		text: (s) => `gave the payment "${s}" to a second person`,
+	},
+	'pay-run.back': {
+		icon: Banknote,
+		look: 'bg-tomato text-white',
+		text: (s) => `sent the payment "${s}" back`,
+	},
+	'pay-run.agreed': {
+		icon: Banknote,
+		look: 'bg-spinach text-white',
+		text: (s) => `agreed to the payment "${s}"`,
+	},
+	'pay-run.file': {
+		icon: Banknote,
+		look: 'bg-beetroot text-white',
+		text: (s) => `took the bank file of "${s}"`,
+	},
+	'pay-run.arrived': {
+		icon: Banknote,
+		look: 'bg-spinach text-white',
+		text: (s) => `wrote that "${s}" arrived`,
+	},
+	'pay-run.gone': { icon: Banknote, look: 'bg-mist text-soil', text: (s) => `took the payment "${s}" away` },
+	'payment.out': { icon: Banknote, look: 'bg-mist text-soil', text: (s) => `took ${s} out of a payment` },
+	'payment.failed': {
+		icon: Banknote,
+		look: 'bg-tomato text-white',
+		text: (s) => `wrote that the money of ${s} came back`,
+	},
+	'payment.question': {
+		icon: Banknote,
+		look: 'bg-maize text-soil',
+		text: (s) => `asked about the money of ${s}`,
+	},
+	'payment.answer': {
+		icon: Banknote,
+		look: 'bg-spinach text-white',
+		text: (s) => `answered ${s} about the money`,
 	},
 	'goods.came': { icon: Sprout, look: 'bg-maize text-soil', text: (s) => `put goods in the store of ${s}` },
 	'trip.planned': { icon: Truck, look: 'bg-water text-white', text: (s) => `planned a car for ${s}` },

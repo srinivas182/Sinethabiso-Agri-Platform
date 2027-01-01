@@ -7,6 +7,7 @@ import { sureness } from './eyes';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { applyPlants, applyTrip, loadsOf, peopleOf, signLine, type Trip } from './giving';
 import { cleanId, cleanPhone } from './id-number';
+import { applyPay, bankNames, wrongWay } from './money';
 import { applyNursery, batchCode, jobsOf, type Nursery, toCheck } from './nursery';
 import { easyPin, Pin } from './pin';
 import { inOrder, nextFor } from './round';
@@ -1185,5 +1186,56 @@ describe('the day of a driver', () => {
 		await store.finish(rows.map((one) => ({ id: one.id, status: 'done' }) as Result));
 		expect((await store.trips())?.[0]?.stops[0]?.people[0]?.got).toBe(100);
 		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
+	});
+});
+
+describe('the money of a farmer', () => {
+	it('knows the same banks as the website and the server', () => {
+		const names = (path: string, line: RegExp) =>
+			Object.fromEntries([...readFileSync(path, 'utf8').matchAll(line)].map(([, key, name]) => [key, name]));
+		const page =
+			readFileSync('../web/resources/js/lib/money.ts', 'utf8').match(/banks: [^{]*\{([^}]*)\}/)?.[1] ?? '';
+		expect(
+			Object.fromEntries([...page.matchAll(/(\w+): '([^']+)'/g)].map(([, key, name]) => [key, name])),
+		).toEqual(bankNames);
+		expect(names('../web/modules/payments/src/Ways.php', /'(\w+)' => \['([^']+)', '\d{6}'\]/g)).toEqual(
+			bankNames,
+		);
+	});
+	it('sees a wrong number in the field', () => {
+		expect(wrongWay('bank', '', '0000001234')).toBe('Choose the bank.');
+		expect(wrongWay('bank', 'fnb', '12 34')).toContain('7 to 13');
+		expect(wrongWay('bank', 'fnb', '0000 001 234')).toBeNull();
+		expect(wrongWay('cash', '', '082 000 0001')).toBeNull();
+		expect(wrongWay('shap', '', '82 00')).toContain('not a phone number');
+	});
+	it('shows only the end of the number, and waits for a second person', () => {
+		const money = applyPay(
+			null,
+			{
+				kind: 'pay.way',
+				data: { farmer: 'f', id: 'w', kind: 'bank', bank: 'fnb', number: '0000 001 234', holder: 'Thandi' },
+			},
+			'Sipho',
+		);
+		expect(money.next).toMatchObject({ bank: 'FNB', last: '1234', state: 'asks' });
+		expect(JSON.stringify(money)).not.toContain('0000');
+		expect(money.way).toBeNull();
+	});
+	it('keeps the yes of a farmer, and lets a no go', () => {
+		const back = {
+			id: 'b',
+			what: 'Seed',
+			cents: 3000,
+			left: 3000,
+			part: 10,
+			state: 'asks' as const,
+			agreed: null,
+		};
+		const known = { owed: 0, year: 0, payments: [], way: null, next: null, backs: [back] };
+		const say = (yes: boolean) =>
+			applyPay(known, { kind: 'pay.say', data: { farmer: 'f', back: 'b', yes, sign: null } }, 'Sipho').backs;
+		expect(say(true)[0]?.state).toBe('agreed');
+		expect(say(false)).toEqual([]);
 	});
 });

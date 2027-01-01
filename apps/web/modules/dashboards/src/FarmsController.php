@@ -47,7 +47,7 @@ class FarmsController
             return redirect("/hq/farmers/{$farmer->id}");
         }
         $open = (int) $request->session()->get("farm.{$farmer->id}", 0) > now()->getTimestamp();
-        $parts = $this->parts->cardsOf($farmer->id);
+        $parts = $this->parts->cardsOf($farmer->id, $request->user());
 
         return Inertia::render('wards/Farm', [
             'farm' => [

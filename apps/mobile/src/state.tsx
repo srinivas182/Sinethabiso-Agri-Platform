@@ -21,7 +21,7 @@ import { films } from './platform/films';
 import { hash, newId, randomHex } from './platform/random';
 import { safe } from './platform/safe';
 
-export const version = '0.14.0';
+export const version = '0.15.0';
 /** The app locks itself when it was in the background for this long. */
 const lockAfter = 2 * 60_000;
 

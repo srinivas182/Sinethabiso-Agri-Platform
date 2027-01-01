@@ -25,6 +25,7 @@ import type { Planting, Plot } from '@/lib/crops';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
 import type { Plants, Wish } from '@/lib/giving';
 import { happenings } from '@/lib/history';
+import { type FarmerMoney, rand } from '@/lib/money';
 import type { Pack } from '@/lib/texts';
 import type { Visit } from '@/lib/wards';
 import { exact, type Slip } from '@/lib/weighing';
@@ -59,6 +60,7 @@ interface Props {
 		slips?: Slip[];
 		visits?: Visit[];
 		plants?: { wishes: Wish[]; plants: Plants[] };
+		money?: FarmerMoney | null;
 		farm?: { plots: Plot[]; plantings: Planting[] };
 		heard?: {
 			id: string;
@@ -600,6 +602,27 @@ export default function Show(props: Props) {
 										: parts.plants.wishes.length > 0
 											? 'Waits for plants'
 											: 'Write down a wish'}
+							</span>
+							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
+						</Link>
+					</section>
+				)}
+				{parts.money !== undefined && (
+					<section>
+						<h2 className="mb-3 text-2xl">Money</h2>
+						<Link
+							href={`${at}/money`}
+							className={`flex min-h-20 items-center gap-4 rounded-3xl p-4 ${parts.money?.way || parts.money?.next ? 'bg-soil text-white' : 'bg-maize'}`}
+						>
+							<span className="grid size-16 flex-none place-items-center rounded-2xl bg-white">
+								<Picture name="money" size={48} />
+							</span>
+							<span className="flex-1 text-xl font-bold leading-tight">
+								{!parts.money?.way && !parts.money?.next
+									? 'Ask where the money goes'
+									: parts.money.owed > 0
+										? `${rand(parts.money.owed)} waits`
+										: 'Everything is paid'}
 							</span>
 							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
 						</Link>

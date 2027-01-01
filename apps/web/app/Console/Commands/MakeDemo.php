@@ -12,6 +12,7 @@ use App\Platform\People\Assignment;
 use App\Platform\Settings\Settings;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +26,7 @@ use Modules\Farmers\Farmers;
 use Modules\Livestock;
 use Modules\Messages;
 use Modules\Nursery;
+use Modules\Payments;
 use Modules\Training\Advice;
 use Modules\Training\Lesson;
 use Modules\Training\Needs;
@@ -107,6 +109,19 @@ class MakeDemo extends Command
         $nandi = User::firstOrCreate(['email' => 'fifth-officer@example.com'], ['name' => 'Nandi', 'phone' => '+27820000043', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $nandi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
+        $mandisa = User::firstOrCreate(['email' => 'sixth-officer@example.com'], ['name' => 'Mandisa', 'phone' => '+27820000044', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $mandisa->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+
+        // Each of the 6 numbers works once, so each screen size of the tests has its own people for money.
+        foreach (['Anele', 'Kholwa', 'Refilwe', 'Pieter', 'Precious', 'Tumelo'] as $n => $name) {
+            $role = $n < 3 ? 'finance-manager' : 'payment-approver';
+            $one = User::firstOrCreate(['email' => ($n < 3 ? 'finance-' : 'approver-').($n % 3 + 1).'@example.com'], ['name' => $name, 'phone' => '+2782000006'.$n, 'password' => self::PASSWORD]);
+            Assignment::firstOrCreate(['user_id' => $one->id, 'role' => $role, 'area_id' => $places['nation']->id]);
+            if ($one->second_step_at === null) {
+                $second->turnOn($one, self::SECRET);
+            }
+        }
+
         if (! $modules->isOn('field-app')) {
             $modules->switch('field-app', true);
         }
@@ -157,6 +172,10 @@ class MakeDemo extends Command
         }
         $this->nursery($places['region'], $places['ward'], Area::where('parent_id', $places['province']->id)->where('name', 'Region 6')->sole());
         $this->giving($places['ward']);
+        if (! $modules->isOn('payments')) {
+            $modules->switch('payments', true);
+        }
+        $this->money($places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -265,6 +284,72 @@ class MakeDemo extends Command
 
     /** Messages that were not really sent, weeks that wards sent, months that were kept, and what is wrong now. */
     /** A car that came back yesterday, one for today, and wishes that wait. */
+    /** One list that is paid, with one payment that came back, and one that waits for the second person. */
+    private function money(Area $ward): void
+    {
+        if (Payments\Price::exists()) {
+            return;
+        }
+        // The example answers by itself, moves no money, and never runs in production.
+        app(Settings::class)->put('payments.example', true);
+        // At once, without the worker. Only for the adding up: an SMS waits for the day, and waiting needs a real queue.
+        $now = function (\Closure $do): mixed {
+            $queue = config('queue.default');
+            config(['queue.default' => 'sync']);
+            try {
+                return $do();
+            } finally {
+                config(['queue.default' => $queue]);
+            }
+        };
+        $of = fn (string $role): User => User::where('email', "{$role}@example.com")->sole();
+        [$lerato, $boss, $officer, $manager] = [$of('finance-manager'), $of('approver-1'), $of('field-officer'), $of('ward-manager')];
+        $find = fn (string $name): Farmer => Farmer::where('name', $name)->where('area_id', $ward->id)->sole();
+        $crop = fn (string $key): string => 'crop:'.Crops\Crop::where('key', $key)->value('id');
+        $prices = app(Payments\Prices::class);
+        $eggs = 'eggs:'.Livestock\Kind::where('key', 'layers')->value('id');
+        foreach ([$crop('spinach') => [1400, 1100, 600], $crop('tomato') => [1200, 900, 500], $crop('cabbage') => [700, 550, 300], $crop('carrot') => [900, 700, 400], $crop('peach') => [1600, 1200, 700], $eggs => [220, 180, 120]] as $product => [$a, $b, $c]) {
+            $prices->ask($lerato, $product, ['A' => $a, 'B' => $b, 'C' => $c], today()->subDays(60));
+            $prices->decide($boss, $product, true, null);
+        }
+        $prices->ask($lerato, $crop('spinach'), ['A' => 1550, 'B' => 1200, 'C' => 650], today()->addDays(3));
+
+        // The first list is from before.
+        Carbon::setTestNow(now()->subDays(18));
+        // None of these numbers belongs to anybody.
+        $ways = app(Payments\Ways::class);
+        $way = fn (string $name, string $kind, string $number, ?string $bank = null, bool $yes = true) => tap($ways->ask($officer, $find($name), ['kind' => $kind, 'bank' => $bank, 'number' => $number, 'holder' => $name]), fn (Payments\PayWay $one) => $yes && $ways->decide($manager, $one, true, null));
+        $way('Thandi', 'bank', '0000001234', 'capitec');
+        $way('Gogo Maseko', 'cash', '+27820000105');
+        $way('Bheki Mthembu', 'bank', '0000005599', 'fnb');
+        $way('Nomsa Dlamini', 'shap', '+27820000106');
+
+        $scale = app(Weighing\Scale::class);
+        foreach ([['Thandi', 'carrot', [22.5, 18], 6, 'A'], ['Thandi', 'peach', [31], 4, 'B'], ['Gogo Maseko', 'spinach', [26], 5, 'A'], ['Nomsa Dlamini', 'tomato', [44, 39.5], 4, 'A'], ['Bheki Mthembu', 'spinach', [12.5], 3, 'B']] as [$name, $key, $crates, $ago, $grade]) {
+            $scale->grade($of('quality-checker'), $scale->weigh($of('weighing-clerk'), $find($name), ['product' => $crop($key), 'crates' => $crates, 'tare' => 1.5], now()->subDays($ago)), $grade, null);
+            Weighing\CountWeights::count($ward, today()->subDays($ago)->toDateString());
+        }
+        $backs = app(Payments\Backs::class);
+        $backs->say($officer, $backs->ask($lerato, $find('Nomsa Dlamini'), ['what' => 'Two bags of chicken feed', 'rand' => 480, 'part' => 20]), true, 'sign', 'M30 80L50 40L70 85L95 45L120 80L150 50L185 78L230 60L270 66');
+
+        $runs = app(Payments\Runs::class);
+        $first = $now(fn () => $runs->start($lerato, $ward, ['name' => 'Payment of '.today()->isoFormat('D MMM'), 'until' => today()->toDateString(), 'how' => 'service']));
+        $runs->ask($lerato, $first->refresh());
+        // Nobody can type the 6 numbers here, so the demo says yes by itself.
+        $first->refresh()->update(['state' => 'sending', 'agreed_by' => $boss->name, 'agreed_at' => now()]);
+        $runs->send($first, $ward->id);
+        Carbon::setTestNow();
+        $way('Zanele Khumalo', 'bank', '0000007731', 'nedbank', yes: false);
+        $number = fn (string $name): Payments\Payment => Payments\Payment::where('farmer_id', $find($name)->id)->firstOrFail();
+        $runs->question($officer, $number('Gogo Maseko'), 'She thinks that there was one more crate');
+
+        $second = $now(fn () => $runs->start($lerato, $ward, ['name' => 'Payment of '.today()->isoFormat('D MMM'), 'until' => today()->toDateString(), 'how' => 'service']));
+        $runs->ask($lerato, $second->refresh());
+        $backs->ask($lerato, $find('Thandi'), ['what' => 'One bag of seed', 'rand' => 120, 'part' => 10]);
+        Payments\CountMoney::count($ward->id);
+        app()->call([new Alerts\FindAlerts, 'handle']);
+    }
+
     private function giving(Area $ward): void
     {
         if (Distribution\Wish::exists()) {

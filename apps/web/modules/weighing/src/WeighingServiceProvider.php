@@ -15,6 +15,11 @@ use Modules\Farmers\FarmerMerged;
 
 class WeighingServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->singletonIf(Locks::class);
+    }
+
     public function boot(FieldParts $parts, WardParts $wards): void
     {
         $phone = fn (): PhoneScale => $this->app->make(PhoneScale::class);

@@ -4,6 +4,7 @@ namespace App\Platform\Field;
 
 use App\Models\User;
 use App\Platform\Modules\ModuleManager;
+use App\Platform\People\Access;
 use Closure;
 use Illuminate\Support\Carbon;
 
@@ -19,7 +20,7 @@ class FieldParts
     /** @var array<string, array{string, Closure(User): array{string, Closure(): mixed}}> */
     private array $news = [];
 
-    /** @var array<string, array{string, Closure(list<string>): array<string, mixed>}> */
+    /** @var array<string, array{string, Closure(list<string>): array<string, mixed>, list<string>}> */
     private array $facts = [];
 
     /** @var array<string, array{string, Closure(User, string): ((Closure(string): void)|null)}> */
@@ -79,21 +80,24 @@ class FieldParts
         return $this->beside !== null && $problems !== [] && $this->isOn($this->beside[0]) ? $this->beside[1]($problems) : [];
     }
 
-    /** @var array<string, array{string, Closure(string): mixed}> */
+    /** @var array<string, array{string, Closure(string): mixed, list<string>}> */
     private array $cards = [];
 
-    /** @param Closure(string): mixed $card What the page of one farmer shows from this module. */
-    public function card(string $module, string $name, Closure $card): void
+    /**
+     * @param  Closure(string): mixed  $card  What the page of one farmer shows from this module.
+     * @param  list<string>  $rights  Only for who may do one of these. Nothing: for everybody who sees the farmer
+     */
+    public function card(string $module, string $name, Closure $card, array $rights = []): void
     {
-        $this->cards[$name] = [$module, $card];
+        $this->cards[$name] = [$module, $card, $rights];
     }
 
     /** @return array<string, mixed> */
-    public function cardsOf(string $farmer): array
+    public function cardsOf(string $farmer, User $me): array
     {
         $all = [];
-        foreach ($this->cards as $name => [$module, $card]) {
-            if ($this->isOn($module)) {
+        foreach ($this->cards as $name => [$module, $card, $rights]) {
+            if ($this->isOn($module) && $this->isFor($me, $rights)) {
                 $all[$name] = $card($farmer);
             }
         }
@@ -113,10 +117,13 @@ class FieldParts
         $this->news[$name] = [$module, $news];
     }
 
-    /** @param Closure(list<string>): array<string, mixed> $facts Farmer id => what this module knows. One query for all. */
-    public function facts(string $module, string $name, Closure $facts): void
+    /**
+     * @param  Closure(list<string>): array<string, mixed>  $facts  Farmer id => what this module knows. One query for all.
+     * @param  list<string>  $rights  Only for who may do one of these. Nothing: for everybody who has the farmer on the phone
+     */
+    public function facts(string $module, string $name, Closure $facts, array $rights = []): void
     {
-        $this->facts[$name] = [$module, $facts];
+        $this->facts[$name] = [$module, $facts, $rights];
     }
 
     /**
@@ -154,16 +161,22 @@ class FieldParts
      * @param  list<string>  $farmers
      * @return array<string, array<string, mixed>> name => [farmer id => facts]
      */
-    public function factsOf(array $farmers): array
+    public function factsOf(array $farmers, User $me): array
     {
         $all = [];
-        foreach ($this->facts as $name => [$module, $facts]) {
-            if ($farmers !== [] && $this->isOn($module)) {
+        foreach ($this->facts as $name => [$module, $facts, $rights]) {
+            if ($farmers !== [] && $this->isOn($module) && $this->isFor($me, $rights)) {
                 $all[$name] = $facts($farmers);
             }
         }
 
         return $all;
+    }
+
+    /** @param list<string> $rights */
+    private function isFor(User $me, array $rights): bool
+    {
+        return $rights === [] || array_filter($rights, fn (string $one): bool => app(Access::class)->may($me, $one)) !== [];
     }
 
     private function isOn(string $module): bool

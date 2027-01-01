@@ -2,6 +2,7 @@ import { applyAnimals, isAnimals } from './animals';
 import { applyPhoto, isPhoto } from './eyes';
 import { applyFarm, isFarm } from './farm';
 import { applyPlants, applyTrip, isPlants, isTrip, type PlantWork, type Trip, type TripWork } from './giving';
+import { applyPay, isPay, type PayWork } from './money';
 import { applyNursery, isNursery, type Nursery, type NurseryWork } from './nursery';
 import { applyVisit, inOrder, isVisit } from './round';
 import type {
@@ -144,6 +145,7 @@ function apply(
 		return { ...farmer, farm };
 	}
 	if (isPlants(work.kind)) return { ...farmer, plants: applyPlants(farmer.plants, work as PlantWork) };
+	if (isPay(work.kind)) return { ...farmer, money: applyPay(farmer.money, work as PayWork, by) };
 	if (isPhoto(work.kind)) return applyPhoto(farmer, work as PhotoWork, by);
 	if (isWeighing(work.kind)) {
 		const slips = applySlips(farmer, work as WeighWork, products, by, work.at ?? '');
@@ -440,6 +442,13 @@ export class Store {
 		});
 	}
 	plants(work: PlantWork) {
+		return this.write(async () => {
+			await this.note(work, work.data.farmer);
+			await this.refresh(work.data.farmer);
+		});
+	}
+	/** Where the money goes, a yes with a signature, or a question. */
+	pay(work: PayWork) {
 		return this.write(async () => {
 			await this.note(work, work.data.farmer);
 			await this.refresh(work.data.farmer);

@@ -1,14 +1,15 @@
 {
     "key": "payments",
     "name": "Farmer payments",
-    "description": "What is owed, approved and paid for each farmer.",
+    "description": "Prices, what each farmer earned, two people for each payment, and a slip that explains it.",
     "product": "finance",
     "icon": "banknote",
     "needs": [
         "weighing"
     ],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 15,
-    "order": 40
+    "order": 40,
+    "provider": "Modules\\Payments\\PaymentsServiceProvider"
 }

@@ -235,7 +235,7 @@ it('lets an officer wish, plant and count on the phone', function (): void {
     $planting = (string) Str::uuid7();
     expect($do('plants.planted', ['allotment' => $one->id, 'day' => '2027-02-10', 'planting' => $planting]))->toBe(['status' => 'done'])->and(Crops\Planting::sole()->id)->toBe($planting);
     expect($do('plants.died', ['allotment' => $one->id, 'plants' => 8])['message'])->toBe('Choose why.')->and($do('plants.died', ['allotment' => $one->id, 'plants' => 8, 'why' => 'insects']))->toBe(['status' => 'done']);
-    expect($parts->factsOf([$this->thandi->id])['plants'][$this->thandi->id]['plants'][0])->died->toBe(8)->planted->toBe('2027-02-10');
+    expect($parts->factsOf([$this->thandi->id], $this->sipho)['plants'][$this->thandi->id]['plants'][0])->died->toBe(8)->planted->toBe('2027-02-10');
 });
 
 it('gives seed and feed from the store too', function (): void {

@@ -30,7 +30,16 @@ class Produce
         $this->farms[] = [$module, $farm];
     }
 
-    /** @return list<array{key: string, name: array<string, string>, picture: string, unit: string}> */
+    /** @var array{string, Closure(): array<string, array<string, int>>}|null */
+    private ?array $prices = null;
+
+    /** @param Closure(): array<string, array<string, int>> $prices Product => grade => cents for one kg or one egg, as they are today. */
+    public function prices(string $module, Closure $prices): void
+    {
+        $this->prices = [$module, $prices];
+    }
+
+    /** @return list<array{key: string, name: array<string, string>, picture: string, unit: string, prices?: array<string, int>}> */
     public function all(): array
     {
         $all = [];
@@ -39,11 +48,15 @@ class Produce
                 $all = [...$all, ...$offer()];
             }
         }
+        if ($this->prices !== null && $this->isOn($this->prices[0])) {
+            $prices = ($this->prices[1])();
+            $all = array_map(fn (array $one): array => isset($prices[$one['key']]) ? [...$one, 'prices' => $prices[$one['key']]] : $one, $all);
+        }
 
         return $all;
     }
 
-    /** @return array{key: string, name: array<string, string>, picture: string, unit: string}|null */
+    /** @return array{key: string, name: array<string, string>, picture: string, unit: string, prices?: array<string, int>}|null */
     public function find(string $key): ?array
     {
         foreach ($this->all() as $one) {
