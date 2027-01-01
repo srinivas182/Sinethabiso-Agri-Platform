@@ -1,4 +1,5 @@
 import { applyAnimals, isAnimals } from './animals';
+import { applyCost, type CostNews, type CostWork } from './costs';
 import { applyPhoto, isPhoto } from './eyes';
 import { applyFarm, isFarm } from './farm';
 import { applyPlants, applyTrip, isPlants, isTrip, type PlantWork, type Trip, type TripWork } from './giving';
@@ -104,6 +105,7 @@ const isDay = (kind: string) =>
 	kind === 'training.done' ||
 	kind === 'weigh.grade' ||
 	kind === 'job.done' ||
+	kind === 'cost.add' ||
 	isNursery(kind) ||
 	isTrip(kind);
 
@@ -419,6 +421,22 @@ export class Store {
 		});
 	}
 
+	// Costs
+
+	async costs(): Promise<CostNews | null> {
+		const known = await this.news('costs');
+		if (!known) return null;
+		return (await this.work())
+			.filter((one) => one.kind === 'cost.add')
+			.reduce((all, one) => applyCost(all, one as unknown as CostWork), known);
+	}
+	spend(work: CostWork, photo: string | null) {
+		return this.write(async () => {
+			await this.note(work, work.data.id);
+			if (photo) await this.putPhoto(work.data.id, photo, `cost:${work.data.id}`);
+		});
+	}
+
 	// Driving and giving
 
 	async trips(): Promise<Trip[] | null> {
@@ -655,7 +673,9 @@ export class Store {
 						? `animal:${one.data.id}`
 						: one.kind === 'nursery.check'
 							? `plants:${one.data.id}`
-							: null;
+							: one.kind === 'cost.add'
+								? `cost:${one.data.id}`
+								: null;
 			const gone: WorkRow[] = [row];
 			if (row.kind === 'weigh.add')
 				for (const one of await this.work(undefined, row.farmer))
@@ -762,7 +782,11 @@ export class Store {
 			if (result.status === 'done') {
 				await this.db.run('DELETE FROM photos WHERE id = ?', [result.id]);
 				if (row.about === null) await this.base(row.farmer, (base) => base && { ...base, photo: true });
-				if (!row.about?.startsWith('slip:') && !row.about?.startsWith('plants:'))
+				if (
+					!row.about?.startsWith('slip:') &&
+					!row.about?.startsWith('plants:') &&
+					!row.about?.startsWith('cost:')
+				)
 					await this.refresh(row.farmer);
 			} else
 				await this.db.run(`UPDATE photos SET state = 'refused', message = ? WHERE id = ?`, [

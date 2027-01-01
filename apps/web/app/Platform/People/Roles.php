@@ -32,6 +32,9 @@ class Roles
         'payments.prepare' => ['Money', 'Prepare payments'],
         'payments.approve' => ['Money', 'Approve payments'],
         'payments.see' => ['Money', 'See payments'],
+        'costs.write' => ['Money', 'Write down costs'],
+        'costs.agree' => ['Money', 'Agree to costs of the area'],
+        'accounts.manage' => ['Money', 'Keep the accounts and the budgets'],
         'reports.see' => ['Reports', 'See numbers of the area'],
         'jobs.give' => ['Reports', 'Give jobs and ask questions'],
         'goals.manage' => ['Reports', 'Set goals and plans'],
@@ -54,13 +57,13 @@ class Roles
 
     /** Whoever may do one of these needs a second step: a phone number can be stolen with a SIM swap. */
     public const SENSITIVE = [
-        'payments.prepare', 'payments.approve', 'payments.see', 'history.see', 'privacy.manage', 'areas.manage',
+        'payments.prepare', 'payments.approve', 'payments.see', 'accounts.manage', 'history.see', 'privacy.manage', 'areas.manage',
         'roles.manage', 'modules.manage', 'integrations.manage', 'people.manage',
     ];
 
     /** A role with one of these is only given by a person who manages people in the whole nation. */
     public const NATIONAL = [
-        'payments.prepare', 'payments.approve', 'payments.see', 'history.see', 'privacy.manage', 'areas.manage',
+        'payments.prepare', 'payments.approve', 'payments.see', 'accounts.manage', 'history.see', 'privacy.manage', 'areas.manage',
         'roles.manage', 'modules.manage', 'integrations.manage',
     ];
 
@@ -70,6 +73,7 @@ class Roles
     /** One person never does both. */
     public const NEVER_TOGETHER = [
         ['payments.prepare', 'payments.approve'],
+        ['accounts.manage', 'payments.approve'],
         ['weights.write', 'payments.approve'],
         ['weights.correct', 'payments.approve'],
         ['nursery.write', 'nursery.release'],
@@ -84,22 +88,22 @@ class Roles
     /** key => [name, product, smallest level, one sentence, abilities] */
     private const LIST = [
         'farmer' => ['Farmer', 'field', 'ward', 'Grows, sells and gets paid.', ['own.see']],
-        'field-officer' => ['Field officer', 'field', 'ward', 'Visits farmers and records the facts.', ['farmers.see', 'farmers.write', 'training.write', 'weights.write']],
+        'field-officer' => ['Field officer', 'field', 'ward', 'Visits farmers and records the facts.', ['farmers.see', 'farmers.write', 'training.write', 'weights.write', 'costs.write']],
         'trainer' => ['Trainer', 'field', 'ward', 'Teaches, and knows who was there.', ['farmers.see', 'training.write']],
-        'ward-manager' => ['Ward manager', 'field', 'ward', 'Keeps the ward moving and correct.', ['people.see', 'people.manage', 'farmers.see', 'farmers.write', 'weights.correct', 'reports.see', 'jobs.give', 'messages.write']],
+        'ward-manager' => ['Ward manager', 'field', 'ward', 'Keeps the ward moving and correct.', ['people.see', 'people.manage', 'farmers.see', 'farmers.write', 'weights.correct', 'reports.see', 'jobs.give', 'messages.write', 'costs.write', 'costs.agree']],
         'weighing-clerk' => ['Weighing clerk', 'field', 'ward', 'Weighs fast and fairly.', ['farmers.see', 'weights.write']],
         'quality-checker' => ['Quality checker', 'field', 'ward', 'Grades the same way every time.', ['weights.grade']],
-        'nursery-manager' => ['Nursery manager', 'nursery', 'region', 'Has the right seedlings at the right time.', ['nursery.plan', 'nursery.write', 'reports.see']],
+        'nursery-manager' => ['Nursery manager', 'nursery', 'region', 'Has the right seedlings at the right time.', ['nursery.plan', 'nursery.write', 'reports.see', 'costs.write']],
         'nursery-worker' => ['Nursery worker', 'nursery', 'region', "Does today's jobs in the nursery.", ['nursery.write']],
         'seedling-quality-officer' => ['Seedling quality officer', 'nursery', 'region', 'Lets only strong seedlings leave.', ['nursery.release']],
-        'driver' => ['Driver', 'market', 'region', 'Brings the right load on time.', ['deliveries.write']],
+        'driver' => ['Driver', 'market', 'region', 'Brings the right load on time.', ['deliveries.write', 'costs.write']],
         'market-manager' => ['Market manager', 'market', 'nation', 'Brings supply and buyers together.', ['market.write', 'reports.see']],
         'buyer' => ['Buyer', 'market', 'nation', 'Buys good food and knows where it grew.', ['market.buy']],
-        'regional-manager' => ['Regional manager', 'control', 'region', 'Helps the weakest wards first.', ['people.see', 'people.manage', 'farmers.see', 'reports.see', 'jobs.give', 'messages.write']],
-        'provincial-manager' => ['Provincial manager', 'control', 'province', 'Compares regions and removes blocks.', ['people.see', 'people.manage', 'farmers.see', 'reports.see', 'jobs.give', 'messages.write']],
+        'regional-manager' => ['Regional manager', 'control', 'region', 'Helps the weakest wards first.', ['people.see', 'people.manage', 'farmers.see', 'reports.see', 'jobs.give', 'messages.write', 'costs.write', 'costs.agree']],
+        'provincial-manager' => ['Provincial manager', 'control', 'province', 'Compares regions and removes blocks.', ['people.see', 'people.manage', 'farmers.see', 'reports.see', 'jobs.give', 'messages.write', 'costs.write', 'costs.agree']],
         'national-executive' => ['National executive', 'control', 'nation', 'Keeps the season on time and in budget.', ['people.see', 'reports.see', 'jobs.give', 'goals.manage', 'messages.write']],
         'group-ceo' => ['Group CEO', 'control', 'nation', 'Sees the nation and acts early.', ['people.see', 'reports.see', 'payments.see', 'jobs.give']],
-        'finance-manager' => ['Finance manager', 'finance', 'nation', 'Makes every rand match.', ['payments.prepare', 'payments.see', 'reports.see']],
+        'finance-manager' => ['Finance manager', 'finance', 'nation', 'Makes every rand match.', ['payments.prepare', 'payments.see', 'reports.see', 'costs.write', 'accounts.manage']],
         'payment-approver' => ['Payment approver', 'finance', 'nation', 'Stops wrong payments and lets right ones go.', ['payments.approve', 'payments.see']],
         'internal-auditor' => ['Internal auditor', 'shared', 'nation', 'Finds out what happened. Changes nothing.', ['history.see', 'payments.see', 'people.see', 'farmers.see', 'reports.see']],
         'privacy-officer' => ['Privacy officer', 'shared', 'nation', 'Protects people and answers them.', ['privacy.manage', 'history.see', 'people.see']],

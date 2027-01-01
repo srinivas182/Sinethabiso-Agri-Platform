@@ -117,7 +117,7 @@ class SyncController
     {
         [$name, $id] = explode(':', $data['about']);
         $keep = $this->parts->photoFor($request->user(), $name, $id);
-        $path = $keep === null ? null : $this->keep($data['image'], $pictures, $name.'s');
+        $path = $keep === null ? null : $this->keep($data['image'], $pictures, $name.'s', $name === 'cost' ? 1280 : 720);
         if ($keep !== null && $path !== null) {
             $keep($path);
         }
@@ -137,7 +137,7 @@ class SyncController
     }
 
     /** The phone keeps its photos inside the locked database, so they arrive as text and never as a loose file. */
-    private function keep(string $image, Pictures $pictures, string $folder = 'farmers'): ?string
+    private function keep(string $image, Pictures $pictures, string $folder = 'farmers', int $longest = 720): ?string
     {
         $bytes = base64_decode($image, true);
         $file = tempnam(sys_get_temp_dir(), 'photo');
@@ -147,7 +147,7 @@ class SyncController
         try {
             file_put_contents($file, $bytes);
 
-            return $pictures->keep(new UploadedFile($file, 'photo.jpg', null, null, true), $folder, 720);
+            return $pictures->keep(new UploadedFile($file, 'photo.jpg', null, null, true), $folder, $longest);
         } finally {
             @unlink($file);
         }

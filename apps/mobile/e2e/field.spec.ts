@@ -1092,3 +1092,35 @@ test('an officer asks where the money goes, without network, and a farmer signs'
 	expect(problems).toEqual([]);
 	await context.close();
 });
+
+test('an officer writes down a cost with a photo, without network', async ({ browser }, info) => {
+	test.setTimeout(120_000);
+	const at = info.project.name;
+	const problems: string[] = [];
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	const page = await context.newPage();
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0045');
+	await context.setOffline(true);
+	await press(page, /^Costs/);
+	await easy(page, 'costs', at);
+	await press(page, 'Write down a cost');
+	await press(page, 'Save');
+	await expect(page.getByText('Write how much.')).toBeVisible();
+	const chosen = page.waitForEvent('filechooser');
+	await press(page, 'Photo of the receipt');
+	await (await chosen).setFiles('assets/icon.png');
+	await expect(page.getByRole('button', { name: 'The photo is ready' })).toBeVisible();
+	await page.getByLabel('How many rand?').fill('120,50');
+	await answer(page, /^Fuel$/);
+	await page.getByLabel('In a few words').fill(`Diesel ${at}`);
+	await easy(page, 'costs-new', at);
+	await press(page, 'Save');
+	await expect(page.getByLabel(`Diesel ${at}, R 120,50, Waits for a yes`)).toBeVisible();
+	await easy(page, 'costs-after', at);
+	await context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+	await context.close();
+});

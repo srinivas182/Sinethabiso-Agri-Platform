@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Animals } from './screens/Animals';
+import { Costs } from './screens/Costs';
 import { Farm } from './screens/Farm';
 import { FarmerPage } from './screens/FarmerPage';
 import { Farmers } from './screens/Farmers';
@@ -43,6 +44,7 @@ export type Place =
 	| { name: 'slip'; farmer: string; number: string; fresh?: boolean }
 	| { name: 'grade' }
 	| { name: 'nursery' }
+	| { name: 'costs' }
 	| { name: 'trips' }
 	| { name: 'stop'; trip: string; id: string }
 	| { name: 'plants'; id: string }
@@ -107,6 +109,7 @@ function Screens() {
 					<Slip key={now.number} go={go} farmer={now.farmer} number={now.number} fresh={now.fresh} />
 				)}
 				{now.name === 'grade' && <Grade go={go} />}
+				{now.name === 'costs' && <Costs go={go} />}
 				{now.name === 'nursery' && <Nursery go={go} />}
 				{now.name === 'trips' && <Trips go={go} />}
 				{now.name === 'stop' && <Stop key={now.id} go={go} trip={now.trip} id={now.id} />}

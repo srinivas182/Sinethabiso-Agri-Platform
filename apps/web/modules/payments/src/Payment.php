@@ -33,6 +33,7 @@ use Modules\Weighing\Weighing;
  * @property string|null $service_id
  * @property Carbon|null $sent_at
  * @property Carbon|null $done_at
+ * @property Carbon|null $banked_on
  * @property Carbon|null $asked_at
  * @property string|null $asked
  * @property string|null $answer
@@ -58,7 +59,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['made_on' => 'date', 'lines' => 'array', 'backs' => 'array', 'looks' => 'array', 'sent_at' => 'datetime', 'done_at' => 'datetime', 'asked_at' => 'datetime'];
+        return ['made_on' => 'date', 'banked_on' => 'date', 'lines' => 'array', 'backs' => 'array', 'looks' => 'array', 'sent_at' => 'datetime', 'done_at' => 'datetime', 'asked_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Farmer, $this> */

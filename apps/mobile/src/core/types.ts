@@ -1,3 +1,4 @@
+import type { CostNews, CostWork } from './costs';
 import type { FarmerPlants, PlantWork, Thing, Trip, TripWork } from './giving';
 import type { FarmerMoney, PayWork } from './money';
 import type { Nursery, NurseryWork } from './nursery';
@@ -77,6 +78,7 @@ export type Work =
 	| NurseryWork
 	| TripWork
 	| PayWork
+	| CostWork
 	| PlantWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
@@ -452,6 +454,7 @@ export interface News {
 	nursery: Nursery;
 	trips: Trip[];
 	things: Thing[];
+	costs: CostNews;
 	/** This phone may ask about money. */
 	money: boolean;
 }

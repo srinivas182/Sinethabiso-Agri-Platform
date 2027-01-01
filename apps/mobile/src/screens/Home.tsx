@@ -60,6 +60,7 @@ export function Home({ go }: { go: Go }) {
 	const round = useStored(async (store) => await store.news('round'));
 	const jobs = useStored((store) => store.myJobs()) ?? [];
 	const told = useStored((store) => store.news('told'));
+	const costs = useStored((store) => store.costs());
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -316,6 +317,15 @@ export function Home({ go }: { go: Go }) {
 						'My slips today',
 						'Look, share or say that one is wrong',
 						() => go({ name: 'slips' }),
+					)}
+				{costs &&
+					card(
+						c.soil,
+						c.white,
+						<Picture name="receipt" size={50} />,
+						'Costs',
+						'Photo of a receipt, and an amount',
+						() => go({ name: 'costs' }),
 					)}
 				{training &&
 					card(
