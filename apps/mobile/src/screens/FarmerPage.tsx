@@ -112,6 +112,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 							</Txt>
 							{ward && <Txt>{ward}</Txt>}
 							{waiting && <Chip kind="wait">On this phone</Chip>}
+							{farmer.photo && !photo && <Chip kind="good">Photo is sent</Chip>}
 						</View>
 					</View>
 					{farmer.farms.length > 0 && (

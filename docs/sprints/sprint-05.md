@@ -25,7 +25,11 @@
 - A whole day runs in a browser at 320 px and on a tablet against the real server: sign in, network gone, add a farmer with a photo, close and open the app, the office changes the same farmer, network back, decide, and erase the lost phone.
 - The real Android app is built on every change and opened on an emulator. It checks that the database file cannot be read.
 
+## Found while building
+A farmer number without any digit, typed without dashes, was treated as a name and not found. That is about one number in eleven. Repaired on the website and in the app.
+
 ## Limits
+- The Android file for trying is 73 MB, because it holds the parts for three kinds of phones. A store sends each phone only its own part.
 - **Not yet tried on a real phone in a real field.** That is part of the pilot, and should happen earlier when phones are there.
 - The Android file is signed with a test key. A key of the company and a store account are needed before people install it.
 - A phone that is switched off or never finds network again is not erased. Its data stays locked.

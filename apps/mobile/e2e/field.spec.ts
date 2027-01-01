@@ -186,6 +186,7 @@ test('a day in the field without network', async ({ page, context, browser }, in
 	await page.getByLabel('Name, phone or number').fill(farmer);
 	await press(page, farmer);
 	await expect(page.getByText(/^T-[2-9A-Z]{4}-[2-9A-Z]{4}$/)).toBeVisible();
+	await expect(page.getByText('Photo is sent')).toBeVisible();
 	await look('farmer');
 	const manager = await browser.newPage();
 	await signInToOffice(manager, 'ward-manager@example.com');
