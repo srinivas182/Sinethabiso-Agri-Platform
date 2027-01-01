@@ -278,7 +278,7 @@ class Messages
     public function heard(string $id, string $from, string $words): void
     {
         $phone = Phone::clean(str_starts_with($from, '+') ? $from : '+'.$from);
-        $people = $phone === null ? collect() : Farmer::query()->here()->where('phone', $phone)->orderBy('created_at')->limit(20)->get();
+        $people = $phone === null ? collect() : Farmer::query()->here()->where('phone', $phone)->orderBy('created_at')->orderBy('id')->limit(20)->get();
         $stop = in_array(mb_strtoupper(trim((string) preg_replace('/[^\p{L} ]+/u', ' ', $words))), self::STOP, true);
         DB::transaction(function () use ($id, $phone, $people, $words, $stop): void {
             $new = DB::table('message_replies')->insertOrIgnore([

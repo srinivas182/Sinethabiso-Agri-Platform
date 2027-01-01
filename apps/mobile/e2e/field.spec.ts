@@ -1007,7 +1007,7 @@ test('a driver brings plants without network, and an officer writes what became 
 
 	const officer = await open();
 	officer.page.on('pageerror', (error) => problems.push(error.message));
-	await signIn(officer.page, '082 000 0042');
+	await signIn(officer.page, '082 000 0043');
 	await press(officer.page, /^\d+ farmers/);
 	await officer.page
 		.getByRole('button', { name: /Zanele Khumalo/ })

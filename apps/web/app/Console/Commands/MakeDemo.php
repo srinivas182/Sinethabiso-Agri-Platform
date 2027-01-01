@@ -104,6 +104,9 @@ class MakeDemo extends Command
         $lwazi = User::firstOrCreate(['email' => 'fourth-officer@example.com'], ['name' => 'Lwazi', 'phone' => '+27820000042', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $lwazi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
+        $nandi = User::firstOrCreate(['email' => 'fifth-officer@example.com'], ['name' => 'Nandi', 'phone' => '+27820000043', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $nandi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+
         if (! $modules->isOn('field-app')) {
             $modules->switch('field-app', true);
         }
