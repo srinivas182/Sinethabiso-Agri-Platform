@@ -1,6 +1,6 @@
 name: App
 on:
-  pull_request: { paths: [apps/mobile/**, apps/web/modules/field-app/**, apps/web/modules/farmers/**, apps/web/texts/**, apps/web/resources/js/art/**, .github/workflows/app.yml] }
+  pull_request: { paths: [apps/mobile/**, apps/web/modules/field-app/**, apps/web/modules/photo-ai/**, apps/web/modules/farmers/**, apps/web/texts/**, apps/web/resources/js/art/**, .github/workflows/app.yml] }
   push: { branches: [main], paths: [apps/mobile/**, apps/web/modules/field-app/**, .github/workflows/app.yml] }
 permissions: { contents: read }
 concurrency: { group: "app-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
@@ -37,6 +37,7 @@ jobs:
           cp .env.example .env && sed -i 's/TSHALA_SECOND_STEP=true/TSHALA_SECOND_STEP=false/' .env
           php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
           PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host=127.0.0.1 --port=8010 --no-reload > serve.log 2>&1 &
+          nohup php artisan queue:work --quiet > queue.log 2>&1 &
       - run: npx playwright install --with-deps chromium
       - run: mkdir -p shots && SHOTS=shots npm run e2e
       - uses: actions/upload-artifact@v4
