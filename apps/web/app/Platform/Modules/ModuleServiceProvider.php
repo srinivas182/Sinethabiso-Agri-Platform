@@ -37,6 +37,12 @@ class ModuleServiceProvider extends ServiceProvider
             if (is_dir($module->path.'/migrations')) {
                 $this->loadMigrationsFrom($module->path.'/migrations');
             }
+            // For phones and other systems. The version is in the address: an old app keeps working after an update.
+            if (is_file($module->path.'/api.php')) {
+                $this->app->make('router')
+                    ->middleware(['api', 'module:'.$module->key])->prefix('api/v1')
+                    ->group($module->path.'/api.php');
+            }
             if (is_file($module->path.'/routes.php')) {
                 $this->app->make('router')
                     ->middleware(['web', 'module:'.$module->key])

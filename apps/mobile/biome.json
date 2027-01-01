@@ -1,0 +1,27 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": {
+		"includes": ["src/**", "*.ts", "*.js", "e2e/**"]
+	},
+	"formatter": {
+		"indentStyle": "tab",
+		"lineWidth": 110
+	},
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "single"
+		}
+	},
+	"linter": {
+		"rules": {
+			"correctness": {
+				"noReactNativeRawText": {
+					"level": "error",
+					"options": {
+						"skip": ["Txt", "Btn", "Title", "Chip", "Problem"]
+					}
+				}
+			}
+		}
+	}
+}

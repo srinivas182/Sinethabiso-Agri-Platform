@@ -1,0 +1,10 @@
+node_modules
+.expo
+dist
+android
+ios
+shots
+test-results
+expo-env.d.ts
+*.keystore
+*.jks

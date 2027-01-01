@@ -1,0 +1,472 @@
+import type {
+	Answer,
+	Db,
+	Facts,
+	Farmer,
+	NewFarmer,
+	Page,
+	Purpose,
+	Result,
+	Work,
+	WorkRow,
+	WorkState,
+} from './types';
+
+/*
+| What the phone knows.
+|
+| For each farmer there are two versions. "base" is what the server told us last. "local" is base with all
+| the work on top that was not sent yet, and it is what the screens show. So news from the server never
+| wipes out what somebody wrote down in the field, and nothing disappears before the server said "done".
+*/
+
+const schema = [
+	`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS wards (id TEXT PRIMARY KEY, name TEXT NOT NULL, place INTEGER NOT NULL)`,
+	`CREATE TABLE IF NOT EXISTS farmers (id TEXT PRIMARY KEY, area TEXT NOT NULL, plain TEXT NOT NULL, asked INTEGER NOT NULL, base TEXT, local TEXT NOT NULL)`,
+	`CREATE INDEX IF NOT EXISTS farmers_plain ON farmers (plain)`,
+	`CREATE TABLE IF NOT EXISTS work (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, farmer TEXT NOT NULL,
+		at TEXT NOT NULL, data TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'waiting', message TEXT, here TEXT)`,
+	`CREATE INDEX IF NOT EXISTS work_farmer ON work (farmer)`,
+	`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, farmer TEXT NOT NULL, image TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', message TEXT)`,
+];
+
+interface RawWork {
+	id: string;
+	kind: string;
+	farmer: string;
+	at: string;
+	data: string;
+	tries: number;
+	state: WorkState;
+	message: string | null;
+	here: string | null;
+}
+
+/** "Thandiwe  Nkosì" and "thandiwe nkosi" are the same when you search. */
+export const plain = (text: string) =>
+	text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+const pairs = (text: string) => {
+	const padded = ` ${plain(text)} `;
+	return new Set(Array.from({ length: padded.length - 1 }, (_, n) => padded.slice(n, n + 2)));
+};
+/** 1 is the same name, 0 has nothing in common. */
+export const alike = (one: string, other: string) => {
+	const [a, b] = [pairs(one), pairs(other)];
+	const both = [...a].filter((pair) => b.has(pair)).length;
+	return (2 * both) / (a.size + b.size);
+};
+
+const fresh = (data: NewFarmer): Farmer => ({
+	id: data.id,
+	number: null,
+	area: data.area,
+	name: data.name,
+	phone: data.phone,
+	farms: data.farms,
+	adults: data.adults,
+	children: data.children,
+	born: data.born,
+	sex: data.sex,
+	face: data.face,
+	language: data.language,
+	answers: Object.fromEntries(Object.entries(data.answers).map(([key, one]) => [key, one.answer])),
+	photo: false,
+	place: data.answers.place?.answer === true && data.latitude !== null,
+	idEnd: data.id_number ? data.id_number.slice(-3) : null,
+});
+
+/** Puts one piece of work on top of what we know. */
+function apply(farmer: Farmer | null, work: Work): Farmer | null {
+	if (work.kind === 'farmer.add') return fresh(work.data);
+	if (!farmer) return null;
+	if (work.kind === 'farmer.change') return { ...farmer, ...work.data.now };
+	const { purpose, answer } = work.data;
+	return {
+		...farmer,
+		answers: { ...farmer.answers, [purpose]: answer },
+		photo: purpose === 'photo' && !answer ? false : farmer.photo,
+		place: purpose === 'place' && !answer ? false : farmer.place,
+	};
+}
+
+export class Store {
+	private listeners = new Set<() => void>();
+	private queue: Promise<unknown> = Promise.resolve();
+
+	constructor(
+		private readonly db: Db,
+		private readonly newId: () => string,
+		private readonly now: () => Date = () => new Date(),
+	) {}
+
+	async open() {
+		for (const sql of schema) await this.db.run(sql);
+	}
+
+	/** The screens hear that something changed. */
+	onChange(listener: () => void) {
+		this.listeners.add(listener);
+		return () => {
+			this.listeners.delete(listener);
+		};
+	}
+
+	/** One after the other: a press on a button and news from the server never mix. */
+	private write<T>(work: () => Promise<T>): Promise<T> {
+		const turn = this.queue.then(async () => {
+			let result: T | undefined;
+			await this.db.tx(async () => {
+				result = await work();
+			});
+			for (const listener of this.listeners) listener();
+			return result as T;
+		});
+		this.queue = turn.catch(() => undefined);
+		return turn;
+	}
+
+	async meta(key: string): Promise<string | null> {
+		const [row] = await this.db.all<{ value: string }>('SELECT value FROM meta WHERE key = ?', [key]);
+		return row?.value ?? null;
+	}
+	setMeta(key: string, value: string) {
+		return this.write(() => this.putMeta(key, value));
+	}
+	private putMeta(key: string, value: string) {
+		return this.db.run(
+			'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+			[key, value],
+		);
+	}
+
+	// What the screens read
+
+	wards() {
+		return this.db.all<{ id: string; name: string }>('SELECT id, name FROM wards ORDER BY place');
+	}
+	async farmers({ search = '', ask = false, limit = 60 } = {}): Promise<Farmer[]> {
+		const words = plain(search).replace(/[%_]/g, '');
+		const digits = search.replace(/\D/g, '').replace(/^(0|27)/, '');
+		const number = search
+			.toUpperCase()
+			.replace(/[^0-9A-Z]/g, '')
+			.replace(/^(T)(\w{4})(\w{4})$/, '$1-$2-$3');
+		const rows = await this.db.all<{ local: string }>(
+			`SELECT local FROM farmers WHERE (? = '' OR plain LIKE ? OR (? <> '' AND local LIKE ?) OR local LIKE ?) ${ask ? 'AND asked < 4' : ''} ORDER BY plain, id LIMIT ?`,
+			[words, `%${words}%`, digits.length > 5 ? digits : '', `%${digits}%`, `%"number":"${number}"%`, limit],
+		);
+		return rows.map((row) => JSON.parse(row.local) as Farmer);
+	}
+	async farmer(id: string): Promise<Farmer | null> {
+		const [row] = await this.db.all<{ local: string }>('SELECT local FROM farmers WHERE id = ?', [id]);
+		return row ? (JSON.parse(row.local) as Farmer) : null;
+	}
+	async counts() {
+		const [row] = await this.db.all<{ farmers: number; ask: number; waiting: number; problems: number }>(
+			`SELECT (SELECT count(*) FROM farmers) AS farmers, (SELECT count(*) FROM farmers WHERE asked < 4) AS ask,
+				(SELECT count(*) FROM work WHERE state = 'waiting') + (SELECT count(*) FROM photos WHERE state = 'waiting') AS waiting,
+				(SELECT count(*) FROM work WHERE state <> 'waiting') + (SELECT count(*) FROM photos WHERE state <> 'waiting') AS problems`,
+		);
+		return row ?? { farmers: 0, ask: 0, waiting: 0, problems: 0 };
+	}
+	async work(state?: WorkState, farmer?: string): Promise<WorkRow[]> {
+		const rows = await this.db.all<RawWork>(
+			`SELECT id, kind, farmer, at, data, tries, state, message, here FROM work WHERE (? IS NULL OR state = ?) AND (? IS NULL OR farmer = ?) ORDER BY n`,
+			[state ?? null, state ?? null, farmer ?? null, farmer ?? null],
+		);
+		return rows.map(
+			(row) =>
+				({ ...row, data: JSON.parse(row.data), here: row.here ? JSON.parse(row.here) : null }) as WorkRow,
+		);
+	}
+	photos() {
+		return this.db.all<{ id: string; farmer: string; state: WorkState; message: string | null }>(
+			'SELECT id, farmer, state, message FROM photos',
+		);
+	}
+	async photoOf(farmer: string): Promise<string | null> {
+		const [row] = await this.db.all<{ image: string }>('SELECT image FROM photos WHERE farmer = ?', [farmer]);
+		return row?.image ?? null;
+	}
+	/** Names that sound like this one, among the farmers on this phone. */
+	async doubles(name: string, phone: string | null): Promise<Farmer[]> {
+		const first = plain(name).slice(0, 1);
+		const rows = await this.db.all<{ local: string }>(
+			'SELECT local FROM farmers WHERE plain LIKE ? OR (? IS NOT NULL AND local LIKE ?)',
+			[`${first}%`, phone, `%${phone?.replace(/\D/g, '').slice(-9) ?? ''}%`],
+		);
+		return rows
+			.map((row) => JSON.parse(row.local) as Farmer)
+			.map((farmer) => ({ farmer, much: alike(farmer.name, name) }))
+			.filter(({ much }) => much > 0.66)
+			.sort((a, b) => b.much - a.much)
+			.slice(0, 4)
+			.map(({ farmer }) => farmer);
+	}
+
+	// What people write down
+
+	add(data: NewFarmer, photo: string | null = null) {
+		return this.write(async () => {
+			await this.note({ kind: 'farmer.add', data }, data.id);
+			if (photo && data.answers.photo?.answer) await this.putPhoto(data.id, photo);
+			await this.refresh(data.id);
+		});
+	}
+
+	change(id: string, now: Partial<Facts>) {
+		return this.write(async () => {
+			const farmer = await this.farmer(id);
+			if (!farmer) return;
+			const keys = (Object.keys(now) as (keyof Facts)[]).filter(
+				(key) => JSON.stringify(farmer[key]) !== JSON.stringify(now[key]),
+			);
+			if (keys.length === 0) return;
+			const only = (from: Partial<Facts>) =>
+				Object.fromEntries(keys.map((key) => [key, from[key] ?? null])) as Partial<Facts>;
+			const add = await this.unsentAdd(id);
+			if (add) await this.rewrite(add.id, { ...add.data, ...only(now) });
+			else
+				await this.note(
+					{ kind: 'farmer.change', data: { farmer: id, was: only(farmer), now: only(now) } },
+					id,
+				);
+			await this.refresh(id);
+		});
+	}
+
+	answer(id: string, purpose: Purpose, answer: boolean, words: string) {
+		return this.write(async () => {
+			const add = await this.unsentAdd(id);
+			const one: Answer = { answer, words, at: this.now().toISOString() };
+			if (add) {
+				const noPlace = purpose === 'place' && !answer ? { latitude: null, longitude: null } : {};
+				await this.rewrite(add.id, {
+					...add.data,
+					...noPlace,
+					answers: { ...add.data.answers, [purpose]: one },
+				});
+			} else await this.note({ kind: 'farmer.answer', data: { farmer: id, purpose, answer, words } }, id);
+			// A "no" counts at once, also for a photo that still waits on this phone.
+			if (purpose === 'photo' && !answer) await this.db.run('DELETE FROM photos WHERE farmer = ?', [id]);
+			await this.refresh(id);
+		});
+	}
+
+	keepPhoto(farmer: string, image: string) {
+		return this.write(() => this.putPhoto(farmer, image));
+	}
+	private async putPhoto(farmer: string, image: string) {
+		await this.db.run('DELETE FROM photos WHERE farmer = ?', [farmer]);
+		await this.db.run('INSERT INTO photos (id, farmer, image) VALUES (?, ?, ?)', [
+			this.newId(),
+			farmer,
+			image,
+		]);
+	}
+
+	// Problems that a person solves
+
+	/** Sends refused work again, with what was repaired. It gets a new id: the server keeps its answer for the old one. */
+	again(id: string, repair: Partial<NewFarmer> = {}) {
+		return this.write(async () => {
+			const [row] = (await this.work()).filter((one) => one.id === id);
+			if (!row) return;
+			const data = row.kind === 'farmer.add' ? { ...row.data, ...repair } : row.data;
+			await this.reopen(id, data);
+			await this.refresh(row.farmer);
+		});
+	}
+
+	/** Somebody else changed the same thing. Mine: send it again, now knowing what is there. Theirs: let mine go. */
+	choose(id: string, mine: boolean) {
+		return this.write(async () => {
+			const [row] = (await this.work('conflict')).filter((one) => one.id === id);
+			if (row?.kind !== 'farmer.change') return;
+			const here = row.here ?? {};
+			await this.base(row.farmer, (base) => base && { ...base, ...here });
+			if (mine) await this.reopen(id, { ...row.data, was: { ...row.data.was, ...here } });
+			else {
+				// Only the fields that clash are let go. The others were fine.
+				const now = Object.fromEntries(Object.entries(row.data.now).filter(([key]) => !(key in here)));
+				if (Object.keys(now).length > 0) await this.reopen(id, { ...row.data, now });
+				else await this.db.run('DELETE FROM work WHERE id = ?', [id]);
+			}
+			await this.refresh(row.farmer);
+		});
+	}
+
+	throwAway(id: string) {
+		return this.write(async () => {
+			const [row] = (await this.work()).filter((one) => one.id === id);
+			if (!row) return;
+			if (row.kind === 'farmer.add') {
+				await this.db.run('DELETE FROM work WHERE farmer = ?', [row.farmer]);
+				await this.db.run('DELETE FROM photos WHERE farmer = ?', [row.farmer]);
+			} else await this.db.run('DELETE FROM work WHERE id = ?', [id]);
+			await this.refresh(row.farmer);
+		});
+	}
+	throwPhotoAway(id: string) {
+		return this.write(() => this.db.run('DELETE FROM photos WHERE id = ?', [id]));
+	}
+
+	// Sending and receiving
+
+	/** The next work to send, oldest first. Work on a farmer whose start was refused waits until that is solved. */
+	nextWork(amount: number): Promise<WorkRow[]> {
+		return this.write(async () => {
+			const stuck = new Set(
+				(await this.work()).filter((one) => one.state !== 'waiting').map((one) => one.farmer),
+			);
+			const rows = (await this.work('waiting')).filter((one) => !stuck.has(one.farmer)).slice(0, amount);
+			// Counted before sending: the answer may get lost, and then this work may not be rewritten any more.
+			for (const row of rows) await this.db.run('UPDATE work SET tries = tries + 1 WHERE id = ?', [row.id]);
+			return rows;
+		});
+	}
+
+	finish(results: Result[]) {
+		return this.write(async () => {
+			for (const result of results) {
+				const [row] = (await this.work()).filter((one) => one.id === result.id);
+				if (!row) continue;
+				if (result.status === 'done') {
+					await this.base(row.farmer, (base) => {
+						const next = apply(base, row);
+						return next && result.number ? { ...next, number: result.number } : next;
+					});
+					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
+				} else {
+					await this.db.run('UPDATE work SET state = ?, message = ?, here = ? WHERE id = ?', [
+						result.status,
+						result.message ?? null,
+						result.here ? JSON.stringify(result.here) : null,
+						row.id,
+					]);
+				}
+				await this.refresh(row.farmer);
+			}
+		});
+	}
+
+	/** A photo whose farmer is already at the server. */
+	async nextPhoto(): Promise<{ id: string; farmer: string; image: string } | null> {
+		const [row] = await this.db.all<{ id: string; farmer: string; image: string }>(
+			`SELECT id, farmer, image FROM photos WHERE state = 'waiting' AND farmer NOT IN (SELECT farmer FROM work) LIMIT 1`,
+		);
+		return row ?? null;
+	}
+	finishPhoto(result: Result) {
+		return this.write(async () => {
+			const [row] = await this.db.all<{ farmer: string }>('SELECT farmer FROM photos WHERE id = ?', [
+				result.id,
+			]);
+			if (!row) return;
+			if (result.status === 'done') {
+				await this.db.run('DELETE FROM photos WHERE id = ?', [result.id]);
+				await this.base(row.farmer, (base) => base && { ...base, photo: true });
+				await this.refresh(row.farmer);
+			} else
+				await this.db.run(`UPDATE photos SET state = 'refused', message = ? WHERE id = ?`, [
+					result.message ?? null,
+					result.id,
+				]);
+		});
+	}
+
+	receive(page: Page) {
+		return this.write(async () => {
+			await this.db.run('DELETE FROM wards');
+			for (const [place, ward] of page.wards.entries())
+				await this.db.run('INSERT INTO wards (id, name, place) VALUES (?, ?, ?)', [
+					ward.id,
+					ward.name,
+					place,
+				]);
+			for (const one of page.farmers) {
+				if (one.gone) await this.base(one.id, () => null);
+				else await this.base(one.id, () => one);
+				await this.refresh(one.id);
+			}
+			// Farmers of a ward where this person works no more do not stay on the phone.
+			const away = await this.db.all<{ id: string }>(
+				'SELECT id FROM farmers WHERE base IS NOT NULL AND area NOT IN (SELECT id FROM wards)',
+			);
+			for (const { id } of away) {
+				await this.base(id, () => null);
+				await this.refresh(id);
+			}
+			await this.putMeta('me', JSON.stringify(page.me));
+			if (page.packs) await this.putMeta('packs', JSON.stringify(page.packs));
+			await this.putMeta('since', page.since);
+			if (!page.more) await this.putMeta('fetched', this.now().toISOString());
+		});
+	}
+
+	// Small helpers
+
+	private async note(work: Work, farmer: string) {
+		await this.db.run('INSERT INTO work (id, kind, farmer, at, data) VALUES (?, ?, ?, ?, ?)', [
+			this.newId(),
+			work.kind,
+			farmer,
+			this.now().toISOString(),
+			JSON.stringify(work.data),
+		]);
+	}
+	/** A new farmer that never left this phone can simply be rewritten. Once it was on its way, never. */
+	private async unsentAdd(farmer: string): Promise<{ id: string; data: NewFarmer } | null> {
+		const row = (await this.work('waiting', farmer)).find(
+			(one) => one.kind === 'farmer.add' && one.tries === 0,
+		);
+		return row?.kind === 'farmer.add' ? { id: row.id, data: row.data } : null;
+	}
+	private rewrite(id: string, data: unknown) {
+		return this.db.run('UPDATE work SET data = ? WHERE id = ?', [JSON.stringify(data), id]);
+	}
+	private reopen(id: string, data: unknown) {
+		return this.db.run(
+			`UPDATE work SET id = ?, data = ?, tries = 0, state = 'waiting', message = NULL, here = NULL WHERE id = ?`,
+			[this.newId(), JSON.stringify(data), id],
+		);
+	}
+	private async base(id: string, change: (base: Farmer | null) => Farmer | null) {
+		const [row] = await this.db.all<{ base: string | null }>('SELECT base FROM farmers WHERE id = ?', [id]);
+		const next = change(row?.base ? (JSON.parse(row.base) as Farmer) : null);
+		if (row)
+			await this.db.run('UPDATE farmers SET base = ? WHERE id = ?', [next ? JSON.stringify(next) : null, id]);
+		else if (next) await this.put(next, next);
+	}
+	/** local = base + everything that was not sent yet. */
+	private async refresh(id: string) {
+		const [row] = await this.db.all<{ base: string | null }>('SELECT base FROM farmers WHERE id = ?', [id]);
+		const base = row?.base ? (JSON.parse(row.base) as Farmer) : null;
+		const local = (await this.work(undefined, id)).reduce<Farmer | null>(
+			(farmer, work) => apply(farmer, work),
+			base,
+		);
+		if (local) await this.put(base, local);
+		else {
+			await this.db.run('DELETE FROM farmers WHERE id = ?', [id]);
+			await this.db.run('DELETE FROM work WHERE farmer = ?', [id]);
+			await this.db.run('DELETE FROM photos WHERE farmer = ?', [id]);
+		}
+	}
+	private put(base: Farmer | null, local: Farmer) {
+		return this.db.run(
+			`INSERT INTO farmers (id, area, plain, asked, base, local) VALUES (?, ?, ?, ?, ?, ?)
+			ON CONFLICT (id) DO UPDATE SET area = excluded.area, plain = excluded.plain, asked = excluded.asked, base = excluded.base, local = excluded.local`,
+			[
+				local.id,
+				local.area,
+				plain(local.name),
+				Object.keys(local.answers).length,
+				base ? JSON.stringify(base) : null,
+				JSON.stringify(local),
+			],
+		);
+	}
+}

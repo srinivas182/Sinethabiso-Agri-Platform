@@ -7,8 +7,9 @@
     "needs": [
         "farmers"
     ],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 5,
-    "order": 14
+    "order": 14,
+    "provider": "Modules\\FieldApp\\FieldAppServiceProvider"
 }

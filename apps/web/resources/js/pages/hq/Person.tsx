@@ -21,6 +21,7 @@ import { type Area, type Role, roleIcons } from '@/lib/roles';
 import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Panel } from '@/ui/Panel';
+import { type PhoneRow, Phones } from '@/ui/Phones';
 import { AreaChooser, RoleChooser } from '@/ui/RoleAndArea';
 import { Status } from '@/ui/Status';
 
@@ -40,6 +41,7 @@ interface Props {
 		sharesPhone: boolean;
 	};
 	assignments: { id: string; role: Role | null; until: string | null; line: string[]; canTake: boolean }[];
+	phones: PhoneRow[];
 	canManage: boolean;
 	canGive: boolean;
 	invite: string | null;
@@ -189,6 +191,7 @@ function WithReason({
 export default function Person({
 	person,
 	assignments,
+	phones,
 	canManage,
 	canGive,
 	invite,
@@ -352,6 +355,7 @@ export default function Person({
 						</div>
 					)}
 				</section>
+				{phones.length > 0 && <Phones person={person.id} phones={phones} canErase={canManage || person.me} />}
 				{history && (
 					<section className="lg:col-span-2">
 						<h2 className="mb-1 text-2xl">What happened</h2>

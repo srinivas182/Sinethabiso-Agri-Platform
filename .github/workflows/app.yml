@@ -1,0 +1,79 @@
+name: App
+on:
+  pull_request: { paths: [apps/mobile/**, apps/web/modules/field-app/**, apps/web/modules/farmers/**, apps/web/texts/**, apps/web/resources/js/art/**, .github/workflows/app.yml] }
+  push: { branches: [main], paths: [apps/mobile/**, apps/web/modules/field-app/**, .github/workflows/app.yml] }
+permissions: { contents: read }
+concurrency: { group: "app-${{ github.ref }}", cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
+defaults: { run: { working-directory: apps/mobile } }
+env: { EXPO_NO_TELEMETRY: "1", CI: "1" }
+jobs:
+  field-day:
+    name: a day without network, on phone and tablet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_DB: tshala, POSTGRES_USER: tshala, POSTGRES_PASSWORD: tshala }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U tshala" --health-interval 5s --health-retries 20
+      redis: { image: "redis:8-alpine", ports: ["6379:6379"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: "apps/*/package-lock.json" }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run web
+        env: { EXPO_PUBLIC_API_URL: "" }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", extensions: "pdo_pgsql, redis, intl", coverage: none }
+      - name: The server
+        working-directory: apps/web
+        run: |
+          composer install --no-interaction --prefer-dist && npm ci --no-audit --no-fund && npm run build
+          cp .env.example .env && sed -i 's/TSHALA_SECOND_STEP=true/TSHALA_SECOND_STEP=false/' .env
+          php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
+          PHP_CLI_SERVER_WORKERS=4 nohup php artisan serve --host=127.0.0.1 --port=8010 --no-reload > serve.log 2>&1 &
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir -p shots && SHOTS=shots npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: app-pictures, path: "apps/mobile/shots", retention-days: 14 }
+  android:
+    name: a real Android app, opened on an emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: apps/mobile/android
+        # Signed with the public test key of Expo: good for trying, never for the store.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+        env: { EXPO_PUBLIC_API_URL: "${{ vars.APP_ADDRESS }}" }
+      - run: mkdir -p shots && cp android/app/build/outputs/apk/release/app-release.apk tshala-field.apk && ls -lh tshala-field.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android-app, path: "apps/mobile/tshala-field.apk", retention-days: 14 }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          profile: pixel_4
+          working-directory: apps/mobile
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash e2e/android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-pictures, path: "apps/mobile/shots", retention-days: 14 }
