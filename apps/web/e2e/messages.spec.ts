@@ -77,6 +77,8 @@ test('the alerts tell what is wrong, and a person chooses how to hear it', async
 	await expect(page.getByRole('link', { name: /Many animals die in Ward 12/ })).toBeVisible();
 	// Another device may have chosen the same before.
 	await page.getByRole('radio', { name: /Each morning/ }).check();
+	// The first choice is saved before the second one, also on a slow machine.
+	await page.waitForLoadState('networkidle');
 	await page.getByRole('radio', { name: /Bad things at once/ }).check();
 	await expect(page.getByText('Saved')).toBeVisible();
 	await expectEasyPage(page);
