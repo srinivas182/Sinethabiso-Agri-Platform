@@ -1,5 +1,7 @@
 import type { PictureName } from '../art/art';
-import type { StatusKind } from '../ui/Status';
+
+/** Like the sign Status. This file is used by the app too, so it takes nothing from a screen. */
+type StatusKind = 'good' | 'wait' | 'bad' | 'none';
 
 export type PayKind = 'bank' | 'shap' | 'cash';
 export type PayState = 'ready' | 'sent' | 'paid' | 'failed';
