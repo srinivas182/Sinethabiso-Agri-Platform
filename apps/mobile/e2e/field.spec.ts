@@ -711,3 +711,65 @@ test('a day at the scale without network, and a grade without a name', async ({ 
 	await checker.context.close();
 	expect(problems).toEqual([]);
 });
+
+test('a round without network: a job from the office, and a visit', async ({ browser }, info) => {
+	test.setTimeout(120_000);
+	const words = `Look at the well, ${info.project.name}`;
+	const office = await browser.newPage();
+	await signInToOffice(office, 'ward-manager@example.com');
+	await office.goto(`${site}/hq/jobs`);
+	await office.getByRole('button', { name: 'New job' }).click();
+	await office.getByRole('button', { name: 'Something else' }).click();
+	await office.getByLabel('What should be done?').fill(words);
+	await office.getByRole('button', { name: /Vusi/ }).click();
+	await office.getByRole('button', { name: 'Today' }).click();
+	await office.getByRole('button', { name: 'Give the job' }).click();
+	await expect(office.getByText('Vusi has a new job.')).toBeVisible();
+
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	const page = await context.newPage();
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(error.message));
+	const look = (name: string) => easy(page, name, info.project.name);
+	await signIn(page, '082 000 0041');
+	await look('round-home');
+	await context.setOffline(true);
+	await press(page, /^My round/);
+	await expect(page.getByText(words)).toBeVisible();
+	await look('round');
+	await press(page, `Done: ${words}`);
+	await page.getByLabel('How did it go? If you want').fill('There is water again');
+	await look('round-done');
+	await press(page, 'It is done');
+	await expect(page.getByText(words)).toHaveCount(0);
+
+	await press(page, /^Nomsa Dlamini/);
+	await press(page, 'I was here');
+	await press(page, 'Save the visit');
+	await expect(page.getByText('Touch a face.')).toBeVisible();
+	await answer(page, /^Needs help$/);
+	await press(page, 'Save the visit');
+	await expect(page.getByText('Write what is wrong, in a few words.')).toBeVisible();
+	await page.getByLabel('What is wrong?').fill('The fence is open');
+	await answer(page, /^Animals$/);
+	await answer(page, /^In a week$/);
+	await look('visit');
+	await press(page, 'Save the visit');
+	await expect(page.getByRole('heading', { name: 'The visit is saved' })).toBeVisible();
+	await look('visit-saved');
+	await press(page, 'The next farm');
+	await expect(page.getByRole('button', { name: /^Nomsa Dlamini\. (?!Nobody)/ })).toBeVisible();
+	await context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+
+	await office.goto(`${site}/hq/jobs?show=done`);
+	await expect(
+		office.getByRole('listitem').filter({ hasText: words }).getByText('“There is water again”'),
+	).toBeVisible();
+	await office.goto(`${site}/hq/visits?show=help`);
+	await expect(office.getByText('“The fence is open”').first()).toBeVisible();
+	await office.close();
+	await context.close();
+	expect(problems).toEqual([]);
+});

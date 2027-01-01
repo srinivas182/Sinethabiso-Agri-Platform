@@ -2,7 +2,10 @@
 
 namespace Modules\Weighing;
 
+use App\Models\User;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\WardParts;
+use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
@@ -11,7 +14,7 @@ use Modules\Farmers\FarmerMerged;
 
 class WeighingServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts): void
+    public function boot(FieldParts $parts, WardParts $wards): void
     {
         $phone = fn (): PhoneScale => $this->app->make(PhoneScale::class);
         foreach (['add', 'grade', 'change'] as $about) {
@@ -24,6 +27,8 @@ class WeighingServiceProvider extends ServiceProvider
         // Who works with the app, and whose farmers must be on the phone.
         $parts->worker('weighing', 'weights.write', farmers: true);
         $parts->worker('weighing', 'weights.grade');
+        $wards->number('weighing', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
+        $wards->waits('weighing', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Scale::class)->move($one->double, $one->keep));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

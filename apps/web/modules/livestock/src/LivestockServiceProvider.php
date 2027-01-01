@@ -2,8 +2,11 @@
 
 namespace Modules\Livestock;
 
+use App\Models\User;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\Produce;
+use App\Platform\Field\WardParts;
+use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
@@ -13,7 +16,7 @@ use Modules\Farmers\FarmerMerged;
 
 class LivestockServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts): void
+    public function boot(FieldParts $parts, WardParts $wards): void
     {
         $phone = fn (): PhoneAnimals => $this->app->make(PhoneAnimals::class);
         foreach (['add', 'day', 'medicine', 'problem', 'end'] as $about) {
@@ -36,6 +39,9 @@ class LivestockServiceProvider extends ServiceProvider
             return $all;
         });
         $produce->farm('livestock', fn (array $farmers, Carbon $day): array => $this->app->make(Animals::class)->toSell($farmers, $day));
+        $wards->number('livestock', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
+        $wards->waits('livestock', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
+        $wards->call('livestock', fn (Area $ward): array => $this->app->make(WardNumbers::class)->calls($ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Animals::class)->move($one->double, $one->keep));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

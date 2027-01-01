@@ -14,7 +14,7 @@ import { Btn, Chip, Face, Field, Head, Picture, Problem, Speaker, Stepper, Title
 import { c } from '@/ui/theme';
 import { ConsentQuestion, KindChooser } from './Consent';
 import { Frame, Sheet } from './Frame';
-import { dayOf, fits, inSeason, kindPictures, picture, purposeNames } from './words';
+import { ago, dayOf, fits, inSeason, kindPictures, picture, purposeNames, states } from './words';
 
 function Change({ farmer, onClose }: { farmer: Farmer; onClose: () => void }) {
 	const { store, sync } = useField();
@@ -125,6 +125,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 	);
 	const kinds = useStored(async (one) => (await one.news('animals'))?.kinds ?? null);
 	const scale = useStored(async (one) => await one.news('weighing'));
+	const hasRound = useStored(async (one) => (await one.news('round')) !== null);
 	const hasFarm = useStored(async (one) => (await one.news('crops')) !== null);
 	const [open, setOpen] = useState<'ask' | 'change' | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -235,6 +236,19 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 					</View>
 				)}
 				{problem && <Problem>{problem}</Problem>}
+				{write && hasRound && (
+					<Door
+						name="I was here"
+						picture="boots"
+						back={c.beetroot}
+						onPress={() => go({ name: 'visit', farmer: id })}
+						text={
+							farmer.visit
+								? `Last visit ${ago(farmer.visit.last)}: ${states[farmer.visit.state].name.toLowerCase()}`
+								: 'Nobody was here yet'
+						}
+					/>
+				)}
 				{scale?.weigh && (
 					<Door
 						name="Weigh"

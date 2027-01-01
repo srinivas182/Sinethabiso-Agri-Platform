@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Check, LogOut, ShieldCheck } from 'lucide-react';
+import { Check, ChevronRight, LogOut, ShieldCheck } from 'lucide-react';
+import type { PictureName } from '@/art/art';
 import { SpeakButton } from '@/field/parts';
 import { Office } from '@/layouts/Office';
 import { products } from '@/lib/products';
@@ -109,8 +110,32 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 	);
 }
 
+const Door = ({
+	href,
+	picture,
+	look,
+	title,
+	text,
+}: {
+	href: string;
+	picture: PictureName;
+	look: string;
+	title: string;
+	text: string;
+}) => (
+	<Link href={href} className={`flex min-h-28 items-center gap-5 rounded-[28px] p-5 ${look}`}>
+		<Picture name={picture} size={72} />
+		<span className="flex-1 leading-tight">
+			<strong className="block text-[28px]">{title}</strong>
+			<span className="text-lg">{text}</span>
+		</span>
+		<ChevronRight size={30} aria-hidden="true" className="flex-none" />
+	</Link>
+);
+
 export default function Home({ roles, words, pack }: Props) {
-	const { me } = usePage<{ me: { name: string } }>().props;
+	const { me, modulesOn, may } = usePage<{ me: { name: string }; modulesOn: string[]; may: string[] }>()
+		.props;
 	const first = roles[0];
 	if (roles.length > 0 && roles.every((one) => one.role?.key === 'farmer') && first) {
 		return <FarmerHome name={me.name} area={first.area} pack={pack} />;
@@ -123,6 +148,26 @@ export default function Home({ roles, words, pack }: Props) {
 					<p className="mt-2 text-lg">Ask your manager or the programme administrator to give you one.</p>
 				</div>
 			)}
+			<div className="mb-6 grid gap-4 empty:hidden sm:grid-cols-2">
+				{modulesOn.includes('dashboards') && may.includes('reports.see') && (
+					<Door
+						href="/hq/wards"
+						picture="sun"
+						look="bg-maize"
+						title="Today"
+						text="What waits, and whom to visit"
+					/>
+				)}
+				{modulesOn.includes('visits') && roles.length > 0 && (
+					<Door
+						href="/hq/jobs"
+						picture="boots"
+						look="bg-water-soft"
+						title="Jobs"
+						text="Who does what until when"
+					/>
+				)}
+			</div>
 			<div className="grid gap-6 lg:grid-cols-2">
 				{roles.map(({ id, role, area, until }) => {
 					if (!role) return null;

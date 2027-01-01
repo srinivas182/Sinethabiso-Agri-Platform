@@ -36,6 +36,8 @@ export interface Farmer extends Facts {
 	farm?: Farm | null;
 	/** Flocks and ponds. */
 	animals?: Group[] | null;
+	/** The last visit. */
+	visit?: Visited | null;
 	/** The last five. */
 	slips?: Slip[] | null;
 }
@@ -60,6 +62,7 @@ export type Work =
 	| FarmWork
 	| AnimalWork
 	| WeighWork
+	| RoundWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
 export type Corner = [number, number];
@@ -296,6 +299,38 @@ export type WeighWork =
 			};
 	  }
 	| { kind: 'weigh.grade'; data: { number: string; grade: Grade; reason: string | null } };
+export type VisitState = 'good' | 'watch' | 'help';
+export interface Visited {
+	last: string;
+	state: VisitState;
+	next: string | null;
+	by: string;
+}
+/** What the office asked this person to do. */
+export interface Job {
+	id: string;
+	kind: string;
+	words: string | null;
+	due: string;
+	by: string;
+	late: boolean;
+	farmer: { id: string; name: string; phone: string | null } | null;
+}
+export type RoundWork =
+	| {
+			kind: 'visit.add';
+			data: {
+				farmer: string;
+				id: string;
+				state: VisitState;
+				about: string[];
+				note: string | null;
+				next: string | null;
+				/** The farmer showed the card, and the camera read it. */
+				card: boolean;
+			};
+	  }
+	| { kind: 'job.done'; data: { task: string; title: string; answer: string | null } };
 /** Work on a training day. */
 export type DayWork =
 	| { kind: 'training.add'; data: NewDay }
@@ -363,6 +398,7 @@ export interface News {
 		/** Many deaths on several farms of a ward. */
 		alarms: { id: string; ward: string; about: 'birds' | 'fish'; farms: number }[];
 	};
+	round: { visits: boolean; every: number; jobs: Job[] };
 	weighing: {
 		weigh: boolean;
 		grade: boolean;

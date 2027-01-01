@@ -7,6 +7,7 @@ const icons: Record<string, L.LucideIcon> = {
 	'graduation-cap': L.GraduationCap,
 	sprout: L.Sprout,
 	egg: L.Egg,
+	footprints: L.Footprints,
 	smartphone: L.Smartphone,
 	scale: L.Scale,
 	'flower-2': L.Flower2,

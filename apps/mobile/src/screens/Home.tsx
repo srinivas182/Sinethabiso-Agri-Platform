@@ -14,7 +14,7 @@ import { useStored } from '@/state';
 import { Picture, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame } from './Frame';
-import { dayOf } from './words';
+import { dayOf, jobTitle } from './words';
 
 export function Home({ go }: { go: Go }) {
 	const counts = useStored((store) => store.counts());
@@ -33,6 +33,8 @@ export function Home({ go }: { go: Go }) {
 	const alarms = useStored(async (store) => (await store.news('animals'))?.alarms ?? []);
 	const scale = useStored(async (store) => await store.news('weighing'));
 	const toGrade = useStored(async (store) => (await store.toGrade()).length) ?? 0;
+	const round = useStored(async (store) => await store.news('round'));
+	const jobs = useStored((store) => store.myJobs()) ?? [];
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -104,6 +106,18 @@ export function Home({ go }: { go: Go }) {
 						</View>
 					</View>
 				))}
+				{round &&
+					(round.visits || jobs.length > 0) &&
+					card(
+						jobs.some((one) => one.late) ? c.tomatoSoft : c.waterSoft,
+						c.soil,
+						<Picture name="boots" size={58} />,
+						'My round',
+						jobs[0]
+							? `${jobs.length === 1 ? '1 job' : `${jobs.length} jobs`}. First: ${jobTitle(jobs[0])}`
+							: 'Whom to visit next',
+						() => go({ name: 'round' }),
+					)}
 				{me?.write !== false && (
 					<Pressable
 						accessibilityRole="button"

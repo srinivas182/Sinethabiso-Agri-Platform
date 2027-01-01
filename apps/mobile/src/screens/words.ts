@@ -1,5 +1,5 @@
 import { type PictureName, pictures } from '@art';
-import type { Purpose } from '@/core/types';
+import type { Job, Purpose, VisitState } from '@/core/types';
 
 export const kindPictures: Record<string, PictureName> = {
 	vegetables: 'spinach',
@@ -106,6 +106,37 @@ export const sick: Record<string, { name: string; picture: PictureName }> = {
 	deaths: { name: 'Too many died', picture: 'gone' },
 	'too-early': { name: 'Sold too early', picture: 'medicine' },
 };
+
+export const states: Record<VisitState, { name: string; picture: PictureName }> = {
+	good: { name: 'Good', picture: 'glad' },
+	watch: { name: 'Look again soon', picture: 'unsure' },
+	help: { name: 'Needs help', picture: 'sad' },
+};
+export const abouts: Record<string, { name: string; picture: PictureName }> = {
+	crops: { name: 'Crops', picture: 'spinach' },
+	animals: { name: 'Animals', picture: 'hen' },
+	water: { name: 'Water', picture: 'can' },
+	advice: { name: 'Advice', picture: 'star' },
+	papers: { name: 'Papers', picture: 'slip' },
+	other: { name: 'Something else', picture: 'call' },
+};
+export const jobPictures: Record<string, PictureName> = {
+	visit: 'boots',
+	call: 'call',
+	bring: 'truck',
+	repair: 'spanner',
+	other: 'star',
+};
+/** "Visit Gogo Maseko", or what somebody wrote. */
+export const jobTitle = (one: Pick<Job, 'kind' | 'words' | 'farmer'>) =>
+	one.farmer
+		? `${{ call: 'Call', bring: 'Bring to' }[one.kind] ?? 'Visit'} ${one.farmer.name}`
+		: (one.words ?? 'Job');
+export function ago(day: string) {
+	const days = Math.round((Date.parse(`${dayOf()}T12:00Z`) - Date.parse(`${day}T12:00Z`)) / 86_400_000);
+	if (days <= 0) return days === 0 ? 'today' : `in ${-days} ${days === -1 ? 'day' : 'days'}`;
+	return days === 1 ? 'yesterday' : `${days} days ago`;
+}
 
 export const whyNot: Record<string, { name: string; picture: PictureName }> = {
 	dirty: { name: 'Dirty', picture: 'dirty' },

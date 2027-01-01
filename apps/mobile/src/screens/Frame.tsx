@@ -1,6 +1,7 @@
 import {
 	BadgeCheck,
 	CircleCheck,
+	Footprints,
 	GraduationCap,
 	House,
 	Lock,
@@ -99,6 +100,7 @@ export function Frame({
 	const [open, setOpen] = useState(false);
 	const training = useStored(async (store) => (await store.news('lessons')) !== null);
 	const scale = useStored(async (store) => await store.news('weighing'));
+	const round = useStored(async (store) => await store.news('round'));
 	const [leaving, setLeaving] = useState(false);
 	const waiting = (counts?.waiting ?? 0) + (counts?.problems ?? 0);
 	const item = (
@@ -218,6 +220,7 @@ export function Frame({
 					</View>
 					{item(House, 'Home', () => go({ name: 'home' }), c.maize, c.soil)}
 					{item(Users, 'Farmers', () => go({ name: 'farmers' }), c.spinach)}
+					{round && item(Footprints, 'My round', () => go({ name: 'round' }), c.tomato)}
 					{scale?.weigh && item(Scale, 'Weigh food', () => go({ name: 'weigh' }), c.maize, c.soil)}
 					{scale?.grade && item(BadgeCheck, 'Quality', () => go({ name: 'grade' }), c.spinach)}
 					{training && item(GraduationCap, 'Training', () => go({ name: 'training' }), c.beetroot)}
