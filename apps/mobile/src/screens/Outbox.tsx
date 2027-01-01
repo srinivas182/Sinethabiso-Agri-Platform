@@ -22,6 +22,11 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
+	if (work.kind === 'weigh.add')
+		return `${work.data.crates.length} ${work.data.crates.length === 1 ? 'crate' : 'crates'} weighed. Slip ${work.data.number}`;
+	if (work.kind === 'weigh.change') return `Slip ${work.data.number} is wrong`;
+	if (work.kind === 'weigh.grade')
+		return work.data.grade === 'refused' ? 'Refused' : `Grade ${work.data.grade}`;
 	if (work.kind === 'animals.add') return `${work.data.number} new animals`;
 	if (work.kind === 'animals.end') return 'Animals finished';
 	if (work.kind === 'animals.problem') return `Help: ${sick[work.data.kind]?.name}`;
@@ -162,7 +167,7 @@ export function Outbox({ go }: { go: Go }) {
 	);
 	if (!work || !photos || !names) return <Frame go={go}>{null}</Frame>;
 	const waiting = work.filter((one) => one.state === 'waiting');
-	const name = (id: string) => days?.[id] ?? names[id] ?? 'A farmer';
+	const name = (id: string) => days?.[id] ?? (/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
 	const nothing = work.length + photos.length === 0;
 	return (
 		<Frame go={go}>

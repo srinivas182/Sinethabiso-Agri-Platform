@@ -22,6 +22,7 @@ use Modules\Training\Lesson;
 use Modules\Training\Needs;
 use Modules\Training\StartContent;
 use Modules\Training\Training;
+use Modules\Weighing;
 
 /** Invented people and areas with a known password, for tests and previews. It refuses to run in production. */
 class MakeDemo extends Command
@@ -108,6 +109,11 @@ class MakeDemo extends Command
         }
         $this->animals($places['ward'], User::where('email', 'field-officer@example.com')->sole());
 
+        if (! $modules->isOn('weighing')) {
+            $modules->switch('weighing', true);
+        }
+        $this->weighing($places['ward'], User::where('email', 'weighing-clerk@example.com')->sole(), User::where('email', 'quality-checker@example.com')->sole());
+
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
@@ -163,6 +169,33 @@ class MakeDemo extends Command
             $animals->day($officer, $keep($name, $kind, 40, 3), 'dead', today(), ['count' => 6]);
         }
         app(Livestock\CountAnimals::class)->count($ward);
+    }
+
+    private function weighing(Area $ward, User $clerk, User $checker): void
+    {
+        if (Weighing\Point::exists()) {
+            return;
+        }
+        $school = Weighing\Point::create(['area_id' => $ward->id, 'area_path' => $ward->path, 'name' => 'Behind the school']);
+        Weighing\Point::create(['area_id' => $ward->id, 'area_path' => $ward->path, 'name' => 'Clinic road']);
+        $scale = app(Weighing\Scale::class);
+        $crop = fn (string $key): string => 'crop:'.Crops\Crop::where('key', $key)->value('id');
+        $eggs = 'eggs:'.Livestock\Kind::where('key', 'layers')->value('id');
+        $weigh = fn (string $name, string $product, array $crates, int $ago, float $tare = 1.5) => $scale->weigh($clerk, Farmer::where('name', $name)->sole(), ['product' => $product, 'crates' => $crates, 'tare' => $tare, 'point' => $school->id], now()->subDays($ago));
+        foreach ([[6, 14], [5, 22.5], [4, 9], [3, 31], [2, 18.5]] as [$ago, $kg]) {
+            $scale->grade($checker, $weigh('Gogo Maseko', $crop('spinach'), [$kg], $ago), $ago % 2 === 0 ? 'A' : 'B', null);
+            Weighing\CountWeights::count($ward, today()->subDays($ago)->toDateString());
+        }
+        $scale->grade($checker, $weigh('Thandi', $crop('spinach'), [13.5, 12], 3), 'A', null);
+        $scale->grade($checker, $weigh('Thandi', $crop('tomato'), [9.5], 1), 'refused', 'rotten');
+        $weigh('Thandi', $eggs, [30, 14], 0, 0);
+        $weigh('Gogo Maseko', $crop('spinach'), [16.5, 11.25], 0);
+        $weigh('Jabu Ndlovu', $crop('peach'), [21], 0);
+        $weigh('Nomsa Dlamini', $crop('cabbage'), [18], 0);
+        $scale->ask($clerk, $weigh('Jabu Ndlovu', $crop('carrot'), [12.5], 0), ['kind' => 'weight', 'now' => 10.5, 'why' => 'I read the scale wrong']);
+        foreach ([3, 1, 0] as $ago) {
+            Weighing\CountWeights::count($ward, today()->subDays($ago)->toDateString());
+        }
     }
 
     private function training(Area $ward, User $trainer): void

@@ -7,6 +7,7 @@ import { groupStage } from '@/core/animals';
 import { mustWait } from '@/core/farm';
 import { cleanPhone } from '@/core/id-number';
 import { type Farmer, type Group, purposes } from '@/core/types';
+import { exact } from '@/core/weighing';
 import { takePhoto } from '@/platform/things';
 import { useField, useStored } from '@/state';
 import { Btn, Chip, Face, Field, Head, Picture, Problem, Speaker, Stepper, Title, Txt } from '@/ui/parts';
@@ -123,6 +124,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 		[farmer?.farms.join(), farmer?.area],
 	);
 	const kinds = useStored(async (one) => (await one.news('animals'))?.kinds ?? null);
+	const scale = useStored(async (one) => await one.news('weighing'));
 	const hasFarm = useStored(async (one) => (await one.news('crops')) !== null);
 	const [open, setOpen] = useState<'ask' | 'change' | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -233,6 +235,19 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 					</View>
 				)}
 				{problem && <Problem>{problem}</Problem>}
+				{scale?.weigh && (
+					<Door
+						name="Weigh"
+						picture="scale"
+						back={c.water}
+						onPress={() => go({ name: 'weigh', farmer: id })}
+						text={
+							farmer.slips?.[0]
+								? `Last time: ${exact(farmer.slips[0].net, farmer.slips[0].unit)}`
+								: 'Nothing was weighed yet'
+						}
+					/>
+				)}
 				{hasFarm && (
 					<Door
 						name="Farm"

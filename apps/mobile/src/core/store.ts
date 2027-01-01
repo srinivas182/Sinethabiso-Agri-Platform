@@ -12,12 +12,17 @@ import type {
 	NewFarmer,
 	News,
 	Page,
+	Product,
 	Purpose,
 	Result,
+	Slip,
+	ToGrade,
+	WeighWork,
 	Work,
 	WorkRow,
 	WorkState,
 } from './types';
+import { applySlips, isWeighing } from './weighing';
 
 /*
 | What the phone knows.
@@ -85,7 +90,8 @@ const fresh = (data: NewFarmer): Farmer => ({
 	idEnd: data.id_number ? data.id_number.slice(-3) : null,
 });
 
-const isDay = (kind: string) => kind === 'training.add' || kind === 'training.done';
+/** Work that belongs to no farmer on this phone: a training day, or a slip that waits for a grade. */
+const isDay = (kind: string) => kind === 'training.add' || kind === 'training.done' || kind === 'weigh.grade';
 
 /** What a farmer knows after this. Knowing stays, also when somebody takes back that she came. */
 function learn(farmer: Farmer, lesson: string, now: 'came' | 'passed' | null): Farmer {
@@ -111,13 +117,22 @@ function applyDay(days: Day[], work: Work, trainer: string): Day[] {
 }
 
 /** Puts one piece of work on top of what we know. */
-function apply(farmer: Farmer | null, work: Work, by: string): Farmer | null {
+function apply(
+	farmer: Farmer | null,
+	work: Work & { at?: string },
+	by: string,
+	products: Product[],
+): Farmer | null {
 	if (work.kind === 'farmer.add') return fresh(work.data);
 	if (!farmer) return null;
 	if (work.kind === 'farmer.change') return { ...farmer, ...work.data.now };
 	if (isFarm(work.kind)) {
 		const farm = applyFarm(farmer.farm, work as FarmWork, by, farmer.answers.place === true);
 		return { ...farmer, farm };
+	}
+	if (isWeighing(work.kind)) {
+		const slips = applySlips(farmer, work as WeighWork, products, by, work.at ?? '');
+		return { ...farmer, slips };
 	}
 	if (isAnimals(work.kind)) {
 		const today = new Date().toISOString().slice(0, 10);
@@ -326,6 +341,54 @@ export class Store {
 		});
 	}
 
+	// The scale
+
+	/** One slip, or somebody who says that a slip is wrong. */
+	weigh(work: Exclude<WeighWork, { kind: 'weigh.grade' }>) {
+		return this.write(async () => {
+			await this.note(work, work.data.farmer);
+			await this.refresh(work.data.farmer);
+		});
+	}
+	grade(work: Extract<WeighWork, { kind: 'weigh.grade' }>, photo: string | null = null) {
+		return this.write(async () => {
+			const { number } = work.data;
+			await this.note(work, number);
+			if (photo) await this.putPhoto(number, photo, `slip:${number}`);
+		});
+	}
+	/** What waits for a grade, without what was graded on this phone. */
+	async toGrade(): Promise<ToGrade[]> {
+		const done = new Set((await this.work()).map((one) => one.farmer));
+		return ((await this.news('weighing'))?.queue ?? []).filter((one) => !done.has(one.number));
+	}
+	/** The slips of this person on one day, the newest first. */
+	async mySlips(day: string): Promise<(Slip & { farmer: { id: string; name: string } })[]> {
+		const me = await this.myName();
+		const rows = await this.db.all<{ local: string }>(`SELECT local FROM farmers WHERE local LIKE ?`, [
+			`%"day":"${day}"%`,
+		]);
+		return rows
+			.map((row) => JSON.parse(row.local) as Farmer)
+			.flatMap((one) =>
+				(one.slips ?? [])
+					.filter((slip) => slip.day === day && slip.by === me)
+					.map((slip) => ({ ...slip, farmer: { id: one.id, name: one.name } })),
+			)
+			.sort((a, b) => b.at.localeCompare(a.at));
+	}
+	/** Where this person weighs. It stays the same the whole morning. */
+	keepPlace(id: string) {
+		return this.write(() => this.putMeta('place', id));
+	}
+	/** By the number on a card. */
+	async byNumber(number: string): Promise<Farmer | null> {
+		const [row] = await this.db.all<{ local: string }>('SELECT local FROM farmers WHERE local LIKE ?', [
+			`%"number":"${number.replace(/[%_]/g, '')}"%`,
+		]);
+		return row ? (JSON.parse(row.local) as Farmer) : null;
+	}
+
 	photos() {
 		return this.db.all<{ id: string; farmer: string; state: WorkState; message: string | null }>(
 			'SELECT id, farmer, state, message FROM photos',
@@ -469,6 +532,9 @@ export class Store {
 						? `animal:${one.data.id}`
 						: null;
 			const gone: WorkRow[] = [row];
+			if (row.kind === 'weigh.add')
+				for (const one of await this.work(undefined, row.farmer))
+					if (one.kind === 'weigh.change' && one.data.number === row.data.number) gone.push(one);
 			if (row.kind === 'planting.add' || row.kind === 'animals.add') {
 				// What hangs on it goes with it.
 				const start = row.data.id;
@@ -523,12 +589,14 @@ export class Store {
 				const [row] = (await this.work()).filter((one) => one.id === result.id);
 				if (!row) continue;
 				if (result.status === 'done' && row.kind.startsWith('training.')) await this.keepDay(row);
+				if (result.status === 'done' && row.kind === 'weigh.grade') await this.keepGrade(row.farmer);
 				if (result.status === 'done' && isDay(row.kind))
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
 				else if (result.status === 'done') {
 					const me = await this.myName();
+					const products = (await this.news('weighing'))?.products ?? [];
 					await this.base(row.farmer, (base) => {
-						const next = apply(base, row, me);
+						const next = apply(base, row, me, products);
 						return next && result.number ? { ...next, number: result.number } : next;
 					});
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
@@ -562,7 +630,7 @@ export class Store {
 			if (result.status === 'done') {
 				await this.db.run('DELETE FROM photos WHERE id = ?', [result.id]);
 				if (row.about === null) await this.base(row.farmer, (base) => base && { ...base, photo: true });
-				await this.refresh(row.farmer);
+				if (!row.about?.startsWith('slip:')) await this.refresh(row.farmer);
 			} else
 				await this.db.run(`UPDATE photos SET state = 'refused', message = ? WHERE id = ?`, [
 					result.message ?? null,
@@ -619,6 +687,14 @@ export class Store {
 		await this.db.run(`UPDATE news SET value = ? WHERE name = 'days'`, [JSON.stringify(days)]);
 	}
 
+	/** Graded and sent: it does not wait any more, also before the next news. */
+	private async keepGrade(number: string) {
+		const news = await this.news('weighing');
+		if (!news) return;
+		const value = { ...news, queue: news.queue.filter((one) => one.number !== number) };
+		await this.db.run(`UPDATE news SET value = ? WHERE name = 'weighing'`, [JSON.stringify(value)]);
+	}
+
 	private async note(work: Work, farmer: string) {
 		await this.db.run('INSERT INTO work (id, kind, farmer, at, data) VALUES (?, ?, ?, ?, ?)', [
 			this.newId(),
@@ -656,8 +732,9 @@ export class Store {
 		const [row] = await this.db.all<{ base: string | null }>('SELECT base FROM farmers WHERE id = ?', [id]);
 		const base = row?.base ? (JSON.parse(row.base) as Farmer) : null;
 		const me = await this.myName();
+		const products = (await this.news('weighing'))?.products ?? [];
 		const local = (await this.work(undefined, id)).reduce<Farmer | null>(
-			(farmer, work) => apply(farmer, work, me),
+			(farmer, work) => apply(farmer, work, me, products),
 			base,
 		);
 		if (local) await this.put(base, local);

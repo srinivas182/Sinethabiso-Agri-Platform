@@ -39,6 +39,28 @@ class FieldParts
         return $module !== null && $this->isOn($module) ? $find($me, $id) : null;
     }
 
+    /** @var list<array{string, string, bool}> */
+    private array $workers = [];
+
+    /** People with this right may use the field app. With "farmers" the farmers of their wards come to the phone. */
+    public function worker(string $module, string $ability, bool $farmers = false): void
+    {
+        $this->workers[] = [$module, $ability, $farmers];
+    }
+
+    /** @return list<string> */
+    public function rights(bool $farmersOnly = false): array
+    {
+        $rights = ['farmers.write', 'training.write'];
+        foreach ($this->workers as [$module, $ability, $farmers]) {
+            if ((! $farmersOnly || $farmers) && $this->isOn($module)) {
+                $rights[] = $ability;
+            }
+        }
+
+        return $rights;
+    }
+
     /** @var array<string, array{string, Closure(string): mixed}> */
     private array $cards = [];
 

@@ -10,12 +10,14 @@ import { Animals } from './screens/Animals';
 import { Farm } from './screens/Farm';
 import { FarmerPage } from './screens/FarmerPage';
 import { Farmers } from './screens/Farmers';
+import { Grade } from './screens/Grade';
 import { Home } from './screens/Home';
 import { Lesson } from './screens/Lesson';
 import { New } from './screens/New';
 import { Outbox } from './screens/Outbox';
 import { PinScreen, SignIn } from './screens/SignIn';
 import { Lessons, Need, PlanDay, Training, TrainingDay } from './screens/Training';
+import { Slip, Slips, Weigh } from './screens/Weigh';
 import { FieldProvider, useField } from './state';
 import { c } from './ui/theme';
 
@@ -28,6 +30,10 @@ export type Place =
 	| { name: 'training' }
 	| { name: 'farm'; id: string }
 	| { name: 'animals'; id: string }
+	| { name: 'weigh'; farmer?: string }
+	| { name: 'slips' }
+	| { name: 'slip'; farmer: string; number: string; fresh?: boolean }
+	| { name: 'grade' }
 	| { name: 'lessons' }
 	| { name: 'lesson'; id: string; farmer?: string }
 	| { name: 'need'; id: string }
@@ -50,7 +56,11 @@ function Screens() {
 		if (phase !== 'open' || now.name === 'new' || now.name === 'lesson') return;
 		const back = BackHandler.addEventListener('hardwareBackPress', () => {
 			if (path.length < 2) return false;
-			setPath(path.slice(0, -1).filter((one, n) => n === 0 || (one.name !== 'new' && one.name !== 'plan')));
+			setPath(
+				path
+					.slice(0, -1)
+					.filter((one, n) => n === 0 || (one.name !== 'new' && one.name !== 'plan' && one.name !== 'weigh')),
+			);
 			return true;
 		});
 		return () => back.remove();
@@ -69,6 +79,12 @@ function Screens() {
 				{now.name === 'new' && <New key={path.length} go={go} />}
 				{now.name === 'farm' && <Farm key={now.id} go={go} id={now.id} />}
 				{now.name === 'animals' && <Animals key={now.id} go={go} id={now.id} />}
+				{now.name === 'weigh' && <Weigh key={path.length} go={go} farmer={now.farmer} />}
+				{now.name === 'slips' && <Slips go={go} />}
+				{now.name === 'slip' && (
+					<Slip key={now.number} go={go} farmer={now.farmer} number={now.number} fresh={now.fresh} />
+				)}
+				{now.name === 'grade' && <Grade go={go} />}
 				{now.name === 'outbox' && <Outbox go={go} />}
 				{now.name === 'training' && <Training go={go} />}
 				{now.name === 'lessons' && <Lessons go={go} />}

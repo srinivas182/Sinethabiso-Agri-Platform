@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Platform\Brand\Brand;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\Produce;
 use App\Platform\FrontPage;
 use App\Platform\Integrations\Catalog;
 use App\Platform\Languages\Languages;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(FrontPage::class);
         $this->app->singleton(PersonPhones::class);
         $this->app->singleton(FieldParts::class);
+        $this->app->singleton(Produce::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);
         }

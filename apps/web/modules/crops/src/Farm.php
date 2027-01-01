@@ -143,6 +143,24 @@ class Farm
         });
     }
 
+    /**
+     * What can come to the scale, and what must wait because of a spray. Also from a planting that is finished.
+     *
+     * @param  list<string>  $farmers
+     * @return array<string, array<string, array{until: string, why: string}|null>>
+     */
+    public function toSell(array $farmers, Carbon $day): array
+    {
+        $all = [];
+        $rows = DB::table('plantings')->whereIn('farmer_id', $farmers)->where(fn ($query) => $query->whereNull('ended_on')->orWhere('safe_on', '>', $day->toDateString()))
+            ->groupBy('farmer_id', 'crop_id')->selectRaw('farmer_id, crop_id, max(safe_on) AS safe')->get();
+        foreach ($rows as $one) {
+            $all[$one->farmer_id]["crop:{$one->crop_id}"] = $one->safe !== null && $one->safe > $day->toDateString() ? ['until' => $one->safe, 'why' => 'spray'] : null;
+        }
+
+        return $all;
+    }
+
     /** What the double grows belongs to the same person. */
     public function move(Farmer $from, Farmer $to): void
     {

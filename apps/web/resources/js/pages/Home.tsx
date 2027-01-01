@@ -76,6 +76,17 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 						{t('farmer.animals')}
 					</Link>
 				)}
+				{modulesOn.includes('weighing') && (
+					<Link
+						href="/my/slips"
+						className="mb-3 flex min-h-24 items-center gap-5 rounded-[32px] bg-maize px-5 text-[26px] font-bold active:scale-[.98]"
+					>
+						<span className="grid size-18 flex-none place-items-center rounded-full bg-white">
+							<Picture name="slip" size={52} />
+						</span>
+						{t('farmer.slips')}
+					</Link>
+				)}
 				{modulesOn.includes('farmers') && (
 					<Link
 						href="/my/answers"

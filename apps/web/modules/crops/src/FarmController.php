@@ -154,7 +154,7 @@ class FarmController
 
     public function keepProblem(Request $request, Planting $planting, Pictures $pictures): void
     {
-        $data = $request->validate([...Answers::rules('problem'), 'photo' => 'nullable|file|max:12288'], [...Answers::SAY, 'photo.*' => 'This photo cannot be used. Take it again.']);
+        $data = $request->validate([...Answers::rules('problem'), 'photo' => 'nullable|file|max:12288'], ['photo.*' => 'This photo cannot be used. Take it again.', ...Answers::SAY]);
         $path = null;
         if ($request->file('photo') instanceof UploadedFile) {
             $path = $pictures->keep($request->file('photo'), 'problems', 1080) ?? throw ValidationException::withMessages(['photo' => 'This photo cannot be used. Take it again.']);

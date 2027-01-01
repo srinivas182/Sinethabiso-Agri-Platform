@@ -583,3 +583,131 @@ test('a day with hens and fish without network', async ({ page, context, browser
 	await office.close();
 	expect(problems).toEqual([]);
 });
+
+async function signIn(page: Page, phone: string) {
+	await page.goto('/');
+	await page.getByLabel('Phone number').fill(phone);
+	await press(page, 'Next');
+	const demo = page.getByText(/The numbers are \d{6}/);
+	await expect(demo).toBeVisible();
+	await page.getByLabel('The 6 numbers').fill((await demo.innerText()).slice(-6));
+	await pin(page, '2580');
+	await pin(page, '2580');
+	await expect(page.getByText('Everything is sent')).toBeVisible();
+}
+
+test('a day at the scale without network, and a grade without a name', async ({ browser }, info) => {
+	test.setTimeout(150_000);
+	const at = info.project.name;
+	const open = async () => {
+		const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+		return { context, page: await context.newPage() };
+	};
+	const problems: string[] = [];
+	const clerk = await open();
+	const { page } = clerk;
+	const look = (name: string) => easy(page, name, at);
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0005');
+	// A clerk changes nothing about farmers.
+	await expect(page.getByRole('button', { name: 'Add a farmer' })).toHaveCount(0);
+	await look('clerk-home');
+
+	await clerk.context.setOffline(true);
+	await press(page, 'Weigh food');
+	await page.getByLabel('Name, phone or number').fill('jabu');
+	await look('weigh-who');
+	await press(page, 'Jabu Ndlovu');
+	await look('weigh-what');
+	await press(page, 'Peach');
+	await press(page, 'Show the farmer');
+	await expect(page.getByText('Write the weight.')).toBeVisible();
+	await page.getByLabel('Kg on the scale').fill('14,5');
+	await press(page, 'One more crate');
+	await page.getByLabel('Crate 2, in kg').fill('12');
+	await page.getByLabel('One empty crate, in kg').fill('1,5');
+	await answer(page, /^Clinic road$/);
+	await expect(page.getByText('23,5 kg')).toBeVisible();
+	await look('weigh-much');
+	await press(page, 'Show the farmer');
+	await expect(page.getByText('Is this right?')).toBeVisible();
+	await look('weigh-agree');
+	await press(page, 'Yes');
+	await expect(page.getByRole('heading', { name: 'The slip is ready' })).toBeVisible();
+	await look('weigh-slip');
+	const number = await page.getByText(/^\d{6}-[2-9A-Z]{5}-[2-9A-Z]{5}$/).innerText();
+
+	// Food with spray on it.
+	await press(page, 'Weigh the next');
+	await page.getByLabel('Name, phone or number').fill('nomsa');
+	await press(page, 'Nomsa Dlamini');
+	await press(page, /^Cabbage. Wait until/);
+	await expect(page.getByText(/^There is spray on it until/)).toBeVisible();
+	await page.getByLabel('Kg on the scale').fill('6');
+	await look('weigh-spray');
+	await press(page, 'Show the farmer');
+	await press(page, 'Yes');
+	await expect(page.getByText(/^Refused: there is spray on it until/)).toBeVisible();
+	await press(page, 'Back');
+	await expect(page.getByRole('heading', { name: 'My slips today' })).toBeVisible();
+	await look('weigh-slips');
+	// The newest stands on top.
+	await page.getByRole('button', { name: 'Jabu Ndlovu, 23,5 kg' }).first().click();
+	await press(page, 'Something is wrong');
+	await page.getByLabel('How many kg really, without crates?').fill('22,5');
+	await press(page, 'Send');
+	await expect(page.getByText('Write why, in a few words.')).toBeVisible();
+	await page.getByLabel('Why? In a few words').fill('One crate was not full');
+	await press(page, 'Send');
+	await expect(page.getByText('Your ward manager decides about the change.')).toBeVisible();
+	await clerk.context.setOffline(false);
+	// It goes out by itself when the network is back.
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+
+	// Another person, another phone: the food, and not the name.
+	const checker = await open();
+	checker.page.on('pageerror', (error) => problems.push(error.message));
+	const see = (name: string) => easy(checker.page, name, at);
+	await signIn(checker.page, '082 000 0006');
+	await see('checker-home');
+	await press(checker.page, /to grade/);
+	await expect(checker.page.getByText('Jabu')).toHaveCount(0);
+	await see('grade-list');
+	await checker.context.setOffline(true);
+	await press(checker.page, `Peach, 23,5 kg, ${number.slice(7)}`);
+	await answer(checker.page, /^Refused$/);
+	await press(checker.page, 'Save');
+	await expect(checker.page.getByText('Choose why.')).toBeVisible();
+	await answer(checker.page, /^Too small$/);
+	await press(checker.page, 'Save');
+	await expect(checker.page.getByText('Take a photo, so that the farmer sees why.')).toBeVisible();
+	const camera = checker.page.waitForEvent('filechooser');
+	await press(checker.page, 'Photo of the food');
+	await (await camera).setFiles('assets/icon.png');
+	await expect(checker.page.getByRole('button', { name: 'The photo is ready' })).toBeVisible();
+	await see('grade');
+	await press(checker.page, 'Save');
+	await expect(checker.page.getByRole('button', { name: new RegExp(number.slice(7)) })).toHaveCount(0);
+	await checker.context.setOffline(false);
+	// It goes out by itself when the network is back.
+	await press(checker.page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(checker.page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({
+		timeout: 20_000,
+	});
+
+	// Anybody can check the slip that was made without network.
+	const office = await browser.newPage();
+	await office.goto(`${site}/slip/${number}`);
+	await expect(
+		office.getByRole('heading', { name: 'This food was refused. Do not buy or eat it' }),
+	).toBeVisible();
+	await signInToOffice(office, 'ward-manager@example.com');
+	await office.goto(`${site}/hq/weighing/slips/${number}`);
+	await expect(office.getByAltText('What the checker saw')).toBeVisible();
+	await expect(office.getByText('“One crate was not full”')).toBeVisible();
+	await office.close();
+	await clerk.context.close();
+	await checker.context.close();
+	expect(problems).toEqual([]);
+});

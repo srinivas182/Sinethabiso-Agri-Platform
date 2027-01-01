@@ -1,0 +1,33 @@
+<?php
+
+namespace Modules\Weighing;
+
+use App\Platform\Field\FieldParts;
+use App\Platform\Support\MonthParts;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+use Modules\Farmers\FarmerMerged;
+
+class WeighingServiceProvider extends ServiceProvider
+{
+    public function boot(FieldParts $parts): void
+    {
+        $phone = fn (): PhoneScale => $this->app->make(PhoneScale::class);
+        foreach (['add', 'grade', 'change'] as $about) {
+            $parts->work('weighing', "weigh.{$about}", fn ($me, $data, $at) => $phone()->do($about, $me, $data, $at));
+        }
+        $parts->photo('weighing', 'slip', fn ($me, string $number) => $phone()->photo($me, $number));
+        $parts->news('weighing', 'weighing', fn ($me) => $phone()->news($me));
+        $parts->facts('weighing', 'slips', fn (array $farmers) => $this->app->make(Scale::class)->of($farmers));
+        $parts->card('weighing', 'slips', fn (string $farmer) => $this->app->make(Scale::class)->of([$farmer])[$farmer] ?? []);
+        // Who works with the app, and whose farmers must be on the phone.
+        $parts->worker('weighing', 'weights.write', farmers: true);
+        $parts->worker('weighing', 'weights.grade');
+        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Scale::class)->move($one->double, $one->keep));
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->call(fn () => $this->app->make(MonthParts::class)->prepare('weighings'))->name('weighing-parts')->daily()->onOneServer();
+        });
+    }
+}
