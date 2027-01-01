@@ -1,0 +1,10 @@
+{
+ "kinds": [
+  {"key": "layers", "picture": "hen", "name": "Laying hens", "farm": "eggs", "type": "eggs", "lay_from": 20, "lay_until": 80, "lay_best": 90, "lay_last": 65, "deaths_limit": 1},
+  {"key": "village-hens", "picture": "village-hen", "name": "Village hens", "farm": "eggs", "type": "eggs", "lay_from": 26, "lay_until": 150, "lay_best": 45, "lay_last": 25, "deaths_limit": 2},
+  {"key": "broilers", "picture": "chick", "name": "Chickens for meat", "farm": "chickens", "type": "meat", "ready_weeks": 6, "kg_each": 2, "deaths_limit": 2},
+  {"key": "ducks", "picture": "duck", "name": "Ducks", "farm": "chickens", "type": "meat", "ready_weeks": 10, "kg_each": 2.8, "deaths_limit": 2},
+  {"key": "tilapia", "picture": "fish", "name": "Tilapia", "farm": "fish", "type": "fish", "ready_weeks": 32, "kg_each": 0.4, "deaths_limit": 3},
+  {"key": "catfish", "picture": "catfish", "name": "Catfish", "farm": "fish", "type": "fish", "ready_weeks": 28, "kg_each": 1, "deaths_limit": 3}
+ ]
+}

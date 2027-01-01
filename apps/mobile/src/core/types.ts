@@ -34,6 +34,8 @@ export interface Farmer extends Facts {
 	learned?: Record<string, 'came' | 'passed'> | null;
 	/** What grows. Missing when the module is off or nothing is written yet. */
 	farm?: Farm | null;
+	/** Flocks and ponds. */
+	animals?: Group[] | null;
 }
 export interface Answer {
 	answer: boolean;
@@ -54,6 +56,7 @@ export type Work =
 	| { kind: 'farmer.change'; data: { farmer: string; was: Partial<Facts>; now: Partial<Facts> } }
 	| DayWork
 	| FarmWork
+	| AnimalWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
 export type Corner = [number, number];
@@ -137,6 +140,93 @@ export type FarmWork =
 			data: { farmer: string; id: string; planting: string; kind: string; note: string | null };
 	  }
 	| { kind: 'planting.end'; data: { farmer: string; planting: string; reason: string } };
+/** A flock or a pond. */
+export interface Group {
+	id: string;
+	/** Which kind of animals. */
+	animals: string;
+	name: string | null;
+	number: number;
+	came: number;
+	cameOn: string;
+	born: string;
+	dead: number;
+	eggs: number;
+	feedKg: number;
+	sold: number;
+	soldKg: number;
+	/** No eggs or no meat before this day, because of a medicine. */
+	eggsSafe: string | null;
+	meatSafe: string | null;
+	given: string[];
+	due: string | null;
+	/** The last 14 days. A day that is missing was not written down. */
+	eggDays: Record<string, number>;
+	deadWeek: number;
+	diary: {
+		kind: string;
+		day: string;
+		count: number | null;
+		broken: number | null;
+		kg: number | null;
+		medicine: string | null;
+		temperature: number | null;
+		colour: string | null;
+		early: boolean;
+		by: string;
+	}[];
+	problems: Planting['problems'];
+}
+export interface AnimalKind {
+	id: string;
+	picture: string;
+	name: Record<string, string>;
+	type: 'eggs' | 'meat' | 'fish';
+	layFrom: number | null;
+	readyWeeks: number | null;
+	kgEach: number | null;
+	deathsLimit: number;
+	plan: { day: number; name: string }[];
+}
+type OnGroup<T> = { farmer: string; group: string } & T;
+/** Work with animals. */
+export type AnimalWork =
+	| {
+			kind: 'animals.add';
+			data: {
+				farmer: string;
+				id: string;
+				animals: string;
+				name: string | null;
+				number: number;
+				weeks: number | null;
+				day: string;
+			};
+	  }
+	| {
+			kind: 'animals.day';
+			data: OnGroup<{
+				kind: string;
+				day: string;
+				count: number | null;
+				broken: number | null;
+				kg: number | null;
+				temperature: number | null;
+				colour: string | null;
+			}>;
+	  }
+	| {
+			kind: 'animals.medicine';
+			data: OnGroup<{
+				kind: 'medicine' | 'vaccine';
+				day: string;
+				medicine: string;
+				waitEggs: number | null;
+				waitMeat: number;
+			}>;
+	  }
+	| { kind: 'animals.problem'; data: OnGroup<{ id: string; kind: string; note: string | null }> }
+	| { kind: 'animals.end'; data: OnGroup<{ reason: string }> };
 /** Work on a training day. */
 export type DayWork =
 	| { kind: 'training.add'; data: NewDay }
@@ -198,6 +288,12 @@ export interface News {
 	advice: Advice[];
 	days: Day[];
 	crops: { crops: Crop[]; sprays: { name: string; wait: number }[] };
+	animals: {
+		kinds: AnimalKind[];
+		medicines: { name: string; waitEggs: number; waitMeat: number }[];
+		/** Many deaths on several farms of a ward. */
+		alarms: { id: string; ward: string; about: 'birds' | 'fish'; farms: number }[];
+	};
 }
 
 export type WorkState = 'waiting' | 'refused' | 'conflict';

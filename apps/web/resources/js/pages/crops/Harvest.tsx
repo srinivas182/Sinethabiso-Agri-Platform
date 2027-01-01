@@ -3,6 +3,7 @@ import { Check, ChevronRight, TriangleAlert } from 'lucide-react';
 import type { PictureName } from '@/art/art';
 import { Office } from '@/layouts/Office';
 import { kilos, shortDay } from '@/lib/crops';
+import { HarvestTabs } from '@/ui/HarvestTabs';
 import { Picture } from '@/ui/Picture';
 
 export default function Harvest({
@@ -33,6 +34,7 @@ export default function Harvest({
 					: `${kilos(all)}${name ? ` of ${name.toLowerCase()}` : ''} in 8 weeks. Most comes in the week of ${best ? shortDay(best.week) : ''}.`
 			}
 		>
+			<HarvestTabs at="crops" />
 			<Link
 				href="/hq/crops/problems"
 				className={`mb-7 flex min-h-20 items-center gap-4 rounded-3xl p-5 text-xl font-bold ${problems > 0 ? 'bg-tomato text-white' : 'bg-spinach-soft'}`}

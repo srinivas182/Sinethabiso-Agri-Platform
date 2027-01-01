@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Modules\Crops;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
+use Modules\Livestock;
 use Modules\Training\Advice;
 use Modules\Training\Lesson;
 use Modules\Training\Needs;
@@ -84,6 +85,10 @@ class MakeDemo extends Command
         $son = User::firstOrCreate(['email' => 'sizwe@example.com'], ['name' => 'Sizwe', 'phone' => '+27820000001']);
         Assignment::firstOrCreate(['user_id' => $son->id, 'role' => 'farmer', 'area_id' => $places['ward']->id]);
 
+        // A second field officer: one phone gets only a few sign-in codes in an hour, and the tests need more.
+        $ntombi = User::firstOrCreate(['email' => 'second-officer@example.com'], ['name' => 'Ntombi', 'phone' => '+27820000040', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $ntombi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+
         if (! $modules->isOn('field-app')) {
             $modules->switch('field-app', true);
         }
@@ -97,6 +102,11 @@ class MakeDemo extends Command
             $modules->switch('crops', true);
         }
         $this->crops($places['ward'], User::where('email', 'field-officer@example.com')->sole());
+
+        if (! $modules->isOn('livestock')) {
+            $modules->switch('livestock', true);
+        }
+        $this->animals($places['ward'], User::where('email', 'field-officer@example.com')->sole());
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -124,6 +134,35 @@ class MakeDemo extends Command
         $farm->problem($officer, $grow('Zanele Khumalo', 'maize', 50, 900, 'Top field'), 'worms', 'Small holes in the leaves');
         $grow('Jabu Ndlovu', 'peach', 3000, 12, 'Orchard');
         app(Crops\CountHarvest::class)->count($ward);
+    }
+
+    private function animals(Area $ward, User $officer): void
+    {
+        if (app(Livestock\StartContent::class)->add() === 0) {
+            return;
+        }
+        Livestock\Kind::where('key', '!=', 'catfish')->update(['published_at' => now(), 'checked_by' => 'Demo']);
+        Livestock\Kind::where('key', 'broilers')->update(['plan' => [['day' => 21, 'name' => 'Example vaccine']]]);
+        DB::table('medicines')->insert(['id' => (string) Str::uuid7(), 'name' => 'Example powder', 'wait_eggs' => 7, 'wait_meat' => 14, 'created_at' => now(), 'updated_at' => now()]);
+        $animals = app(Livestock\Animals::class);
+        $keep = fn (string $name, string $kind, int $number, int $weeks, ?string $place = null) => $animals->add($officer, Farmer::where('name', $name)->sole(), Livestock\Kind::where('key', $kind)->sole(), ['number' => $number, 'weeks' => $weeks, 'name' => $place, 'day' => today()->subDays(20)]);
+        $lay = function (Livestock\Group $hens, array $eggs) use ($animals, $officer): void {
+            foreach ($eggs as $n => $count) {
+                $animals->day($officer, $hens, 'eggs', today()->subDays(count($eggs) - $n), ['count' => $count]);
+            }
+        };
+        $hens = $keep('Thandi', 'layers', 50, 24);
+        $lay($hens, [36, 38, 37, 40, 41, 40, 42, 43, 41, 44, 43, 44]);
+        $animals->day($officer, $hens, 'feed', today()->subDay(), ['kg' => 6]);
+        $keep('Thandi', 'tilapia', 300, 20);
+        $nomsa = $keep('Nomsa Dlamini', 'layers', 80, 30, 'Big house');
+        $lay($nomsa, [62, 64, 61, 63, 65, 62, 60, 41, 38, 36]);
+        $animals->medicine($officer, $nomsa, 'medicine', today()->subDay(), ['medicine' => 'Example powder', 'waitEggs' => 7, 'waitMeat' => 14]);
+        $keep('Zanele Khumalo', 'broilers', 100, 0);
+        foreach (['Gogo Maseko' => 'village-hens', 'Jabu Ndlovu' => 'ducks', 'Bheki Mthembu' => 'broilers'] as $name => $kind) {
+            $animals->day($officer, $keep($name, $kind, 40, 3), 'dead', today(), ['count' => 6]);
+        }
+        app(Livestock\CountAnimals::class)->count($ward);
     }
 
     private function training(Area $ward, User $trainer): void

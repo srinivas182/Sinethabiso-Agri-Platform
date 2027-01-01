@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Camera, Check, Hand, MapPin, Plus, Trash2, TriangleAlert } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { ArrowLeft, Check, Hand, MapPin, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
 import { Office } from '@/layouts/Office';
 import {
 	type Crop,
@@ -14,6 +14,7 @@ import {
 	stage,
 } from '@/lib/crops';
 import { Button } from '@/ui/Button';
+import { Choice, PhotoButton, useSend } from '@/ui/FarmParts';
 import { Field } from '@/ui/Field';
 import { GrowRing } from '@/ui/GrowRing';
 import { Panel } from '@/ui/Panel';
@@ -32,43 +33,6 @@ interface Props {
 	write: boolean;
 	today: string;
 }
-
-/** Shows the first problem of an answer, and closes when it is saved. */
-function useSend(onClose: () => void) {
-	const [errors, setErrors] = useState<Record<string, string>>({});
-	const [busy, setBusy] = useState(false);
-	const send = (url: string, data: Record<string, unknown>, method: 'post' | 'put' = 'post') =>
-		router[method](url, data as never, {
-			preserveScroll: true,
-			forceFormData: Object.values(data).some((one) => one instanceof File),
-			onStart: () => setBusy(true),
-			onFinish: () => setBusy(false),
-			onSuccess: onClose,
-			onError: setErrors,
-		});
-	return { errors, busy, send };
-}
-const Choice = ({
-	on,
-	onClick,
-	children,
-	label,
-}: {
-	on: boolean;
-	onClick: () => void;
-	children: ReactNode;
-	label?: string;
-}) => (
-	<button
-		type="button"
-		aria-pressed={on}
-		aria-label={label}
-		onClick={onClick}
-		className={`flex min-h-28 flex-col items-center justify-center gap-1.5 rounded-3xl border-4 p-2 text-center font-bold leading-tight ${on ? 'border-spinach bg-spinach-soft' : 'border-line bg-white'}`}
-	>
-		{children}
-	</button>
-);
 
 function PlotForm({ farmer, onClose }: { farmer: string; onClose: () => void }) {
 	const { errors, busy, send } = useSend(onClose);
@@ -148,12 +112,12 @@ function PlantForm({ props, onClose }: { props: Props; onClose: () => void }) {
 			) : (
 				<form className="grid gap-5" onSubmit={save}>
 					{props.farm.plots.length > 0 && (
-						<label className="grid gap-1.5 text-lg font-semibold">
+						<label className="grid min-w-0 gap-1.5 text-lg font-semibold">
 							Which plot?
 							<select
 								value={plot}
 								onChange={(event) => setPlot(event.target.value)}
-								className="min-h-14 rounded-xl border-2 border-soil-soft bg-white px-3 font-normal"
+								className="min-h-14 w-full min-w-0 rounded-xl border-2 border-soil-soft bg-white px-3 font-normal"
 							>
 								<option value="">I do not know</option>
 								{props.farm.plots.map((one) => (
@@ -240,7 +204,7 @@ function CareForm({ one, props, onClose }: { one: Planting; props: Props; onClos
 				{kind === 'spray' && (
 					<div className="grid gap-4 rounded-3xl bg-tomato-soft p-4">
 						{props.sprays.length > 0 && (
-							<label className="grid gap-1.5 text-lg font-semibold">
+							<label className="grid min-w-0 gap-1.5 text-lg font-semibold">
 								Which spray?
 								<select
 									value={props.sprays.some((row) => row.name === spray) ? spray : ''}
@@ -248,7 +212,7 @@ function CareForm({ one, props, onClose }: { one: Planting; props: Props; onClos
 										setSpray(event.target.value);
 										setWait(String(props.sprays.find((row) => row.name === event.target.value)?.wait ?? ''));
 									}}
-									className="min-h-14 rounded-xl border-2 border-soil-soft bg-white px-3 font-normal"
+									className="min-h-14 w-full min-w-0 rounded-xl border-2 border-soil-soft bg-white px-3 font-normal"
 								>
 									<option value="">Another one</option>
 									{props.sprays.map((row) => (
@@ -360,17 +324,9 @@ function ProblemForm({ one, onClose }: { one: Planting; onClose: () => void }) {
 						</Choice>
 					))}
 				</div>
-				<label className="flex min-h-14 cursor-pointer items-center justify-center gap-3 rounded-xl bg-soil px-4 text-lg font-semibold text-white has-focus-visible:outline-3 has-focus-visible:outline-water">
-					{photo ? <Check size={24} aria-hidden="true" /> : <Camera size={24} aria-hidden="true" />}
-					{photo ? 'The photo is ready' : 'Photo of the plant'}
-					<input
-						type="file"
-						accept="image/*"
-						capture="environment"
-						className="sr-only"
-						onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
-					/>
-				</label>
+				<PhotoButton photo={photo} onChange={setPhoto}>
+					Photo of the plant
+				</PhotoButton>
 				<Field
 					label="More words, if you like"
 					value={note}

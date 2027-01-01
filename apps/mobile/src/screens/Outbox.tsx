@@ -8,7 +8,7 @@ import { useField, useStored } from '@/state';
 import { Btn, Chip, Field, Head, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame, Sheet } from './Frame';
-import { care, factNames, factText, kilos, purposeNames, seen, when } from './words';
+import { care, factNames, factText, jobs, kilos, purposeNames, seen, sick, when } from './words';
 
 const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.add') return 'New training day';
@@ -22,6 +22,14 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
+	if (work.kind === 'animals.add') return `${work.data.number} new animals`;
+	if (work.kind === 'animals.end') return 'Animals finished';
+	if (work.kind === 'animals.problem') return `Help: ${sick[work.data.kind]?.name}`;
+	if (work.kind === 'animals.medicine') return `${jobs[work.data.kind]?.name}: ${work.data.medicine}`;
+	if (work.kind === 'animals.day')
+		return [jobs[work.data.kind]?.name, work.data.count ?? (work.data.kg && kilos(work.data.kg))]
+			.filter(Boolean)
+			.join(': ');
 	return facts(work);
 };
 const facts = (work: Extract<WorkRow, { kind: `farmer.${string}` }>) =>

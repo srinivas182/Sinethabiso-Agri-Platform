@@ -7,8 +7,9 @@
     "needs": [
         "farmers"
     ],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 8,
-    "order": 13
+    "order": 13,
+    "provider": "Modules\\Livestock\\LivestockServiceProvider"
 }

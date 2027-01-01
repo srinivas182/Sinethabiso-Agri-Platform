@@ -1,5 +1,7 @@
+import { applyAnimals, isAnimals } from './animals';
 import { applyFarm, isFarm } from './farm';
 import type {
+	AnimalWork,
 	Answer,
 	Day,
 	Db,
@@ -116,6 +118,10 @@ function apply(farmer: Farmer | null, work: Work, by: string): Farmer | null {
 	if (isFarm(work.kind)) {
 		const farm = applyFarm(farmer.farm, work as FarmWork, by, farmer.answers.place === true);
 		return { ...farmer, farm };
+	}
+	if (isAnimals(work.kind)) {
+		const today = new Date().toISOString().slice(0, 10);
+		return { ...farmer, animals: applyAnimals(farmer.animals, work as AnimalWork, by, today) };
 	}
 	if (work.kind === 'training.came') return learn(farmer, work.data.lesson, work.data.came ? 'came' : null);
 	if (work.kind === 'lesson.done')
@@ -308,12 +314,14 @@ export class Store {
 
 	// The farm
 
-	/** Writes down what grows, with a photo of the plant when there is one. */
-	farm(work: FarmWork, photo: string | null = null) {
+	/** Writes down what grows or lives there, with a photo when there is one. */
+	farm(work: FarmWork | AnimalWork, photo: string | null = null) {
 		return this.write(async () => {
 			await this.note(work, work.data.farmer);
 			if (photo && work.kind === 'crop.problem')
 				await this.putPhoto(work.data.farmer, photo, `problem:${work.data.id}`);
+			if (photo && work.kind === 'animals.problem')
+				await this.putPhoto(work.data.farmer, photo, `animal:${work.data.id}`);
 			await this.refresh(work.data.farmer);
 		});
 	}
@@ -454,15 +462,27 @@ export class Store {
 				await this.db.run('DELETE FROM work WHERE id = ?', [id]);
 				return;
 			}
-			if (row.kind === 'planting.add' || row.kind === 'crop.problem') {
+			const photoOf = (one: WorkRow) =>
+				one.kind === 'crop.problem'
+					? `problem:${one.data.id}`
+					: one.kind === 'animals.problem'
+						? `animal:${one.data.id}`
+						: null;
+			const gone: WorkRow[] = [row];
+			if (row.kind === 'planting.add' || row.kind === 'animals.add') {
 				// What hangs on it goes with it.
+				const start = row.data.id;
 				for (const one of await this.work(undefined, row.farmer))
-					if ('planting' in one.data && one.data.planting === row.data.id) {
-						await this.db.run('DELETE FROM work WHERE id = ?', [one.id]);
-						if (one.kind === 'crop.problem')
-							await this.db.run('DELETE FROM photos WHERE about = ?', [`problem:${one.data.id}`]);
-					}
-				await this.db.run('DELETE FROM photos WHERE about = ?', [`problem:${row.data.id}`]);
+					if (
+						('planting' in one.data && one.data.planting === start) ||
+						('group' in one.data && one.data.group === start)
+					)
+						gone.push(one);
+			}
+			for (const one of gone) {
+				const about = photoOf(one);
+				if (one !== row) await this.db.run('DELETE FROM work WHERE id = ?', [one.id]);
+				if (about) await this.db.run('DELETE FROM photos WHERE about = ?', [about]);
 			}
 			if (row.kind === 'farmer.add') {
 				await this.db.run('DELETE FROM work WHERE farmer = ?', [row.farmer]);
