@@ -2,7 +2,7 @@
 
 The customer asked to see one journey, from one farmer to the Group CEO. The test `apps/web/e2e/journey.spec.ts` walks it on a computer, a tablet and a small phone at each change.
 
-Start with fresh data: `php artisan migrate:fresh && php artisan tshala:demo`. This never runs in production. The command tells the addresses and the password. All people in it are invented.
+Start with fresh data: `php artisan migrate:fresh && php artisan tshala:demo`. This never runs in production. Sign in with the key of a role, like `field-officer@example.com`, `ward-manager@example.com` or `group-ceo@example.com`. The password stands in `MakeDemo.php`. All people in it are invented.
 
 | Step | Who | Show | Say |
 |---|---|---|---|

@@ -101,7 +101,11 @@ test('the region reads the week of a ward and orders reports by email', async ({
 	await expectEasyPage(page);
 	await shot('report-week');
 	await page.goto('/hq/reports');
-	await page.getByRole('main').getByRole('link', { name: /20\d\d to / }).first().click();
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /20\d\d to / })
+		.first()
+		.click();
 	await expect(page.getByRole('heading', { name: 'Region 7', level: 1 })).toBeVisible();
 	await expect(page.getByText(/^Kept since/)).toBeVisible();
 	await expectEasyPage(page);
