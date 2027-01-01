@@ -1,0 +1,41 @@
+<?php
+
+namespace Modules\Crops;
+
+use App\Platform\Field\FieldParts;
+use App\Platform\Support\MonthParts;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+use Modules\Farmers\Farmer;
+use Modules\Farmers\FarmerMerged;
+use Modules\Farmers\Purpose;
+
+class CropsServiceProvider extends ServiceProvider
+{
+    public function boot(FieldParts $parts): void
+    {
+        $phone = fn (): PhoneFarm => $this->app->make(PhoneFarm::class);
+        foreach (['plot.add' => 'plot', 'planting.add' => 'planting', 'crop.care' => 'care', 'crop.harvest' => 'harvest', 'crop.problem' => 'problem', 'planting.end' => 'end'] as $kind => $about) {
+            $parts->work('crops', $kind, fn ($me, $data, $at) => $phone()->do($about, $me, $data, $at));
+        }
+        $parts->photo('crops', 'problem', fn ($me, string $id) => $phone()->photo($me, $id));
+        $parts->news('crops', 'crops', fn ($me) => $phone()->crops($me));
+        $parts->facts('crops', 'farm', fn (array $farmers) => $this->app->make(Farm::class)->of($farmers));
+        $parts->card('crops', 'farm', fn (string $farmer) => $this->app->make(Farm::class)->of([$farmer], 1)[$farmer] ?? ['plots' => [], 'plantings' => []]);
+
+        // A "no" to the place erases the corners of the land too, in the same transaction. Also when the module is off.
+        Farmer::saved(function (Farmer $farmer): void {
+            if ($farmer->wasChanged('answers') && $farmer->said(Purpose::Place) === false) {
+                DB::table('plots')->where('farmer_id', $farmer->id)->whereNotNull('shape')->update(['shape' => null]);
+            }
+        });
+        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Farm::class)->move($one->double, $one->keep));
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(new CountHarvest)->dailyAt('02:40')->onOneServer();
+            $schedule->call(fn () => $this->app->make(MonthParts::class)->prepare('crop_diary'))->name('crop-diary-parts')->daily()->onOneServer();
+        });
+    }
+}

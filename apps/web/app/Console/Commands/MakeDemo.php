@@ -11,6 +11,9 @@ use App\Platform\People\Assignment;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Modules\Crops;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Training\Advice;
@@ -90,10 +93,37 @@ class MakeDemo extends Command
         }
         $this->training($places['ward'], User::where('email', 'trainer@example.com')->sole());
 
+        if (! $modules->isOn('crops')) {
+            $modules->switch('crops', true);
+        }
+        $this->crops($places['ward'], User::where('email', 'field-officer@example.com')->sole());
+
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    private function crops(Area $ward, User $officer): void
+    {
+        if (app(Crops\StartContent::class)->add() === 0) {
+            return;
+        }
+        Crops\Crop::where('key', '!=', 'avocado')->update(['published_at' => now(), 'checked_by' => 'Demo']);
+        DB::table('sprays')->insert(['id' => (string) Str::uuid7(), 'name' => 'Example spray', 'wait_days' => 7, 'created_at' => now(), 'updated_at' => now()]);
+        $farm = app(Crops\Farm::class);
+        $grow = fn (string $name, string $crop, int $days, int $plants, string $plot) => $farm->plant($officer, $farmer = Farmer::where('name', $name)->sole(), Crops\Crop::where('key', $crop)->sole(), [
+            'planted_on' => today()->subDays($days)->toDateString(), 'plants' => $plants, 'plot_id' => $farm->addPlot($officer, $farmer, ['name' => $plot, 'm2' => $plants * 2])->id,
+        ])->load(['crop', 'farmer']);
+        $spinach = $grow('Thandi', 'spinach', 80, 200, 'Behind the house');
+        $farm->care($officer, $spinach, 'water', today()->subDays(2));
+        $farm->harvest($officer, $spinach, 24, today()->subDays(4));
+        $grow('Thandi', 'tomato', 45, 60, 'By the river');
+        $cabbage = $grow('Nomsa Dlamini', 'cabbage', 92, 150, 'School garden');
+        $farm->care($officer, $cabbage, 'spray', today()->subDay(), ['spray' => 'Example spray', 'wait' => 7]);
+        $farm->problem($officer, $grow('Zanele Khumalo', 'maize', 50, 900, 'Top field'), 'worms', 'Small holes in the leaves');
+        $grow('Jabu Ndlovu', 'peach', 3000, 12, 'Orchard');
+        app(Crops\CountHarvest::class)->count($ward);
     }
 
     private function training(Area $ward, User $trainer): void

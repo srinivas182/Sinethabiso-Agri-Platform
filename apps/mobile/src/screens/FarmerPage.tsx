@@ -1,7 +1,8 @@
-import { Camera, CircleCheck, Pencil, Phone } from 'lucide-react-native';
+import { Camera, ChevronRight, CircleCheck, Pencil, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { Go } from '@/App';
+import { mustWait } from '@/core/farm';
 import { cleanPhone } from '@/core/id-number';
 import { type Farmer, purposes } from '@/core/types';
 import { takePhoto } from '@/platform/things';
@@ -10,7 +11,7 @@ import { Btn, Chip, Face, Field, Head, Picture, Problem, Speaker, Stepper, Title
 import { c } from '@/ui/theme';
 import { ConsentQuestion, KindChooser } from './Consent';
 import { Frame, Sheet } from './Frame';
-import { fits, inSeason, kindPictures, picture, purposeNames } from './words';
+import { dayOf, fits, inSeason, kindPictures, picture, purposeNames } from './words';
 
 function Change({ farmer, onClose }: { farmer: Farmer; onClose: () => void }) {
 	const { store, sync } = useField();
@@ -77,6 +78,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 			),
 		[farmer?.farms.join(), farmer?.area],
 	);
+	const hasFarm = useStored(async (one) => (await one.news('crops')) !== null);
 	const [open, setOpen] = useState<'ask' | 'change' | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 	if (farmer === undefined) return <Frame go={go}>{null}</Frame>;
@@ -93,6 +95,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 		(({ passed: ['good', 'Learned'], came: ['good', 'Heard it'], none: ['wait', 'Not yet'] }) as const)[
 			farmer.learned?.[lesson] ?? 'none'
 		];
+	const growing = farmer.farm?.plantings ?? [];
 	const waiting = (work?.length ?? 0) > 0 || !!photo;
 	const left = purposes.filter((one) => farmer.answers[one] === undefined).length;
 	return (
@@ -178,6 +181,39 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 					</View>
 				)}
 				{problem && <Problem>{problem}</Problem>}
+				{hasFarm && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Farm"
+						onPress={() => go({ name: 'farm', id })}
+						style={{
+							flexDirection: 'row',
+							alignItems: 'center',
+							gap: 14,
+							minHeight: 92,
+							borderRadius: 26,
+							backgroundColor: c.spinach,
+							padding: 14,
+						}}
+					>
+						<View style={{ padding: 8, borderRadius: 18, backgroundColor: c.white }}>
+							<Picture name="plot" size={48} />
+						</View>
+						<View style={{ flex: 1 }}>
+							<Txt w="bold" size={23} color={c.white}>
+								Farm
+							</Txt>
+							<Txt color={c.white}>
+								{growing.length === 0
+									? 'Write down what grows'
+									: growing.some((one) => mustWait(one, dayOf()))
+										? 'Wait: there is spray on the food'
+										: `${growing.length} ${growing.length === 1 ? 'planting' : 'plantings'}`}
+							</Txt>
+						</View>
+						<ChevronRight size={28} color={c.white} />
+					</Pressable>
+				)}
 				<View style={{ gap: 4 }}>
 					<Title size={24}>What {farmer.name.split(' ')[0] ?? 'the farmer'} said</Title>
 					{purposes.map((one) => (

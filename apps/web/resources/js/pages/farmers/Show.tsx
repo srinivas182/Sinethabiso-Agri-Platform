@@ -3,6 +3,7 @@ import {
 	ArrowLeft,
 	Award,
 	Camera,
+	ChevronRight,
 	FileText,
 	IdCard,
 	MapPin,
@@ -18,6 +19,7 @@ import { type FormEvent, useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { ConsentQuestion } from '@/field/Consent';
 import { Office } from '@/layouts/Office';
+import type { Planting, Plot } from '@/lib/crops';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
 import { happenings } from '@/lib/history';
 import type { Pack } from '@/lib/texts';
@@ -45,7 +47,10 @@ interface Props {
 		since: string;
 		left: string | null;
 	};
-	parts: { lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[] };
+	parts: {
+		farm?: { plots: Plot[]; plantings: Planting[] };
+		lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[];
+	};
 	answers: Record<string, boolean>;
 	purposes: string[];
 	consents: { id: string; purpose: string; answer: boolean; words: string; by: string; at: string }[];
@@ -538,6 +543,26 @@ export default function Show(props: Props) {
 					</ul>
 				</section>
 
+				{parts.farm && (
+					<section>
+						<h2 className="mb-3 text-2xl">Farm</h2>
+						<Link
+							href={`${at}/farm`}
+							className="flex min-h-20 items-center gap-4 rounded-3xl bg-spinach p-4 text-white"
+						>
+							<span className="grid size-16 flex-none place-items-center rounded-2xl bg-white">
+								<Picture name="plot" size={48} />
+							</span>
+							<span className="flex-1 text-xl font-bold leading-tight">
+								{parts.farm.plantings.length === 0
+									? 'Write down what grows'
+									: `${parts.farm.plantings.length} ${parts.farm.plantings.length === 1 ? 'planting grows' : 'plantings grow'}`}
+								{parts.farm.plantings.some((one) => one.safe) && '. Wait because of a spray'}
+							</span>
+							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
+						</Link>
+					</section>
+				)}
 				{parts.lessons && (
 					<section>
 						<h2 className="mb-3 text-2xl">Lessons</h2>

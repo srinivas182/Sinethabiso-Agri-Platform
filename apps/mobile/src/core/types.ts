@@ -32,6 +32,8 @@ export interface Farmer extends Facts {
 	idEnd: string | null;
 	/** Lesson id => heard it, or answered the questions well. */
 	learned?: Record<string, 'came' | 'passed'> | null;
+	/** What grows. Missing when the module is off or nothing is written yet. */
+	farm?: Farm | null;
 }
 export interface Answer {
 	answer: boolean;
@@ -51,7 +53,90 @@ export type Work =
 	| { kind: 'farmer.answer'; data: { farmer: string; purpose: Purpose; answer: boolean; words: string } }
 	| { kind: 'farmer.change'; data: { farmer: string; was: Partial<Facts>; now: Partial<Facts> } }
 	| DayWork
+	| FarmWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
+/** A corner of the land: latitude and longitude. */
+export type Corner = [number, number];
+export interface Plot {
+	id: string;
+	name: string;
+	m2: number | null;
+	walked: boolean;
+}
+export interface Planting {
+	id: string;
+	plot: string | null;
+	crop: string;
+	variety: string | null;
+	day: string;
+	plants: number | null;
+	lost: number;
+	/** Picked in this harvest time. */
+	kg: number;
+	/** No picking before this day, because of a spray. */
+	safe: string | null;
+	diary: { kind: string; day: string; kg: number | null; spray: string | null; early: boolean; by: string }[];
+	problems: {
+		id: string;
+		kind: string;
+		note: string | null;
+		photo: boolean;
+		answer: string | null;
+		by: string | null;
+		open: boolean;
+	}[];
+}
+export interface Farm {
+	plots: Plot[];
+	plantings: Planting[];
+}
+export interface Crop {
+	id: string;
+	picture: string;
+	name: Record<string, string>;
+	kind: 'crop' | 'tree';
+	days: number | null;
+	weeks: number | null;
+	harvestMonths: number[];
+	fullAfterYears: number | null;
+	kgPerPlant: number | null;
+	months: number[];
+}
+/** Work on a farm. */
+export type FarmWork =
+	| {
+			kind: 'plot.add';
+			data: { farmer: string; id: string; name: string; m2: number | null; shape: Corner[] | null };
+	  }
+	| {
+			kind: 'planting.add';
+			data: {
+				farmer: string;
+				id: string;
+				crop: string;
+				plot: string | null;
+				day: string;
+				plants: number | null;
+				variety: string | null;
+			};
+	  }
+	| {
+			kind: 'crop.care';
+			data: {
+				farmer: string;
+				planting: string;
+				kind: string;
+				day: string;
+				spray: string | null;
+				wait: number | null;
+			};
+	  }
+	| { kind: 'crop.harvest'; data: { farmer: string; planting: string; kg: number; day: string } }
+	| {
+			kind: 'crop.problem';
+			data: { farmer: string; id: string; planting: string; kind: string; note: string | null };
+	  }
+	| { kind: 'planting.end'; data: { farmer: string; planting: string; reason: string } };
 /** Work on a training day. */
 export type DayWork =
 	| { kind: 'training.add'; data: NewDay }
@@ -112,6 +197,7 @@ export interface News {
 	lessons: Lesson[];
 	advice: Advice[];
 	days: Day[];
+	crops: { crops: Crop[]; sprays: { name: string; wait: number }[] };
 }
 
 export type WorkState = 'waiting' | 'refused' | 'conflict';
