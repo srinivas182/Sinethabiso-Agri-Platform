@@ -75,7 +75,7 @@ class Growing
     {
         return DB::transaction(function () use ($by, $lot, $bad): int {
             $lot->update(['closed_at' => now()]);
-            $stopped = ! $bad ? 0 : Batch::query()->open()->where('seed_lot_id', $lot->id)->update(['state' => 'stopped', 'look_on' => null, 'released_by' => null, 'released_at' => null, 'updated_at' => now()]);
+            $stopped = ! $bad ? 0 : $this->stop($by, Batch::query()->where('seed_lot_id', $lot->id)->where('state', '!=', 'planned')->pluck('id')->all());
             $this->history->record($bad ? 'seed.bad' : 'seed.closed', 'seed-lot', $lot->id, $lot->number, after: $bad ? ['batches stopped' => $stopped] : null, actor: $by);
 
             return $stopped;
@@ -231,6 +231,14 @@ class Growing
     public function check(User $by, Batch $batch, array $data): string
     {
         $id = $data['id'] ?? (string) Str::uuid7();
+        DB::transaction(fn () => $this->checked($by, $batch, $data, $id));
+
+        return $id;
+    }
+
+    /** @param array{points: array<string, bool>, result: string, note?: string|null, id?: string} $data */
+    private function checked(User $by, Batch $batch, array $data, string $id): void
+    {
         $this->change($batch, function (Batch $batch) use ($by, $data, $id): void {
             if (! in_array($batch->state, ['growing', 'ready', 'stopped'], true) || $batch->sown_on === null) {
                 throw new Wrong('This batch is not growing.');
@@ -256,10 +264,56 @@ class Growing
                 'later' => ['state' => 'growing', 'look_on' => today()->addDays(self::LOOK_AGAIN), 'released_by' => null, 'released_at' => null],
                 default => ['state' => 'stopped', 'look_on' => null, 'released_by' => null, 'released_at' => null],
             });
+            $batch->stopped_at = $data['result'] === 'no' ? now() : null;
             $this->note(['yes' => 'batch.released', 'later' => 'batch.look-again', 'no' => 'batch.stopped'][$data['result']] ?? 'batch.stopped', $by, $batch, array_filter(['why' => $data['note'] ?? null]));
         });
+        if ($data['result'] === 'no') {
+            $this->stop($by, [$batch->id]);
+        }
+    }
 
-        return $id;
+    /**
+     * Stops batches, and what was made of them in other nurseries. Who already has such plants hears it too.
+     *
+     * @param  list<string>  $batches
+     * @return int How many
+     */
+    private function stop(User $by, array $batches): int
+    {
+        if ($batches === []) {
+            return 0;
+        }
+        $all = array_column(DB::select('WITH RECURSIVE line AS (SELECT id FROM batches WHERE id = ANY(?::uuid[]) UNION SELECT b.id FROM batches b JOIN line ON b.parent_id = line.id) SELECT id FROM line', ['{'.implode(',', $batches).'}']), 'id');
+        Batch::query()->whereIn('id', $all)->whereNull('stopped_at')->update(['stopped_at' => now(), 'updated_at' => now()]);
+        Batch::query()->open()->whereIn('id', $all)->where('state', '!=', 'planned')->update(['state' => 'stopped', 'look_on' => null, 'released_by' => null, 'released_at' => null, 'updated_at' => now()]);
+        event(new BatchStopped($by, $all));
+
+        return count($all);
+    }
+
+    /** Plants that go to farmers or to another nursery. What was carried away is a fact, also when somebody stopped it in between. */
+    public function leave(User $by, Batch $batch, int $plants, string $where): Batch
+    {
+        return $this->change($batch, function (Batch $batch) use ($by, $plants, $where): void {
+            $batch->alive = max(0, $batch->alive - $plants);
+            $this->write($by, 'leave', today(), $batch, ['amount' => $plants, 'words' => mb_substr($where, 0, 200)]);
+            if ($batch->alive === 0 && $batch->state !== 'ended') {
+                $batch->fill(['state' => 'ended', 'end_reason' => 'given', 'ended_at' => now()]);
+            }
+        });
+    }
+
+    /** They stand in another nursery now, with the same story and a label of their own. */
+    public function arrive(User $by, Batch $from, Nursery $to, int $plants): Batch
+    {
+        $batch = Batch::create([
+            ...$from->only(['crop_id', 'variety', 'seed_lot_id', 'way', 'sow_on', 'sown_on', 'ready_on', 'old_on', 'counted_on', 'fed_on', 'safe_on', 'steps_done', 'released_by', 'released_at', 'stopped_at']),
+            'code' => Batch::newCode(), 'parent_id' => $from->id, 'nursery_id' => $to->id, 'area_path' => $to->area_path, 'state' => $from->stopped_at === null ? 'ready' : 'stopped',
+            'trays' => (int) max(1, ceil($plants / $from->way['cells'])), 'seeds' => $plants, 'alive' => $plants,
+        ]);
+        $this->history->record('batch.arrived', 'batch', $batch->id, $batch->code, after: ['from' => $from->code, 'plants' => $plants], actor: $by);
+
+        return $batch;
     }
 
     public function keepPhoto(string $check, string $path): void

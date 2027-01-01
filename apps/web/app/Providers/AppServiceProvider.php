@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Platform\Brand\Brand;
 use App\Platform\Field\AlertParts;
+use App\Platform\Field\Audiences;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
@@ -33,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Produce::class);
         $this->app->singleton(WardParts::class);
         $this->app->singleton(AlertParts::class);
+        $this->app->singleton(Audiences::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);
         }

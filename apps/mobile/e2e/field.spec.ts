@@ -924,3 +924,114 @@ test('a day in the nursery without network, and a second person lets plants leav
 	await worker.context.close();
 	await officer.context.close();
 });
+
+test('a driver brings plants without network, and an officer writes what became of them', async ({
+	browser,
+}, info) => {
+	test.setTimeout(150_000);
+	const at = info.project.name;
+	const open = async () => {
+		const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+		return { context, page: await context.newPage() };
+	};
+	const problems: string[] = [];
+	const driver = await open();
+	const { page } = driver;
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0010');
+	await expect(page.getByText('Your car today')).toBeVisible();
+	await easy(page, 'driver-home', at);
+	await driver.context.setOffline(true);
+	await press(page, 'My car');
+	await expect(page.getByText('1. Fill the car').first()).toBeVisible();
+	await easy(page, 'driver-load', at);
+	await page
+		.getByRole('button', { name: /^All in: / })
+		.first()
+		.click();
+	await expect(page.getByText('The car is full').first()).toBeVisible();
+	// Two phones walk over the same day. The first takes the morning, the second the afternoon.
+	await page
+		.getByRole('button', { name: /^(Clinic road|School gate), Ward 12$/ })
+		.first()
+		.click();
+	await expect(page.getByText(/still to come\. Press on who/)).toBeVisible();
+	await easy(page, 'driver-stop', at);
+	const waits = page.getByRole('button', {
+		name: /^(Thandi|Jabu Ndlovu|Bheki Mthembu|Gogo Maseko|Nomsa Dlamini)$/,
+	});
+	const before = await waits.count();
+
+	await waits.first().click();
+	await press(page, 'Handed over');
+	await expect(page.getByText('Look at the card, or ask for a signature.')).toBeVisible();
+	await answer(page, /^Signs here$/);
+	await page.getByTestId('sign').scrollIntoViewIfNeeded();
+	const pad = await page.getByTestId('sign').boundingBox();
+	if (!pad) throw new Error('No place to sign');
+	await page.mouse.move(pad.x + 30, pad.y + 60);
+	await page.mouse.down();
+	for (const [x, y] of [
+		[70, 20],
+		[110, 80],
+		[150, 30],
+		[200, 70],
+	] as const)
+		await page.mouse.move(pad.x + x, pad.y + y, { steps: 4 });
+	await page.mouse.up();
+	await expect(page.getByRole('button', { name: 'Again' })).toBeVisible();
+	await easy(page, 'driver-sign', at);
+	await press(page, 'Handed over');
+	await expect(waits).toHaveCount(before - 1);
+
+	await waits.first().click();
+	await press(page, 'Some are missing or broken');
+	await page.getByLabel('Broken').fill('1');
+	await answer(page, /^Somebody else takes it$/);
+	await page.getByLabel('Who takes it?').fill('Her son');
+	await press(page, 'Handed over');
+	await expect(page.getByText(/^There are only \d+ for this person/)).toBeVisible();
+	await easy(page, 'driver-hand', at);
+	const takes = page.getByLabel('Takes', { exact: true });
+	await takes.fill(String(Number(await takes.inputValue()) - 1));
+	await press(page, 'Handed over');
+	await expect(waits).toHaveCount(before - 2);
+	if (before > 2) {
+		await press(page, 'Drive on without them');
+		await press(page, 'Yes, 1 did not come');
+	} else await press(page, 'Drive on');
+	await expect(page.getByRole('heading', { name: 'Your car', exact: true })).toBeVisible();
+	await driver.context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+
+	const officer = await open();
+	officer.page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(officer.page, '082 000 0043');
+	await press(officer.page, /^\d+ farmers/);
+	await officer.page
+		.getByRole('button', { name: /Zanele Khumalo/ })
+		.first()
+		.click();
+	await press(officer.page, /^Plants/);
+	await easy(officer.page, 'plants-farmer', at);
+	await press(officer.page, 'Write down a wish');
+	await answer(officer.page, /^Onion$/);
+	await officer.page.getByLabel('How many?').fill('70');
+	await easy(officer.page, 'plants-wish', at);
+	await press(officer.page, 'Save the wish');
+	await expect(officer.page.getByText('70 onion')).toBeVisible();
+	await press(officer.page, 'How many died: spinach');
+	await officer.page.getByLabel('Dead plants').fill('12');
+	await answer(officer.page, /^Insects$/);
+	await easy(officer.page, 'plants-died', at);
+	await press(officer.page, 'Save');
+	await expect(officer.page.getByText('12 died')).toBeVisible();
+	await press(officer.page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(officer.page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({
+		timeout: 20_000,
+	});
+	expect(problems).toEqual([]);
+	await driver.context.close();
+	await officer.context.close();
+});

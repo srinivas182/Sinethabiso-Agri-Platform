@@ -67,7 +67,14 @@ test('one farmer, from the ward to the Group CEO', async ({ browser }, info) => 
 	await shot(trainer, '03-training');
 	await trainer.close();
 
-	// 4. What she planted. The seedlings of the nursery come with the next stage.
+	// 4. What she wishes from the nursery, and what she planted. The way of the plants is in giving.spec.ts.
+	await officer.goto(`${farm}/plants`);
+	await officer.getByRole('button', { name: 'Write down a wish' }).click();
+	await officer.getByRole('button', { name: 'Cabbage', exact: true }).click();
+	await officer.getByLabel('How many?').fill('40');
+	await officer.getByRole('button', { name: 'Save the wish' }).click();
+	await expect(officer.getByText('40 plants, week of')).toBeVisible();
+	await shot(officer, '04-wish');
 	await officer.goto(`${farm}/farm`);
 	await officer.getByRole('button', { name: 'Write a planting' }).click();
 	await officer.getByRole('button', { name: 'Spinach' }).click();

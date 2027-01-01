@@ -19,6 +19,8 @@ use Modules\Crops\Crop;
  * @property string $crop_id
  * @property string|null $variety
  * @property string|null $seed_lot_id
+ * @property string|null $parent_id
+ * @property Carbon|null $stopped_at
  * @property string|null $place_id
  * @property string $state
  * @property array<string, mixed> $way
@@ -55,13 +57,13 @@ class Batch extends Model
     protected $guarded = [];
 
     protected $attributes = [
-        'variety' => null, 'seed_lot_id' => null, 'place_id' => null, 'sown_on' => null, 'counted_on' => null, 'fed_on' => null, 'safe_on' => null, 'steps_done' => '[]', 'look_on' => null, 'released_by' => null, 'released_at' => null, 'end_reason' => null, 'ended_at' => null,
+        'parent_id' => null, 'stopped_at' => null, 'variety' => null, 'seed_lot_id' => null, 'place_id' => null, 'sown_on' => null, 'counted_on' => null, 'fed_on' => null, 'safe_on' => null, 'steps_done' => '[]', 'look_on' => null, 'released_by' => null, 'released_at' => null, 'end_reason' => null, 'ended_at' => null,
     ];
 
     protected function casts(): array
     {
         return [
-            'way' => 'array', 'steps_done' => 'array', 'sow_on' => 'date', 'sown_on' => 'date', 'ready_on' => 'date', 'old_on' => 'date', 'counted_on' => 'date', 'fed_on' => 'date', 'safe_on' => 'date', 'look_on' => 'date', 'released_at' => 'datetime', 'ended_at' => 'datetime',
+            'way' => 'array', 'steps_done' => 'array', 'sow_on' => 'date', 'sown_on' => 'date', 'ready_on' => 'date', 'old_on' => 'date', 'counted_on' => 'date', 'fed_on' => 'date', 'safe_on' => 'date', 'look_on' => 'date', 'released_at' => 'datetime', 'ended_at' => 'datetime', 'stopped_at' => 'datetime',
         ];
     }
 

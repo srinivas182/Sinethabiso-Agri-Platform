@@ -16,10 +16,12 @@ import { Lesson } from './screens/Lesson';
 import { New } from './screens/New';
 import { Batch, Nursery } from './screens/Nursery';
 import { Outbox } from './screens/Outbox';
+import { BadPlants, Plants } from './screens/Plants';
 import { Round, Visit } from './screens/Round';
 import { PinScreen, SignIn } from './screens/SignIn';
 import { Told } from './screens/Told';
 import { Lessons, Need, PlanDay, Training, TrainingDay } from './screens/Training';
+import { Stop, Trips } from './screens/Trip';
 import { Slip, Slips, Weigh } from './screens/Weigh';
 import { FieldProvider, useField } from './state';
 import { c } from './ui/theme';
@@ -40,6 +42,10 @@ export type Place =
 	| { name: 'slip'; farmer: string; number: string; fresh?: boolean }
 	| { name: 'grade' }
 	| { name: 'nursery' }
+	| { name: 'trips' }
+	| { name: 'stop'; trip: string; id: string }
+	| { name: 'plants'; id: string }
+	| { name: 'bad' }
 	| { name: 'batch'; id: string }
 	| { name: 'told' }
 	| { name: 'lessons' }
@@ -100,6 +106,10 @@ function Screens() {
 				)}
 				{now.name === 'grade' && <Grade go={go} />}
 				{now.name === 'nursery' && <Nursery go={go} />}
+				{now.name === 'trips' && <Trips go={go} />}
+				{now.name === 'stop' && <Stop key={now.id} go={go} trip={now.trip} id={now.id} />}
+				{now.name === 'plants' && <Plants key={now.id} go={go} id={now.id} />}
+				{now.name === 'bad' && <BadPlants go={go} />}
 				{now.name === 'batch' && <Batch key={now.id} go={go} id={now.id} />}
 				{now.name === 'told' && <Told go={go} />}
 				{now.name === 'outbox' && <Outbox go={go} />}

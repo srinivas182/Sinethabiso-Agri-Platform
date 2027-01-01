@@ -1,5 +1,5 @@
-import { Link, router } from '@inertiajs/react';
-import { BadgeCheck, Check, Minus, Printer, Trash2, X } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { BadgeCheck, Check, Minus, Printer, Trash2, Truck, X } from 'lucide-react';
 import { useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { Office } from '@/layouts/Office';
@@ -41,6 +41,7 @@ const wrote = (one: Entry, cells: number): [PictureName, string] =>
 			count: ['tray', `${plants(one.amount ?? 0)} counted`],
 			move: ['house', `Moved to ${one.words}`],
 			step: ['scissors', `${one.words}${one.amount === null ? '' : `: ${plants(one.amount)}`}`],
+			leave: ['truck', `${plants(one.amount ?? 0)} went to ${one.words}`],
 			lose: [
 				losses[one.words ?? '']?.picture ?? 'gone',
 				`${plants(one.amount ?? 0)} gone: ${(losses[one.words ?? '']?.name ?? '').toLowerCase()}`,
@@ -95,6 +96,7 @@ export default function Batch({
 	can: { work: boolean; plan: boolean; release: boolean };
 }) {
 	const [open, setOpen] = useState<{ about: Exclude<About, 'water'>; step?: string | null } | null>(null);
+	const { modulesOn } = usePage<{ modulesOn: string[] }>().props;
 	const [sure, setSure] = useState(false);
 	const due = jobs.filter((one) => one.kind !== 'water');
 	const grows = batch.state !== 'planned' && batch.state !== 'ended';
@@ -291,6 +293,15 @@ export default function Batch({
 								</div>
 							))}
 					</dl>
+					{modulesOn.includes('distribution') && batch.state !== 'planned' && (
+						<Link
+							href={`/hq/giving/batch/${batch.id}`}
+							className="flex min-h-14 items-center justify-center gap-2.5 rounded-xl border-2 border-soil px-5 text-lg font-semibold"
+						>
+							<Truck size={22} aria-hidden="true" />
+							Where did they go?
+						</Link>
+					)}
 					{can.plan && batch.state !== 'ended' && (
 						<Button
 							tone={sure ? 'danger' : 'quiet'}

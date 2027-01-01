@@ -1,3 +1,4 @@
+import type { FarmerPlants, PlantWork, Thing, Trip, TripWork } from './giving';
 import type { Nursery, NurseryWork } from './nursery';
 
 /** The small part of SQLite that we use. The phone, the browser and the tests each bring their own. */
@@ -42,6 +43,8 @@ export interface Farmer extends Facts {
 	visit?: Visited | null;
 	/** What the photo AI saw, by problem. Only officers get this. */
 	seen?: Record<string, Seen> | null;
+	/** What she wished for and got from the nursery. */
+	plants?: FarmerPlants | null;
 	/** The last five. */
 	slips?: Slip[] | null;
 }
@@ -69,6 +72,8 @@ export type Work =
 	| RoundWork
 	| PhotoWork
 	| NurseryWork
+	| TripWork
+	| PlantWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
 export type Corner = [number, number];
@@ -439,6 +444,8 @@ export interface News {
 		queue: ToGrade[];
 	};
 	nursery: Nursery;
+	trips: Trip[];
+	things: Thing[];
 }
 
 export type WorkState = 'waiting' | 'refused' | 'conflict';

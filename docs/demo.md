@@ -9,7 +9,7 @@ Start with fresh data: `php artisan migrate:fresh && php artisan tshala:demo`. T
 | 1. Register a farmer | Field officer | Farmers, Add a farmer. Best on a phone, in the field app, with the network switched off | It works without network and arrives later |
 | 2. Give her a ward | Field officer | The ward stands under the number. A manager of many wards chooses it | Everything after this counts for that ward by itself |
 | 3. Household and training | Field officer, trainer | Who lives there, the four questions, a training day and who came | Each yes and no is kept, with the words |
-| 4. Planting | Field officer | Farm, Write a planting | It says when the harvest comes. The nursery is there too: sign in as `nursery-worker@example.com`, and open Nursery. **How seedlings get from the nursery to this farmer is the next stage and not built yet** |
+| 4. Seedlings and planting | Field officer, ward manager, nursery manager, driver | The wish at the farm, Ask the nursery, Share out, Cars, the driver's phone with the network off, then Planted today | Who asked for little gets all, the others get the same. Every plant has a batch, a hand-over and a field |
 | 5. Harvest and delivery | Weighing clerk, quality checker | Weigh, turn the screen, the farmer says yes, the slip | The checker never sees whose food it is |
 | 6. The ward reports | Ward manager | My area today, then Reports, Send the week | Nobody types a number again |
 | 7. The region receives | Regional manager | Reports: who sent, who did not, what they need | A missing report calls by itself |
@@ -27,10 +27,12 @@ After that, if there is time: Alerts, Write a message, Photo AI, and the change 
 | Nursery worker, in the field app with the network off | Jobs of the day, water, sow | Nobody hands out work in the morning. The jobs come from the plants |
 | Seedling quality officer | Check plants, five looks | Who worked on the plants can never let them leave |
 | Anybody with a phone | The code on a label | Checked or not, and until when to plant. No name |
+| Driver, `082 000 0010` in the field app | Your car: fill it, drive, hand over with the card, a signature or a name | It works in a valley without network |
+| Nursery manager | A batch, Where did they go? Then Seed, This seed is bad | Every farmer who got such plants hears it, and the officer goes there first |
 | Group CEO | Seedlings | Which region has too few, and which one can help in the same week |
 
 ## What we say before they ask
-- Not built yet: seedlings on their way to the farmer, driver, payments and bank, budgets, Busane Market, WhatsApp, MoyaApp, voice, weather.
+- Not built yet: payments and bank, budgets, Busane Market, WhatsApp, MoyaApp, voice, weather.
 - SMS, email and photo AI are examples in the demo, and each page says so.
 - Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
 - No load test with many people at the same time yet, and no real farmer used it yet.

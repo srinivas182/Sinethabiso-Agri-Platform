@@ -23,6 +23,7 @@ import { Office } from '@/layouts/Office';
 import type { Group } from '@/lib/animals';
 import type { Planting, Plot } from '@/lib/crops';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
+import type { Plants, Wish } from '@/lib/giving';
 import { happenings } from '@/lib/history';
 import type { Pack } from '@/lib/texts';
 import type { Visit } from '@/lib/wards';
@@ -57,6 +58,7 @@ interface Props {
 		animals?: Group[];
 		slips?: Slip[];
 		visits?: Visit[];
+		plants?: { wishes: Wish[]; plants: Plants[] };
 		farm?: { plots: Plot[]; plantings: Planting[] };
 		heard?: {
 			id: string;
@@ -575,6 +577,29 @@ export default function Show(props: Props) {
 									? 'Write down what grows'
 									: `${parts.farm.plantings.length} ${parts.farm.plantings.length === 1 ? 'planting grows' : 'plantings grow'}`}
 								{parts.farm.plantings.some((one) => one.safe) && '. Wait because of a spray'}
+							</span>
+							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
+						</Link>
+					</section>
+				)}
+				{parts.plants && (
+					<section>
+						<h2 className="mb-3 text-2xl">Plants and seed</h2>
+						<Link
+							href={`${at}/plants`}
+							className={`flex min-h-20 items-center gap-4 rounded-3xl p-4 ${parts.plants.plants.some((one) => one.stopped) ? 'bg-tomato text-white' : 'bg-maize'}`}
+						>
+							<span className="grid size-16 flex-none place-items-center rounded-2xl bg-white">
+								<Picture name="tray" size={48} />
+							</span>
+							<span className="flex-1 text-xl font-bold leading-tight">
+								{parts.plants.plants.some((one) => one.stopped)
+									? 'Something may be wrong with the plants'
+									: parts.plants.plants.some((one) => one.state === 'set')
+										? 'Plants are on the way'
+										: parts.plants.wishes.length > 0
+											? 'Waits for plants'
+											: 'Write down a wish'}
 							</span>
 							<ChevronRight size={28} aria-hidden="true" className="flex-none" />
 						</Link>

@@ -2,6 +2,7 @@ import { CircleCheck, RefreshCw, Trash2, TriangleAlert } from 'lucide-react-nati
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Go } from '@/App';
+import type { PlantWork, TripWork } from '@/core/giving';
 import { cleanId } from '@/core/id-number';
 import type { NurseryWork } from '@/core/nursery';
 import type { WorkRow } from '@/core/types';
@@ -22,6 +23,16 @@ const nurseryWork: Record<NurseryWork['kind'], string> = {
 	'nursery.lose': 'Plants are gone',
 	'nursery.check': 'Check of plants',
 };
+const givingWork: Record<(TripWork | PlantWork)['kind'], string> = {
+	'trip.load': 'Loaded into the car',
+	'trip.give': 'Handed over',
+	'trip.stop': 'Stop finished',
+	'wish.add': 'Wish for plants',
+	'wish.gone': 'Wish taken away',
+	'plants.planted': 'Planted',
+	'plants.died': 'Plants died',
+};
+const isGiving = (work: WorkRow): work is Extract<WorkRow, TripWork | PlantWork> => work.kind in givingWork;
 const isNursery = (work: WorkRow): work is Extract<WorkRow, NurseryWork> => work.kind in nurseryWork;
 const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.add') return 'New training day';
@@ -35,6 +46,7 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
+	if (isGiving(work)) return givingWork[work.kind];
 	if (isNursery(work)) return nurseryWork[work.kind];
 	if (work.kind === 'weigh.add')
 		return `${work.data.crates.length} ${work.data.crates.length === 1 ? 'crate' : 'crates'} weighed. Slip ${work.data.number}`;
@@ -190,10 +202,25 @@ export function Outbox({ go }: { go: Go }) {
 			...(known?.batches ?? []).map((row) => [row.id, `${row.name}, ${row.code}`]),
 		]) as Record<string, string>;
 	});
+	const drives = useStored(
+		async (one) =>
+			Object.fromEntries(
+				((await one.news('trips')) ?? []).flatMap((trip) => [
+					[trip.id, 'Your car'],
+					...trip.stops.flatMap((stop) => [
+						[stop.id, stop.place],
+						...stop.people.map((it) => [it.id, it.name]),
+					]),
+				]),
+			) as Record<string, string>,
+	);
 	if (!work || !photos || !names) return <Frame go={go}>{null}</Frame>;
 	const waiting = work.filter((one) => one.state === 'waiting');
 	const name = (id: string) =>
-		days?.[id] ?? plants?.[id] ?? (/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
+		days?.[id] ??
+		plants?.[id] ??
+		drives?.[id] ??
+		(/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
 	const title = (one: WorkRow) => (one.kind === 'job.done' ? one.data.title : name(one.farmer));
 	const nothing = work.length + photos.length === 0;
 	return (
