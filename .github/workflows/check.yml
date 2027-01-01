@@ -20,7 +20,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.4", extensions: "pdo_pgsql, redis, intl", coverage: none }
       - run: composer install --no-interaction --prefer-dist
-      - run: cp .env.example .env && php artisan key:generate
+      - run: cp .env.example .env && sed -i 's/TSHALA_SECOND_STEP=true/TSHALA_SECOND_STEP=false/' .env && php artisan key:generate
       - run: composer audit
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: composer install --no-interaction --prefer-dist && npm ci --no-audit --no-fund && npm run build
-      - run: cp .env.example .env && php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
+      - run: cp .env.example .env && sed -i 's/TSHALA_SECOND_STEP=true/TSHALA_SECOND_STEP=false/' .env && php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
       - run: npx playwright install --with-deps chromium
       - name: Look at every page
         run: |

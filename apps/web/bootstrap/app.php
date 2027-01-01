@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\HealthController;
+use App\Http\Middleware\EnsureMay;
 use App\Http\Middleware\EnsureModuleIsOn;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\KeepSafe;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLanguage;
 use Illuminate\Foundation\Application;
@@ -23,9 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
-        $middleware->web(append: [SetLanguage::class, HandleInertiaRequests::class]);
-        $middleware->alias(['module' => EnsureModuleIsOn::class]);
-        $middleware->redirectUsersTo('/hq');
+        $middleware->web(append: [SetLanguage::class, KeepSafe::class, HandleInertiaRequests::class]);
+        $middleware->alias(['module' => EnsureModuleIsOn::class, 'may' => EnsureMay::class]);
+        $middleware->redirectUsersTo('/home');
         // Only our own proxy in front of the containers may say who the visitor is.
         $middleware->trustProxies(at: array_filter(explode(',', (string) env('TRUSTED_PROXIES', ''))));
     })

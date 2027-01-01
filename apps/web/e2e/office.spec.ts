@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import { expectEasyPage, owner, picture, signIn } from './help';
 
 test('signing in is easy, and a mistake is explained', async ({ page }, info) => {
-	await page.goto('/sign-in');
+	await page.goto('/sign-in?with=email');
 	await expectEasyPage(page);
-	await picture(page, 'sign-in', info.project.name);
+	await picture(page, 'sign-in-email', info.project.name);
 	await page.getByLabel('Email').fill(owner.email);
 	await page.getByLabel('Password', { exact: true }).fill('wrong');
 	await page.getByRole('button', { name: 'Sign in' }).click();
@@ -32,6 +32,10 @@ test('every page is easy on this device', async ({ page }, info) => {
 		['brand', '/hq/brand'],
 		['look', '/hq/look?language=zu'],
 		['demo-requests', '/hq/demo-requests'],
+		['people', '/hq/people'],
+		['areas', '/hq/areas'],
+		['roles', '/hq/roles'],
+		['me', '/me'],
 	] as const) {
 		await page.goto(url);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

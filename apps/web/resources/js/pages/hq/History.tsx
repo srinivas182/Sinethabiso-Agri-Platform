@@ -1,17 +1,7 @@
 import { Link } from '@inertiajs/react';
-import {
-	Blocks,
-	Inbox,
-	Languages,
-	LogIn,
-	type LucideIcon,
-	Mic,
-	Palette,
-	Pencil,
-	Plug,
-	UserRound,
-} from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { Office } from '@/layouts/Office';
+import { happenings } from '@/lib/history';
 
 interface Entry {
 	id: string;
@@ -21,28 +11,6 @@ interface Entry {
 	subject: string;
 	reason: string | null;
 }
-
-const words: Record<string, { icon: LucideIcon; look: string; text: (subject: string) => string }> = {
-	'module.on': { icon: Blocks, look: 'bg-spinach text-white', text: (s) => `switched on ${s}` },
-	'module.off': { icon: Blocks, look: 'bg-tomato text-white', text: (s) => `switched off ${s}` },
-	'integration.saved': { icon: Plug, look: 'bg-beetroot text-white', text: (s) => `saved the keys of ${s}` },
-	'integration.removed': { icon: Plug, look: 'bg-tomato text-white', text: (s) => `erased the keys of ${s}` },
-	'person.signed-in': { icon: LogIn, look: 'bg-water text-white', text: () => 'signed in' },
-	'text.checked': { icon: Languages, look: 'bg-water text-white', text: (s) => `checked a text in ${s}` },
-	'voice.recorded': { icon: Mic, look: 'bg-beetroot text-white', text: (s) => `recorded a voice in ${s}` },
-	'voice.erased': { icon: Mic, look: 'bg-tomato text-white', text: (s) => `erased a recording in ${s}` },
-	'language.opened': { icon: Languages, look: 'bg-spinach text-white', text: (s) => `opened ${s}` },
-	'language.closed': { icon: Languages, look: 'bg-tomato text-white', text: (s) => `hid ${s}` },
-	'brand.changed': { icon: Palette, look: 'bg-maize text-soil', text: () => 'changed the brand' },
-	'demo-request.new': {
-		icon: Inbox,
-		look: 'bg-mist text-soil',
-		text: () => 'put a demo request back to new',
-	},
-	'demo-request.called': { icon: Inbox, look: 'bg-spinach text-white', text: () => 'called about a demo' },
-	'demo-request.done': { icon: Inbox, look: 'bg-spinach text-white', text: () => 'finished a demo request' },
-	'owner.made': { icon: UserRound, look: 'bg-maize text-soil', text: (s) => `made ${s} an owner` },
-};
 
 const day = new Intl.DateTimeFormat('en-ZA', { weekday: 'long', day: 'numeric', month: 'long' });
 const time = new Intl.DateTimeFormat('en-ZA', { hour: '2-digit', minute: '2-digit' });
@@ -67,7 +35,7 @@ export default function History({
 						{entries
 							.filter((entry) => day.format(new Date(entry.at)) === name)
 							.map((entry) => {
-								const word = words[entry.action] ?? {
+								const word = happenings[entry.action] ?? {
 									icon: Pencil,
 									look: 'bg-soil text-white',
 									text: (s: string) => `changed ${s}`,
