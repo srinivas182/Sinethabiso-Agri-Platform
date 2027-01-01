@@ -3,6 +3,7 @@
 namespace Modules\Weighing;
 
 use App\Platform\Languages\Languages;
+use App\Platform\Support\Code;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;

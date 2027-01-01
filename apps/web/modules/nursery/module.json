@@ -1,12 +1,15 @@
 {
     "key": "nursery",
     "name": "Nursery production",
-    "description": "Sowing plan, trays, batches and quality checks.",
+    "description": "Seeds, trays, jobs of the day and a check before seedlings leave.",
     "product": "nursery",
     "icon": "flower-2",
-    "needs": [],
-    "ready": false,
+    "needs": [
+        "crops"
+    ],
+    "ready": true,
     "onByDefault": false,
     "sprint": 13,
-    "order": 20
+    "order": 20,
+    "provider": "Modules\\Nursery\\NurseryServiceProvider"
 }

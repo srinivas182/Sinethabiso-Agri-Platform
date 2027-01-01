@@ -843,3 +843,84 @@ test('a round without network: a job from the office, and a visit', async ({ bro
 	await context.close();
 	expect(problems).toEqual([]);
 });
+
+test('a day in the nursery without network, and a second person lets plants leave', async ({
+	browser,
+}, info) => {
+	test.setTimeout(150_000);
+	const at = info.project.name;
+	const open = async () => {
+		const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+		return { context, page: await context.newPage() };
+	};
+	const problems: string[] = [];
+	const worker = await open();
+	const { page } = worker;
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0008');
+	await expect(page.getByRole('button', { name: 'The nursery today' })).toBeVisible();
+	await easy(page, 'nursery-home', at);
+	await worker.context.setOffline(true);
+	await press(page, 'The nursery today');
+	await expect(page.getByRole('heading', { name: 'River nursery' })).toBeVisible();
+	await easy(page, 'nursery-jobs', at);
+
+	// One press, and the job is gone. Also without network.
+	const jobs = page.getByRole('button', { name: /^(Done|Sow|Count|Move): / });
+	const before = await jobs.count();
+	await page
+		.getByRole('button', { name: /^Done: Water/ })
+		.first()
+		.click();
+	await expect(jobs).toHaveCount(before - 1);
+	const sow = page.getByRole('button', { name: /^Sow: / });
+	if ((await sow.count()) > 0) {
+		await sow.click();
+		await press(page, 'Save');
+		await expect(page.getByText('Choose a place.')).toBeVisible();
+		await answer(page, /^Warm room$/);
+		await easy(page, 'nursery-sow', at);
+		await press(page, 'Save');
+		await expect(jobs).toHaveCount(before - 2);
+	}
+	await page
+		.getByRole('button', { name: /^Avocado/ })
+		.first()
+		.click();
+	await easy(page, 'nursery-tree', at);
+	await press(page, 'Plants are gone');
+	await page.getByLabel('How many plants are gone?').fill('3');
+	await press(page, 'Save');
+	await expect(page.getByText('Choose why.')).toBeVisible();
+	await answer(page, /^Insects$/);
+	await easy(page, 'nursery-gone', at);
+	await press(page, 'Save');
+	await worker.context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+
+	// The officer never worked on these plants.
+	const officer = await open();
+	officer.page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(officer.page, '082 000 0009');
+	await easy(officer.page, 'nursery-officer', at);
+	await press(officer.page, 'Check plants');
+	const waiting = officer.page.getByRole('button', { name: /Ready (in|for|tomorrow)/ });
+	await easy(officer.page, 'nursery-checks', at);
+	await waiting.first().click();
+	for (const one of ['Roots', 'Leaves', 'No insects', 'Size'])
+		await officer.page.getByRole('radio', { name: `${one}: good` }).click();
+	await officer.page.getByRole('radio', { name: 'Strong: not good' }).click();
+	await expect(officer.page.getByRole('button', { name: 'Stop these plants' })).toBeVisible();
+	await officer.page.getByRole('radio', { name: 'Strong: good' }).click();
+	await easy(officer.page, 'nursery-check', at);
+	await press(officer.page, 'They may leave');
+	await expect(officer.page.getByRole('heading', { name: 'Check plants' })).toBeVisible();
+	await press(officer.page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(officer.page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({
+		timeout: 20_000,
+	});
+	expect(problems).toEqual([]);
+	await worker.context.close();
+	await officer.context.close();
+});

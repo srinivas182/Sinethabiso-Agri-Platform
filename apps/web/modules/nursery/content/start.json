@@ -1,0 +1,20 @@
+{
+	"ways": {
+		"spinach": { "cells": 200, "sprout_days": 8, "sprout_percent": 80, "ready_days": 35, "harden_days": 7, "hold_days": 10, "feed_every": 7 },
+		"cabbage": { "cells": 200, "sprout_days": 7, "sprout_percent": 85, "ready_days": 42, "harden_days": 7, "hold_days": 10, "feed_every": 7 },
+		"tomato": { "cells": 128, "sprout_days": 9, "sprout_percent": 85, "ready_days": 40, "harden_days": 7, "hold_days": 8, "feed_every": 7 },
+		"onion": { "cells": 200, "sprout_days": 12, "sprout_percent": 75, "ready_days": 56, "harden_days": 7, "hold_days": 14, "feed_every": 10 },
+		"pumpkin": { "cells": 72, "sprout_days": 7, "sprout_percent": 85, "ready_days": 24, "harden_days": 5, "hold_days": 5, "feed_every": 7 },
+		"avocado": { "cells": 1, "sprout_days": 60, "sprout_percent": 75, "ready_days": 540, "harden_days": 30, "hold_days": 180, "feed_every": 30,
+			"steps": [
+				{ "key": "graft", "name": "Graft", "picture": "scissors", "day": 240 },
+				{ "key": "look", "name": "Did the graft take?", "picture": "star", "day": 285 },
+				{ "key": "stake", "name": "Tie to a stick and cut low shoots", "picture": "scissors", "day": 360 }
+			] },
+		"peach": { "cells": 1, "sprout_days": 45, "sprout_percent": 70, "ready_days": 420, "harden_days": 30, "hold_days": 150, "feed_every": 30,
+			"steps": [
+				{ "key": "graft", "name": "Put in the bud", "picture": "scissors", "day": 210 },
+				{ "key": "look", "name": "Did the bud take?", "picture": "star", "day": 240 }
+			] }
+	}
+}

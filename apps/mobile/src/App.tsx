@@ -14,6 +14,7 @@ import { Grade } from './screens/Grade';
 import { Home } from './screens/Home';
 import { Lesson } from './screens/Lesson';
 import { New } from './screens/New';
+import { Batch, Nursery } from './screens/Nursery';
 import { Outbox } from './screens/Outbox';
 import { Round, Visit } from './screens/Round';
 import { PinScreen, SignIn } from './screens/SignIn';
@@ -38,6 +39,8 @@ export type Place =
 	| { name: 'slips' }
 	| { name: 'slip'; farmer: string; number: string; fresh?: boolean }
 	| { name: 'grade' }
+	| { name: 'nursery' }
+	| { name: 'batch'; id: string }
 	| { name: 'told' }
 	| { name: 'lessons' }
 	| { name: 'lesson'; id: string; farmer?: string }
@@ -96,6 +99,8 @@ function Screens() {
 					<Slip key={now.number} go={go} farmer={now.farmer} number={now.number} fresh={now.fresh} />
 				)}
 				{now.name === 'grade' && <Grade go={go} />}
+				{now.name === 'nursery' && <Nursery go={go} />}
+				{now.name === 'batch' && <Batch key={now.id} go={go} id={now.id} />}
 				{now.name === 'told' && <Told go={go} />}
 				{now.name === 'outbox' && <Outbox go={go} />}
 				{now.name === 'training' && <Training go={go} />}

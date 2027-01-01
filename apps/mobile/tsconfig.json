@@ -7,7 +7,7 @@
 		"skipLibCheck": true,
 		"resolveJsonModule": true,
 		"types": ["node"],
-		"paths": { "@/*": ["./src/*"], "@art": ["../web/resources/js/art/art.ts"] }
+		"paths": { "@/*": ["./src/*"], "@art": ["../web/resources/js/art/art.ts"], "@nursery": ["../web/resources/js/lib/nursery.ts"] }
 	},
 	"include": ["src", "index.ts", "*.config.ts"]
 }

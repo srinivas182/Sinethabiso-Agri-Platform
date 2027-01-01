@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import type { Go } from '@/App';
 import { cleanId } from '@/core/id-number';
+import type { NurseryWork } from '@/core/nursery';
 import type { WorkRow } from '@/core/types';
 import { useField, useStored } from '@/state';
 import { Btn, Chip, Field, Head, Title, Txt } from '@/ui/parts';
@@ -10,6 +11,18 @@ import { c } from '@/ui/theme';
 import { Frame, Sheet } from './Frame';
 import { care, factNames, factText, jobs, kilos, purposeNames, seen, sick, states, when } from './words';
 
+const nurseryWork: Record<NurseryWork['kind'], string> = {
+	'nursery.water': 'Water',
+	'nursery.sow': 'Sown',
+	'nursery.feed': 'Feed',
+	'nursery.spray': 'Spray',
+	'nursery.count': 'Plants counted',
+	'nursery.move': 'Moved',
+	'nursery.step': 'Work on trees',
+	'nursery.lose': 'Plants are gone',
+	'nursery.check': 'Check of plants',
+};
+const isNursery = (work: WorkRow): work is Extract<WorkRow, NurseryWork> => work.kind in nurseryWork;
 const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.add') return 'New training day';
 	if (work.kind === 'training.done') return 'Training finished';
@@ -22,6 +35,7 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
+	if (isNursery(work)) return nurseryWork[work.kind];
 	if (work.kind === 'weigh.add')
 		return `${work.data.crates.length} ${work.data.crates.length === 1 ? 'crate' : 'crates'} weighed. Slip ${work.data.number}`;
 	if (work.kind === 'weigh.change') return `Slip ${work.data.number} is wrong`;
@@ -169,9 +183,17 @@ export function Outbox({ go }: { go: Go }) {
 				(await one.days()).map((day) => [day.id, `${when(day.day)}, ${day.place}`]),
 			) as Record<string, string>,
 	);
+	const plants = useStored(async (one) => {
+		const known = await one.news('nursery');
+		return Object.fromEntries([
+			...(known?.places ?? []).map((row) => [row.id, row.name]),
+			...(known?.batches ?? []).map((row) => [row.id, `${row.name}, ${row.code}`]),
+		]) as Record<string, string>;
+	});
 	if (!work || !photos || !names) return <Frame go={go}>{null}</Frame>;
 	const waiting = work.filter((one) => one.state === 'waiting');
-	const name = (id: string) => days?.[id] ?? (/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
+	const name = (id: string) =>
+		days?.[id] ?? plants?.[id] ?? (/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
 	const title = (one: WorkRow) => (one.kind === 'job.done' ? one.data.title : name(one.farmer));
 	const nothing = work.length + photos.length === 0;
 	return (

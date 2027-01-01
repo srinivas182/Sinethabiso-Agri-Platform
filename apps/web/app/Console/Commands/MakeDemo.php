@@ -23,6 +23,7 @@ use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Livestock;
 use Modules\Messages;
+use Modules\Nursery;
 use Modules\Training\Advice;
 use Modules\Training\Lesson;
 use Modules\Training\Needs;
@@ -144,6 +145,10 @@ class MakeDemo extends Command
             }
         }
         $this->office($places['region'], $places['ward']);
+        if (! $modules->isOn('nursery')) {
+            $modules->switch('nursery', true);
+        }
+        $this->nursery($places['region'], $places['ward'], Area::where('parent_id', $places['province']->id)->where('name', 'Region 6')->sole());
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -251,6 +256,69 @@ class MakeDemo extends Command
     }
 
     /** Messages that were not really sent, weeks that wards sent, months that were kept, and what is wrong now. */
+    private function nursery(Area $region, Area $ward, Area $next): void
+    {
+        if (Nursery\Nursery::exists()) {
+            return;
+        }
+        app(Nursery\StartContent::class)->add();
+        $crop = fn (string $key): Crops\Crop => Crops\Crop::where('key', $key)->sole();
+        Nursery\Way::where('crop_id', '!=', $crop('pumpkin')->id)->update(['published_at' => now(), 'checked_by' => 'Demo']);
+        $do = app(Nursery\Growing::class);
+        $boss = User::where('email', 'nursery-manager@example.com')->sole();
+        $worker = User::where('email', 'nursery-worker@example.com')->sole();
+        $eyes = User::where('email', 'seedling-quality-officer@example.com')->sole();
+        $home = $do->addNursery($boss, $region, 'River nursery');
+        foreach (['warm' => ['Warm room', 120], 'tunnel' => ['Tunnel 1', 160], 'shade' => ['Shade cloth', 100], 'open' => ['Tree field', 600]] as $kind => [$name, $trays]) {
+            $at[$kind] = $do->addPlace($boss, $home, ['name' => $name, 'kind' => $kind, 'trays' => $trays]);
+        }
+        foreach (['spinach' => ['SP-4471', 60000, 90], 'cabbage' => ['CB-2210', 40000, 88], 'tomato' => ['TM-0934', 20000, 85], 'onion' => ['ON-7718', 24000, 75], 'avocado' => ['AV-0107', 600, 75]] as $key => [$number, $seeds, $percent]) {
+            $lot[$key] = $do->addLot($boss, $home, ['crop_id' => $crop($key)->id, 'number' => $number, 'supplier' => 'Example Seeds', 'seeds' => $seeds, 'percent' => $percent, 'best_before' => today()->addMonths(9)->toDateString()]);
+        }
+        $sow = fn (string $key, int $trays, int $days, string $where): Nursery\Batch => $do->sow($worker, $do->plan($boss, $home, $crop($key), ['trays' => $trays, 'day' => today()->subDays($days)->toDateString()]), ['lot' => $lot[$key]->id, 'place' => $at[$where]->id, 'trays' => $trays], today()->subDays($days));
+        $good = array_fill_keys(Nursery\Growing::POINTS, true);
+
+        $ready = $sow('spinach', 40, 38, 'shade');
+        $do->count($worker, $ready, 7150, today()->subDays(29));
+        $do->lose($worker, $ready, 210, 'dry', today()->subDays(15));
+        $do->feed($worker, $ready, today()->subDays(6));
+        $do->check($eyes, $ready, ['points' => $good, 'result' => 'yes']);
+        $wait = $sow('cabbage', 30, 40, 'shade');
+        $do->count($worker, $wait, 5240, today()->subDays(32));
+        $do->feed($worker, $wait, today()->subDays(2));
+        $half = $sow('spinach', 45, 20, 'tunnel');
+        $do->count($worker, $half, 8020, today()->subDays(11));
+        $do->feed($worker, $half, today()->subDays(7));
+        $do->count($worker, $tomato = $sow('tomato', 24, 36, 'tunnel'), 2580, today()->subDays(24));
+        $do->feed($worker, $tomato, today()->subDays(3));
+        $sow('onion', 30, 13, 'warm');
+        $sow('spinach', 35, 3, 'warm');
+        $tree = $sow('avocado', 400, 290, 'open');
+        $do->count($worker, $tree, 302, today()->subDays(225));
+        $do->step($worker, $tree, 'graft', null, today()->subDays(47));
+        $do->feed($worker, $tree, today()->subDays(12));
+        $do->plan($boss, $home, $crop('cabbage'), ['trays' => 20, 'day' => today()->subDay()->toDateString()]);
+        $do->plan($boss, $home, $crop('tomato'), ['trays' => 25, 'day' => today()->addDays(4)->toDateString()]);
+        foreach ([$at['tunnel'], $at['open']] as $place) {
+            $do->water($worker, $place, today()->subDay());
+        }
+        $do->water($worker, $at['warm'], today());
+
+        $others = Area::where('parent_id', $region->id)->where('name', '!=', $ward->name)->orderBy('name')->get();
+        foreach ([[$ward, 'spinach', 0, 3800], [$ward, 'cabbage', 1, 2600], [$ward, 'tomato', 2, 1200], [$others[0], 'spinach', 3, 7400], [$others[1], 'spinach', 4, 8600], [$others[0], 'cabbage', 8, 4200], [$others[1], 'tomato', 7, 3100], [$others[2], 'onion', 9, 9000]] as [$area, $key, $week, $plants]) {
+            $do->need($boss, $area, $crop($key), today()->addWeeks($week)->toDateString(), $plants);
+        }
+
+        // The neighbours have more spinach than they need.
+        $other = $do->addNursery($boss, $next, 'Hill nursery');
+        $bench = $do->addPlace($boss, $other, ['name' => 'Tunnel A', 'kind' => 'tunnel', 'trays' => 200]);
+        $seed = $do->addLot($boss, $other, ['crop_id' => $crop('spinach')->id, 'number' => 'SP-4502', 'seeds' => 40000, 'percent' => 90, 'best_before' => today()->addYear()->toDateString()]);
+        $much = $do->sow($worker, $do->plan($boss, $other, $crop('spinach'), ['trays' => 90, 'day' => today()->subDays(10)->toDateString()]), ['lot' => $seed->id, 'place' => $bench->id, 'trays' => 90], today()->subDays(10));
+        $do->count($worker, $much, 16200, today()->subDay());
+        $do->water($worker, $bench, today());
+        $do->need($boss, $next, $crop('spinach'), today()->addWeeks(4)->toDateString(), 8000);
+    }
+
     private function office(Area $region, Area $ward): void
     {
         if (Messages\Message::query()->exists()) {

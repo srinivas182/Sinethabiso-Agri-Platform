@@ -2,7 +2,7 @@
 	"expo": {
 		"name": "Tshala Field",
 		"slug": "tshala-field",
-		"version": "0.12.0",
+		"version": "0.13.0",
 		"scheme": "tshala",
 		"orientation": "default",
 		"userInterfaceStyle": "light",
@@ -34,7 +34,7 @@
 				"android.permission.WRITE_EXTERNAL_STORAGE",
 				"android.permission.SYSTEM_ALERT_WINDOW"
 			],
-			"versionCode": 12
+			"versionCode": 13
 		},
 		"ios": {
 			"bundleIdentifier": "app.tshala.field",
@@ -73,7 +73,7 @@
 			[
 				"expo-camera",
 				{
-					"cameraPermission": "To take a photo of a farmer, after the farmer said yes, and to read the code on a farmer card.",
+					"cameraPermission": "To take a photo of a farmer, after the farmer said yes, and to read the code on a farmer card or a tray.",
 					"microphonePermission": false,
 					"recordAudioAndroid": false
 				}
