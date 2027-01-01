@@ -133,6 +133,7 @@ class Farm
         if ($old !== null) {
             Storage::delete($old);
         }
+        event(new PhotoKept($problem));
     }
 
     public function answer(User $by, Problem $problem, string $answer, bool $solved): void

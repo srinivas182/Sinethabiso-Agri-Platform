@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAnimals, fewer, groupStage } from './animals';
 import { type Api, Offline, SignedOut } from './api';
+import { sureness } from './eyes';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { cleanId, cleanPhone } from './id-number';
 import { easyPin, Pin } from './pin';
@@ -596,11 +597,37 @@ describe('the farm', () => {
 		expect((await store.farmer('nomsa'))?.farm?.plantings[0]?.kg).toBe(3);
 		expect((await store.farmer('nomsa'))?.photo).toBe(false);
 	});
+	it('asks the photo AI without network, and the answer of the officer is what stays', async () => {
+		await store.receive(page([atServer()]));
+		await store.farm(planted);
+		await store.farm(worms, 'plant', true);
+		expect((await store.farmer('nomsa'))?.seen?.w1?.status).toBe('waiting');
+		expect(await store.waitsForEyes()).toBe(true);
+		server.pages = [page([])];
+		await sync.now();
+		expect(server.order.map((one) => one.split(':')[0])).toEqual([
+			'planting.add',
+			'crop.problem',
+			'photo.ask',
+		]);
+		expect(server.photos).toEqual(['problem:w1']);
+		await store.farm({
+			kind: 'photo.decide',
+			data: { ...f, problem: 'w1', right: 'none', answer: 'Give less water' },
+		});
+		const nomsa = await store.farmer('nomsa');
+		expect(nomsa?.seen?.w1?.right).toBe('none');
+		expect(nomsa?.farm?.plantings[0]?.problems[0]?.answer).toBe('Give less water');
+		// Without a photo there is nothing to ask.
+		await store.farm({ ...worms, data: { ...worms.data, id: 'w2' } }, null, true);
+		expect((await store.farmer('nomsa'))?.seen?.w2).toBeUndefined();
+		expect([39, 40, 70].map(sureness)).toEqual(['Not sure', 'Maybe', 'Quite sure']);
+	});
 	it('throws a refused planting away with everything that hangs on it', async () => {
 		await store.receive(page([atServer()]));
 		server.answers = (item) => ({ status: item.kind === 'planting.add' ? 'refused' : 'done' });
 		await store.farm(planted);
-		await store.farm(worms, 'plant');
+		await store.farm(worms, 'plant', true);
 		await store
 			.nextWork(1)
 			.then((items) => server.api.send(items))

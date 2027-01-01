@@ -21,6 +21,7 @@ import {
 	Palette,
 	Plug,
 	Scale,
+	ScanEye,
 	Shapes,
 	Sprout,
 	Target,
@@ -144,6 +145,14 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-spinach text-white',
 				module: 'crops',
 				may: 'crops.manage',
+			},
+			{
+				href: '/hq/photo-ai',
+				name: 'Photo AI',
+				icon: ScanEye,
+				tile: 'bg-water text-white',
+				module: 'photo-ai',
+				may: ['crops.manage', 'integrations.manage'],
 			},
 			{
 				href: '/hq/animals',

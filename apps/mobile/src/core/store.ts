@@ -1,4 +1,5 @@
 import { applyAnimals, isAnimals } from './animals';
+import { applyPhoto, isPhoto } from './eyes';
 import { applyFarm, isFarm } from './farm';
 import { applyVisit, inOrder, isVisit } from './round';
 import type {
@@ -14,6 +15,7 @@ import type {
 	NewFarmer,
 	News,
 	Page,
+	PhotoWork,
 	Product,
 	Purpose,
 	Result,
@@ -134,6 +136,7 @@ function apply(
 		const farm = applyFarm(farmer.farm, work as FarmWork, by, farmer.answers.place === true);
 		return { ...farmer, farm };
 	}
+	if (isPhoto(work.kind)) return applyPhoto(farmer, work as PhotoWork, by);
 	if (isWeighing(work.kind)) {
 		const slips = applySlips(farmer, work as WeighWork, products, by, work.at ?? '');
 		return { ...farmer, slips };
@@ -336,15 +339,25 @@ export class Store {
 	// The farm
 
 	/** Writes down what grows or lives there, with a photo when there is one. */
-	farm(work: FarmWork | AnimalWork, photo: string | null = null) {
+	farm(work: FarmWork | AnimalWork | PhotoWork, photo: string | null = null, askAi = false) {
 		return this.write(async () => {
 			await this.note(work, work.data.farmer);
+			if (photo && askAi && work.kind === 'crop.problem') {
+				const { farmer, id } = work.data;
+				await this.note({ kind: 'photo.ask', data: { farmer, problem: id, no_person: true } }, farmer);
+			}
 			if (photo && work.kind === 'crop.problem')
 				await this.putPhoto(work.data.farmer, photo, `problem:${work.data.id}`);
 			if (photo && work.kind === 'animals.problem')
 				await this.putPhoto(work.data.farmer, photo, `animal:${work.data.id}`);
 			await this.refresh(work.data.farmer);
 		});
+	}
+
+	/** Somebody asked the photo AI, and the answer is not on this phone yet. */
+	async waitsForEyes(): Promise<boolean> {
+		const rows = await this.db.all(`SELECT id FROM farmers WHERE local LIKE '%"status":"waiting"%' LIMIT 1`);
+		return rows.length > 0;
 	}
 
 	// Visits and jobs
@@ -582,6 +595,10 @@ export class Store {
 					)
 						gone.push(one);
 			}
+			// The question to the photo AI goes with its problem.
+			const problems = gone.flatMap((one) => (one.kind === 'crop.problem' ? [one.data.id] : []));
+			for (const one of await this.work(undefined, row.farmer))
+				if (one !== row && 'problem' in one.data && problems.includes(one.data.problem)) gone.push(one);
 			for (const one of gone) {
 				const about = photoOf(one);
 				if (one !== row) await this.db.run('DELETE FROM work WHERE id = ?', [one.id]);

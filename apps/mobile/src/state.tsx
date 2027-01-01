@@ -81,6 +81,9 @@ export function FieldProvider({ children }: { children: ReactNode }) {
 	const runner = useRef<Sync | null>(null);
 	const phaseNow = useRef(phase);
 	phaseNow.current = phase;
+	const looks = useRef(0);
+	const later = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const again = useRef<() => Promise<unknown>>(async () => {});
 
 	const openStore = useCallback(async () => {
 		const next = new Store(await openDb(), newId);
@@ -130,9 +133,22 @@ export function FieldProvider({ children }: { children: ReactNode }) {
 		}
 		const saved = await store.current?.meta('packs');
 		if (saved) setPacks(JSON.parse(saved));
-		if (result === 'fresh') void keepVoices();
+		if (result === 'fresh') {
+			void keepVoices();
+			// The photo AI needs a few seconds. We look a few times, and after that every minute like always.
+			if (!(await store.current?.waitsForEyes())) looks.current = 0;
+			else if (looks.current < 4) {
+				clearTimeout(later.current);
+				later.current = setTimeout(
+					() => phaseNow.current === 'open' && void again.current(),
+					4000 * 2 ** looks.current,
+				);
+				looks.current += 1;
+			}
+		}
 		return result;
 	}, [api, erase, keepVoices]);
+	again.current = sync;
 
 	useEffect(() => {
 		(async () => {
@@ -164,6 +180,7 @@ export function FieldProvider({ children }: { children: ReactNode }) {
 			network.remove();
 			front.remove();
 			clearInterval(timer);
+			clearTimeout(later.current);
 		};
 	}, [sync]);
 

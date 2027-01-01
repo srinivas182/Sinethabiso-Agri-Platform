@@ -133,3 +133,60 @@ test('an administrator checks growing times and adds a spray', async ({ page }, 
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByText(`Bottle ${info.project.name}`)).toBeVisible();
 });
+
+test('the photo AI gives ideas, the officer decides, and the farmer sees the officer', async ({
+	page,
+}, info) => {
+	const shot = (name: string) => picture(page, name, info.project.name);
+	const who = { computer: 'Nomsa Dlamini', tablet: 'Gogo Maseko', 'small phone': 'Bheki Mthembu' }[
+		info.project.name
+	];
+	await signIn(page, 'field-officer@example.com', /home/);
+	await page.goto('/hq/crops/problems');
+	const card = page
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('link', { name: who, exact: true }), hasText: 'Brown rings' });
+	await card.getByRole('button', { name: 'What could it be?' }).click();
+	await card.getByRole('button', { name: 'Yes, a person' }).click();
+	await expect(card.getByText('Then it stays here.')).toBeVisible();
+	await page.reload();
+	await card.getByRole('button', { name: 'What could it be?' }).click();
+	await expect(card.getByText('Look at the photo. Is a person in it?')).toBeVisible();
+	await expectEasyPage(page);
+	await shot('photo-ask');
+	await card.getByRole('button', { name: 'No, only the plant' }).click();
+	await expect(card.getByText('It can be wrong. What do you see?')).toBeVisible({ timeout: 20_000 });
+	await expect(card.getByText('Example, not real')).toBeVisible();
+	await expectEasyPage(page);
+	await shot('photo-ideas');
+	await card.getByRole('button', { name: /^Early blight/ }).click();
+	const answer = card.getByRole('textbox');
+	await expect(answer).toHaveValue('It looks like early blight. ');
+	await card.getByRole('button', { name: /^Septoria leaf spot/ }).click();
+	await expect(answer).toHaveValue('It looks like septoria leaf spot. ');
+	await answer.press('End');
+	await answer.pressSequentially('Take the sick leaves off.');
+	await expect(card.getByText('Sipho checked it.')).toBeVisible();
+	await expectEasyPage(page);
+	await shot('photo-checked');
+	await card.getByRole('button', { name: 'Send the answer' }).click();
+	await expect(page.getByText('The farmer sees your answer')).toBeVisible();
+	// Nobody asks a service that does not know the crop.
+	await expect(
+		page
+			.getByRole('listitem')
+			.filter({ hasText: 'Jabu Ndlovu' })
+			.getByText('It does not know this crop yet.'),
+	).toBeVisible();
+});
+
+test('an administrator sees if the photo AI is worth it', async ({ page }, info) => {
+	await signIn(page, 'programme-administrator@example.com', /home/);
+	await page.goto('/hq/photo-ai');
+	await expect(page.getByRole('heading', { name: 'It does not know these' })).toBeVisible();
+	await page.getByLabel('At most in a month').fill('300');
+	await page.getByRole('button', { name: 'Save the limit' }).click();
+	await expect(page.getByText('The limit is saved')).toBeVisible();
+	await expectEasyPage(page);
+	await picture(page, 'photo-ai', info.project.name);
+});

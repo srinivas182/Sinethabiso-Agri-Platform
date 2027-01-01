@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\KeepSafe;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLanguage;
+use App\Http\Middleware\StartSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
-        $middleware->web(append: [SetLanguage::class, KeepSafe::class, HandleInertiaRequests::class]);
+        $middleware->web(append: [SetLanguage::class, KeepSafe::class, HandleInertiaRequests::class], replace: [Illuminate\Session\Middleware\StartSession::class => StartSession::class]);
         $middleware->alias(['module' => EnsureModuleIsOn::class, 'may' => EnsureMay::class]);
         $middleware->redirectUsersTo('/home');
         // Only our own proxy in front of the containers may say who the visitor is.

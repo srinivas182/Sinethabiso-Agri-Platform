@@ -38,6 +38,8 @@ export interface Farmer extends Facts {
 	animals?: Group[] | null;
 	/** The last visit. */
 	visit?: Visited | null;
+	/** What the photo AI saw, by problem. Only officers get this. */
+	seen?: Record<string, Seen> | null;
 	/** The last five. */
 	slips?: Slip[] | null;
 }
@@ -63,6 +65,7 @@ export type Work =
 	| AnimalWork
 	| WeighWork
 	| RoundWork
+	| PhotoWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
 export type Corner = [number, number];
@@ -316,6 +319,20 @@ export interface Job {
 	late: boolean;
 	farmer: { id: string; name: string; phone: string | null } | null;
 }
+export interface Seen {
+	status: 'waiting' | 'done' | 'failed';
+	message: string | null;
+	/** Not a real answer, only for showing. */
+	example: boolean;
+	suggestions: { key: string; name: string; latin: string | null; sure: number }[];
+	/** What the officer chose, or "none". */
+	right: string | null;
+	by: string | null;
+}
+/** The photo AI. It only gives ideas to the officer. */
+export type PhotoWork =
+	| { kind: 'photo.ask'; data: { farmer: string; problem: string; no_person: true } }
+	| { kind: 'photo.decide'; data: { farmer: string; problem: string; right: string; answer: string } };
 export type RoundWork =
 	| {
 			kind: 'visit.add';
@@ -398,6 +415,7 @@ export interface News {
 		/** Many deaths on several farms of a ward. */
 		alarms: { id: string; ward: string; about: 'birds' | 'fish'; farms: number }[];
 	};
+	photoAi: { name: string; example: boolean; crops: string[] };
 	round: { visits: boolean; every: number; jobs: Job[] };
 	weighing: {
 		weigh: boolean;
