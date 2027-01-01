@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** From the nation down to one ward: the same page on each level, a sheet to print, and a wall for a meeting. */
 class TodayController
@@ -39,6 +40,28 @@ class TodayController
     public function report(Request $request, Area $area): Response
     {
         return Inertia::render('wards/Report', [...$this->page($request, $area), 'made' => now()->toIso8601String()]);
+    }
+
+    /** The areas below as a list for a spreadsheet. */
+    public function table(Request $request, Area $area): StreamedResponse
+    {
+        $page = $this->page($request, $area);
+        // A name that starts with = or + would be a formula in a spreadsheet.
+        $safe = fn (mixed $one): string => preg_match('/^[=+\-@\t\r]/', (string) $one) === 1 && ! is_numeric($one) ? "'".$one : (string) $one;
+
+        return response()->streamDownload(function () use ($page, $safe): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fwrite($out, "\u{FEFF}");
+            $keys = array_column($page['measures'], 'name', 'key');
+            fputcsv($out, ['Name', 'State', 'Farmers', 'Field officers', 'Wards', ...array_map(fn (string $one): string => "{$one} %", array_values($keys))], escape: '');
+            foreach ($page['children'] as $one) {
+                fputcsv($out, array_map($safe, [$one['name'], ['bad' => 'Needs help', 'watch' => 'Watch', 'good' => 'Good', 'none' => 'Too small to compare'][$one['state']], $one['farmers'], $one['officers'], $one['wards'], ...array_map(fn (string $key) => $one['measures'][$key][0] ?? '', array_keys($keys))]), escape: '');
+            }
+            fclose($out);
+        }, str($area->name)->slug().'-'.today()->toDateString().'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Large, for a screen in a meeting room. It looks for news by itself. */

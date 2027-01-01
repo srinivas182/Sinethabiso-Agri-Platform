@@ -3,6 +3,7 @@
 namespace Modules\Livestock;
 
 use App\Models\User;
+use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
@@ -10,14 +11,21 @@ use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Farmers\FarmerMerged;
 
 class LivestockServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts, WardParts $wards): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
     {
+        $alerts->find('livestock', function (): iterable {
+            // Two days is what we promise.
+            foreach (DB::table('animal_problems')->join('areas', 'areas.path', '=', 'animal_problems.area_path')->whereNull('animal_problems.closed_at')->whereNull('animal_problems.answered_at')->where('animal_problems.created_at', '<', now()->subDays(2))->groupBy('areas.id', 'areas.name')->selectRaw('areas.id, areas.name, count(*) AS n')->get() as $one) {
+                yield ['key' => "livestock-help:{$one->id}", 'kind' => 'help', 'area' => $one->id, 'tone' => 'bad', 'picture' => 'sick', 'title' => $one->n === 1 ? "One farmer in {$one->name} waits 2 days for help with animals." : "{$one->n} farmers in {$one->name} wait 2 days for help with animals.", 'text' => 'Answer the oldest first', 'href' => '/hq/animals/problems'];
+            }
+        });
         $phone = fn (): PhoneAnimals => $this->app->make(PhoneAnimals::class);
         foreach (['add', 'day', 'medicine', 'problem', 'end'] as $about) {
             $parts->work('livestock', "animals.{$about}", fn ($me, $data) => $phone()->do($about, $me, $data));

@@ -120,7 +120,7 @@ it('shows a ward manager the day on one page, the most important thing on top', 
     visited(neighbour('Nomsa'), 40);
     $this->actingAs($this->boss)->get('/hq/wards')->assertRedirect("/hq/wards/{$ward->id}");
     $this->get("/hq/wards/{$ward->id}")->assertInertia(fn (Page $page) => $page->component('wards/Show')->where('lead', '2 farmers were not asked everything.')->where('state', 'none')
-        ->where('toVisit.0.name', 'Thandi')->where('numbers.farmers', 2)->where('numbers.visited', 0)->where('can', ['jobs' => true, 'farmers' => true])->has('team', 2));
+        ->where('toVisit.0.name', 'Thandi')->where('numbers.farmers', 2)->where('numbers.visited', 0)->where('can', ['jobs' => true, 'farmers' => true, 'farms' => false])->has('team', 2));
 
     app(Rounds::class)->give($this->boss, $ward, ['kind' => 'call', 'for' => $this->sipho->id, 'farmer' => $thandi->id, 'due' => '2027-01-15']);
     DB::table('animal_alarms')->insert(['id' => (string) Str::uuid7(), 'area_id' => $ward->id, 'area_path' => $ward->path, 'about' => 'birds', 'farms' => 3, 'created_at' => now(), 'updated_at' => now()]);

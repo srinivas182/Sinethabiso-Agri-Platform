@@ -43,7 +43,7 @@ interface Props {
 				late: number;
 		  }[]
 		| null;
-	can: { jobs: boolean; farmers: boolean };
+	can: { jobs: boolean; farmers: boolean; farms: boolean };
 }
 const tones = { bad: 'bg-tomato text-white', wait: 'bg-maize', good: 'bg-mist' };
 const number = (value: number) => Math.round(value).toLocaleString('en-ZA');
@@ -100,7 +100,7 @@ export default function Show(props: Props) {
 	return (
 		<Office title={ward.name} lead={lead}>
 			<AreaLine line={props.line} />
-			<WardTabs at="today" ward={ward} many={props.many} map={can.farmers} />
+			<WardTabs at="today" ward={ward} many={props.many} map={can.farmers} farms={can.farms} />
 			{waiting.length > 0 && (
 				<section className="mb-9">
 					<h2 className="mb-3 text-2xl">What waits</h2>

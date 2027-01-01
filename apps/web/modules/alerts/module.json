@@ -1,0 +1,15 @@
+{
+    "key": "alerts",
+    "name": "Alerts and reports",
+    "description": "Tells the right person when something goes wrong, and sends reports by itself.",
+    "product": "control",
+    "icon": "bell",
+    "needs": [
+        "dashboards"
+    ],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 12,
+    "order": 51,
+    "provider": "Modules\\Alerts\\AlertsServiceProvider"
+}

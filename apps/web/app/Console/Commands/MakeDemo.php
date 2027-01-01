@@ -16,11 +16,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\Alerts;
 use Modules\Crops;
 use Modules\Dashboards;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Livestock;
+use Modules\Messages;
 use Modules\Training\Advice;
 use Modules\Training\Lesson;
 use Modules\Training\Needs;
@@ -97,8 +99,8 @@ class MakeDemo extends Command
         $vusi = User::firstOrCreate(['email' => 'third-officer@example.com'], ['name' => 'Vusi', 'phone' => '+27820000041', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $vusi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
-        $themba = User::firstOrCreate(['email' => 'fourth-officer@example.com'], ['name' => 'Themba', 'phone' => '+27820000042', 'password' => self::PASSWORD]);
-        Assignment::firstOrCreate(['user_id' => $themba->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+        $lwazi = User::firstOrCreate(['email' => 'fourth-officer@example.com'], ['name' => 'Lwazi', 'phone' => '+27820000042', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $lwazi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
         if (! $modules->isOn('field-app')) {
             $modules->switch('field-app', true);
@@ -136,6 +138,12 @@ class MakeDemo extends Command
             }
         }
         $this->wards($places['region'], $places['ward']);
+        foreach (['messages', 'alerts'] as $module) {
+            if (! $modules->isOn($module)) {
+                $modules->switch($module, true);
+            }
+        }
+        $this->office($places['region'], $places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -240,6 +248,41 @@ class MakeDemo extends Command
                 'from_on' => today()->subMonth()->startOfMonth()->toDateString(), 'to_on' => today()->addMonths(3)->endOfMonth()->toDateString(), 'amount' => $kg, 'set_by' => 'Ayanda',
             ]);
         }
+    }
+
+    /** Messages that were not really sent, weeks that wards sent, months that were kept, and what is wrong now. */
+    private function office(Area $region, Area $ward): void
+    {
+        if (Messages\Message::query()->exists()) {
+            return;
+        }
+        // The example answers at once and by itself. It never runs in production.
+        app(Settings::class)->put('messages.example', true);
+        app(Settings::class)->put('messages.price', 25);
+        app(Settings::class)->put('reports.since', Alerts\Reports::week()->toDateString());
+        $queue = config('queue.default');
+        config(['queue.default' => 'sync']);
+        $boss = User::where('email', 'ward-manager@example.com')->sole();
+        $messages = app(Messages\Messages::class);
+        // Without a person and "urgent", so that the demo has it at once, also on a Sunday.
+        $sent = $messages->write(null, $ward, ['topic' => 'harvest', 'farms' => [], 'texts' => ['en' => 'We buy spinach on Friday from 08:00 at the school. Bring your farmer card.'], 'urgent' => true, 'at' => null]);
+        $sent->refresh()->update(['urgent' => false, 'made_by' => $boss->name, 'made_by_id' => $boss->id]);
+        $thandi = Farmer::where('name', 'Thandi')->sole();
+        $messages->heard('demo-1', (string) $thandi->phone, 'Can you fetch my eggs too?');
+
+        Area::query()->update(['created_at' => now()->subMonths(4)]);
+        foreach (Area::where('parent_id', $region->id)->whereKeyNot($ward->id)->where('level', 'ward')->limit(1)->get() as $other) {
+            $who = User::firstOrCreate(['email' => 'other-ward-manager@example.com'], ['name' => 'Mandla', 'phone' => '+27820000050', 'password' => self::PASSWORD]);
+            Assignment::firstOrCreate(['user_id' => $who->id, 'role' => 'ward-manager', 'area_id' => $other->id]);
+            app(Alerts\Reports::class)->send($who, $other, 'Twelve farmers planted cabbage.', 'The pump at the school is broken. We need a repair before Monday.');
+        }
+        foreach (Area::where('level', '!=', 'ward')->get() as $area) {
+            foreach (['month', 'quarter'] as $every) {
+                app(Alerts\Reports::class)->keep($area, $every, ...Alerts\Reports::period($every));
+            }
+        }
+        app()->call([new Alerts\FindAlerts, 'handle']);
+        config(['queue.default' => $queue]);
     }
 
     private function crops(Area $ward, User $officer): void

@@ -3,6 +3,7 @@ import {
 	ChevronRight,
 	CircleQuestionMark,
 	GraduationCap,
+	MessageCircle,
 	Plus,
 	ReceiptText,
 	TriangleAlert,
@@ -14,7 +15,7 @@ import { useStored } from '@/state';
 import { Picture, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame } from './Frame';
-import { dayOf, jobTitle } from './words';
+import { dayOf, jobTitle, shortDay } from './words';
 
 export function Home({ go }: { go: Go }) {
 	const counts = useStored((store) => store.counts());
@@ -35,6 +36,7 @@ export function Home({ go }: { go: Go }) {
 	const toGrade = useStored(async (store) => (await store.toGrade()).length) ?? 0;
 	const round = useStored(async (store) => await store.news('round'));
 	const jobs = useStored((store) => store.myJobs()) ?? [];
+	const told = useStored((store) => store.news('told'));
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -236,6 +238,15 @@ export function Home({ go }: { go: Go }) {
 						`${counts.ask} still to ask`,
 						'Photo, place, messages, sharing',
 						() => go({ name: 'farmers', ask: true }),
+					)}
+				{!!told?.[0] &&
+					card(
+						c.mist,
+						c.soil,
+						<MessageCircle size={44} color={c.soil} />,
+						'What farmers were told',
+						`${shortDay(told[0].day)}: ${told[0].words.slice(0, 60)}${told[0].words.length > 60 ? '…' : ''}`,
+						() => go({ name: 'told' }),
 					)}
 				{fetched && (
 					<Txt size={16} color={c.soilSoft}>

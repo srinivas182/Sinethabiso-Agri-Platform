@@ -58,6 +58,14 @@ interface Props {
 		slips?: Slip[];
 		visits?: Visit[];
 		farm?: { plots: Plot[]; plantings: Planting[] };
+		heard?: {
+			id: string;
+			day: string;
+			state: 'sent' | 'arrived' | 'failed';
+			topic: string;
+			words: string;
+			example: boolean;
+		}[];
 		lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[];
 	};
 	answers: Record<string, boolean>;
@@ -631,6 +639,25 @@ export default function Show(props: Props) {
 										</span>
 										{one.grade && <GradeMark grade={one.grade} size={38} />}
 									</Link>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+				{parts.heard && parts.heard.length > 0 && (
+					<section>
+						<h2 className="mb-3 text-2xl">Messages</h2>
+						<ul className="grid gap-2">
+							{parts.heard.map((one) => (
+								<li key={one.id} className="rounded-2xl bg-mist p-4 text-lg leading-snug">
+									“{one.words}”
+									<span className="mt-2 flex flex-wrap items-center gap-2.5 text-base">
+										{day.format(new Date(one.day))}
+										<Status kind={one.state === 'arrived' ? 'good' : one.state === 'failed' ? 'bad' : 'wait'}>
+											{{ arrived: 'Arrived', failed: 'Did not arrive', sent: 'On the way' }[one.state]}
+										</Status>
+										{one.example && <Status kind="none">Example</Status>}
+									</span>
 								</li>
 							))}
 						</ul>

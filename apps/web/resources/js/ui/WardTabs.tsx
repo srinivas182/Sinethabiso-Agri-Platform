@@ -22,17 +22,21 @@ export const WardTabs = ({
 	ward,
 	many,
 	map = true,
+	farms = false,
 }: {
 	at: 'today' | 'map';
 	ward: { id: string; name: string };
 	many: boolean;
 	map?: boolean;
+	/** The farms by number, for who does not see names. */
+	farms?: boolean;
 }) => (
 	<nav aria-label={ward.name} className="mb-6 flex flex-wrap gap-2.5">
 		{(
 			[
 				['today', `/hq/wards/${ward.id}`, 'Today'],
 				...(map ? ([['map', `/hq/wards/${ward.id}/map`, 'Map']] as const) : []),
+				...(farms ? ([['farms', `/hq/wards/${ward.id}/farms`, 'Farms']] as const) : []),
 				...(many ? ([['all', '/hq/wards', 'All wards']] as const) : []),
 			] as const
 		).map(([key, href, name]) => (

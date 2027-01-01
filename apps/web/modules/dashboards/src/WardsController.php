@@ -98,7 +98,7 @@ class WardsController
             'toVisit' => $toVisit, 'every' => Rounds::EVERY, 'numbers' => $numbers, 'measures' => Measures::forPage(),
             'values' => array_map(fn (array $one, string $key) => ['key' => $key, 'value' => $one['value'], 'state' => $one['state'], 'before' => $old[$key]['value'] ?? null], Measures::of($numbers), array_keys(Measures::ALL)),
             'team' => $visits?->team($area), 'why' => Measures::why($numbers),
-            'can' => ['jobs' => $visits !== null && $this->access->may($me, 'jobs.give', $area), 'farmers' => $names],
+            'can' => ['jobs' => $visits !== null && $this->access->may($me, 'jobs.give', $area), 'farmers' => $names, 'farms' => ! $names && $this->access->may($me, 'jobs.give', $area)],
         ]);
     }
 

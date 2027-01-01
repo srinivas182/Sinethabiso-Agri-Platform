@@ -1,0 +1,10 @@
+{
+	"sms.stop": "Reply STOP to get no more.",
+	"sms.training": "Training about [what] on [day] at [time], at [place]. It costs nothing.",
+	"sms.planting": "It is time to plant [what]. Ask your field officer for advice.",
+	"sms.harvest": "We buy [what] on [day] from [time] at [place]. Bring your farmer card.",
+	"sms.seedlings": "Your seedlings are ready. Fetch them on [day] at [place]. Bring your farmer card.",
+	"sms.animals": "Look at your animals today. If some are sick or die, call your field officer at once.",
+	"sms.market": "The market is open on [day] at [place].",
+	"sms.meeting": "Farmers' meeting on [day] at [time], at [place]. Please come."
+}

@@ -53,6 +53,7 @@ class Catalog
             ], TwilioTester::class),
             new Provider('brevo', 'Brevo', 'Messages', 'Email for managers, buyers and reports.', 'mail', [
                 self::field('api_key', 'API key', 'In Brevo, under SMTP and API, API keys.', true),
+                self::field('sender', 'Sender address', 'The email address that letters come from. Confirm it in Brevo first, under Senders.'),
             ], BrevoTester::class),
             new Provider('moya', 'MoyaApp', 'Messages', 'Messages that cost the farmer no data.', 'message-circle-heart', sprint: 12),
             new Provider('paystack', 'Paystack', 'Money', 'Buyers pay by card or transfer.', 'credit-card', [

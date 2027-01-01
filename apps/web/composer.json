@@ -42,7 +42,9 @@
             "Modules\\Weighing\\": "modules/weighing/src/",
             "Modules\\Visits\\": "modules/visits/src/",
             "Modules\\Dashboards\\": "modules/dashboards/src/",
-            "Modules\\PhotoAi\\": "modules/photo-ai/src/"
+            "Modules\\PhotoAi\\": "modules/photo-ai/src/",
+            "Modules\\Messages\\": "modules/messages/src/",
+            "Modules\\Alerts\\": "modules/alerts/src/"
         }
     },
     "autoload-dev": {

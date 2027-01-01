@@ -9,6 +9,7 @@ const icons: Record<string, L.LucideIcon> = {
 	egg: L.Egg,
 	footprints: L.Footprints,
 	'scan-eye': L.ScanEye,
+	bell: L.Bell,
 	smartphone: L.Smartphone,
 	scale: L.Scale,
 	'flower-2': L.Flower2,

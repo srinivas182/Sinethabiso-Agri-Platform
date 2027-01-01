@@ -358,8 +358,12 @@ test('a day on a farm without network', async ({ page, context, browser }, info)
 	await pin(page, '2580');
 	await expect(page.getByText('Everything is sent')).toBeVisible();
 
-	// The network is gone. The farm is on the phone.
+	// The network is gone. What the farmers heard by SMS is on the phone.
 	await context.setOffline(true);
+	await press(page, /^What farmers were told/);
+	await expect(page.getByText(/^We buy spinach on Friday/)).toBeVisible();
+	await look('told');
+	await press(page, 'Back');
 	await press(page, 'Menu');
 	await press(page, 'Farmers');
 	await press(page, 'Nomsa Dlamini');
@@ -519,7 +523,7 @@ test('the photo AI gives ideas and the officer decides', async ({ page, context,
 	await page.getByLabel('What can Thandi do?').fill(words);
 	await look('photo-ideas');
 	await press(page, 'Send the answer');
-	await expect(tomato.getByText(`Themba: ${words}`)).toBeVisible();
+	await expect(tomato.getByText(`Lwazi: ${words}`)).toBeVisible();
 	await look('photo-answered');
 	await expect(page.getByText(/^Everything is sent/).first()).toBeVisible();
 

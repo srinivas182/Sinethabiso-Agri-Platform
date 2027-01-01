@@ -15,7 +15,7 @@ beforeEach(function () {
 it('saves the keys encrypted, tests them, and never shows them again', function () {
     Http::fake(['api.brevo.com/*' => Http::response(['email' => 'a@b.c'])]);
 
-    $this->put('/hq/integrations/brevo', ['api_key' => 'xkeysib-very-secret'])->assertSessionHas('notice', 'Brevo is connected');
+    $this->put('/hq/integrations/brevo', ['api_key' => 'xkeysib-very-secret', 'sender' => 'office@example.com'])->assertSessionHas('notice', 'Brevo is connected');
 
     Http::assertSent(fn ($request) => $request->hasHeader('api-key', 'xkeysib-very-secret') && $request->method() === 'GET');
     expect(Connection::sole()->status)->toBe('works')
@@ -41,7 +41,7 @@ it('says in plain words what is wrong', function (int $code, string $words) {
 
 it('says so when the service does not answer', function () {
     Http::fake(fn () => throw new ConnectionException('secret detail'));
-    $this->put('/hq/integrations/openweather', ['api_key' => 'k']);
+    $this->put('/hq/integrations/openweather', ['api_key' => 'k', 'sender' => 'a@b.c']);
 
     expect(Connection::sole()->message)->toContain('did not answer')->not->toContain('secret detail');
 });
@@ -66,7 +66,7 @@ it('has a test that only reads, for every service that can be connected', functi
 
 it('erases the keys, and writes that down', function () {
     Http::fake(['*' => Http::response([])]);
-    $this->put('/hq/integrations/brevo', ['api_key' => 'k']);
+    $this->put('/hq/integrations/brevo', ['api_key' => 'k', 'sender' => 'a@b.c']);
     $this->delete('/hq/integrations/brevo');
 
     expect(Connection::count())->toBe(0)->and(HistoryEntry::where('action', 'integration.removed')->count())->toBe(1);

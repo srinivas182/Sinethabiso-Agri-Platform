@@ -1,0 +1,27 @@
+# The demo: ten steps, one farmer
+
+The customer asked to see one journey, from one farmer to the Group CEO. The test `apps/web/e2e/journey.spec.ts` walks it on a computer, a tablet and a small phone at each change.
+
+Start with fresh data: `php artisan migrate:fresh && php artisan tshala:demo`. This never runs in production. The command tells the addresses and the password. All people in it are invented.
+
+| Step | Who | Show | Say |
+|---|---|---|---|
+| 1. Register a farmer | Field officer | Farmers, Add a farmer. Best on a phone, in the field app, with the network switched off | It works without network and arrives later |
+| 2. Give her a ward | Field officer | The ward stands under the number. A manager of many wards chooses it | Everything after this counts for that ward by itself |
+| 3. Household and training | Field officer, trainer | Who lives there, the four questions, a training day and who came | Each yes and no is kept, with the words |
+| 4. Planting | Field officer | Farm, Write a planting | It says when the harvest comes. **Seedlings from the nursery are the next stage and are not built yet** |
+| 5. Harvest and delivery | Weighing clerk, quality checker | Weigh, turn the screen, the farmer says yes, the slip | The checker never sees whose food it is |
+| 6. The ward reports | Ward manager | My area today, then Reports, Send the week | Nobody types a number again |
+| 7. The region receives | Regional manager | Reports: who sent, who did not, what they need | A missing report calls by itself |
+| 8. The province compares | Provincial manager | My area today | Parts of a hundred, so a large region does not always win |
+| 9. The nation | National executive | The plan, what came and what still comes | The same numbers, added up, no second list |
+| 10. Down to one farm | Group CEO | South Africa, province, region, ward, Farms, one number | The name opens with a reason, and that is written down |
+
+After that, if there is time: Alerts, Write a message, Photo AI, and the change history, where the whole journey stands with names and times.
+
+## What we say before they ask
+- Not built yet: nursery, driver, payments and bank, budgets, Busane Market, WhatsApp, MoyaApp, voice, weather.
+- SMS, email and photo AI are examples in the demo, and each page says so.
+- Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
+- No load test with many people at the same time yet, and no real farmer used it yet.
+- The demo answers from one computer. The real one needs a server, a domain and the accounts of the customer.

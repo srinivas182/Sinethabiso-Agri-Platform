@@ -15,6 +15,7 @@ import {
 	MapPin,
 	MapPinned,
 	Merge,
+	MessageCircle,
 	Mic,
 	Palette,
 	Pill,
@@ -258,6 +259,39 @@ export const happenings: Record<
 		text: (s) => `took the medicine ${s} off the list`,
 	},
 	'farmer.visited': { icon: Footprints, look: 'bg-spinach text-white', text: (s) => `visited ${s}` },
+	'message.written': {
+		icon: MessageCircle,
+		look: 'bg-water text-white',
+		text: (s) => `wrote a message for ${s}`,
+	},
+	'message.agreed': {
+		icon: MessageCircle,
+		look: 'bg-spinach text-white',
+		text: (s) => `said yes to a message for ${s}`,
+	},
+	'message.refused': {
+		icon: MessageCircle,
+		look: 'bg-tomato text-white',
+		text: (s) => `said no to a message for ${s}`,
+	},
+	'message.stopped': {
+		icon: MessageCircle,
+		look: 'bg-tomato text-white',
+		text: (s) => `stopped a message for ${s}`,
+	},
+	'message.limit': {
+		icon: MessageCircle,
+		look: 'bg-maize text-soil',
+		text: () => 'changed the limit of SMS',
+	},
+	'message.listens': {
+		icon: MessageCircle,
+		look: 'bg-spinach text-white',
+		text: () => 'connected the answers by SMS',
+	},
+	'report.sent': { icon: FileText, look: 'bg-spinach text-white', text: (s) => `sent the week of ${s}` },
+	'report.read': { icon: FileText, look: 'bg-water text-white', text: (s) => `read the week of ${s}` },
+	'farmer.name-seen': { icon: Eye, look: 'bg-beetroot text-white', text: (s) => `opened the name of ${s}` },
 	'photo.asked': {
 		icon: ScanEye,
 		look: 'bg-water text-white',
