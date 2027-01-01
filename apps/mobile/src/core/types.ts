@@ -403,6 +403,15 @@ export interface Advice {
 	/** Null: every ward on this phone. */
 	wards: string[] | null;
 }
+export interface Told {
+	id: string;
+	topic: string;
+	words: string;
+	farms: string[];
+	day: string;
+	/** Not really sent, only for showing. */
+	example: boolean;
+}
 /** What other modules send. Null: the module is off. */
 export interface News {
 	lessons: Lesson[];
@@ -415,6 +424,8 @@ export interface News {
 		/** Many deaths on several farms of a ward. */
 		alarms: { id: string; ward: string; about: 'birds' | 'fish'; farms: number }[];
 	};
+	/** What the farmers of these wards got by SMS in the last 30 days, the newest first. */
+	told: Told[];
 	photoAi: { name: string; example: boolean; crops: string[] };
 	round: { visits: boolean; every: number; jobs: Job[] };
 	weighing: {

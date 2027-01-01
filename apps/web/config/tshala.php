@@ -12,6 +12,8 @@ return [
     // Search engines stay away until the day of the launch.
     'launched' => (bool) env('TSHALA_LAUNCHED', false),
     'country' => env('TSHALA_COUNTRY', 'South Africa'),
+    // Where the customer is. Times in the database are UTC.
+    'zone' => env('TSHALA_ZONE', 'Africa/Johannesburg'),
     // 0821234567 becomes +27821234567.
     'phone_country' => env('TSHALA_PHONE_COUNTRY', '27'),
     // Only tests and demos can switch this off. Production always asks sensitive roles for a second step.

@@ -2,9 +2,11 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
 	Activity,
 	BadgeCheck,
+	Bell,
 	Blocks,
 	CircleCheck,
 	Egg,
+	FileText,
 	Footprints,
 	GraduationCap,
 	History,
@@ -18,6 +20,7 @@ import {
 	type LucideIcon,
 	MapPinned,
 	Menu,
+	MessageCircle,
 	Palette,
 	Plug,
 	Scale,
@@ -39,6 +42,8 @@ interface Shared {
 	modulesOn: string[];
 	may: string[];
 	notice: string | null;
+	/** New alerts. Null: the module is off. */
+	bell?: number | null;
 	[key: string]: unknown;
 }
 
@@ -68,6 +73,21 @@ const groups: { name: string; items: Item[] }[] = [
 				icon: LayoutDashboard,
 				tile: 'bg-spinach text-white',
 				module: 'dashboards',
+				may: 'reports.see',
+			},
+			{
+				href: '/hq/alerts',
+				name: 'Alerts',
+				icon: Bell,
+				tile: 'bg-tomato text-white',
+				module: 'alerts',
+			},
+			{
+				href: '/hq/reports',
+				name: 'Reports',
+				icon: FileText,
+				tile: 'bg-water text-white',
+				module: 'alerts',
 				may: 'reports.see',
 			},
 			{
@@ -113,6 +133,23 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-maize text-soil',
 				module: 'farmers',
 				may: 'farmers.see',
+			},
+			{
+				href: '/hq/messages',
+				name: 'Messages',
+				icon: MessageCircle,
+				tile: 'bg-spinach text-white',
+				module: 'messages',
+				may: 'messages.write',
+			},
+			{
+				href: '/hq/messages/setup',
+				name: 'SMS setup',
+				icon: MessageCircle,
+				tile: 'bg-spinach text-white',
+				module: 'messages',
+				may: 'integrations.manage',
+				unless: 'messages.write',
 			},
 			{
 				href: '/hq/training',
@@ -247,7 +284,17 @@ const groups: { name: string; items: Item[] }[] = [
 	},
 ];
 
-function Navigation({ url, modulesOn, may }: { url: string; modulesOn: string[]; may: string[] }) {
+function Navigation({
+	url,
+	modulesOn,
+	may,
+	bell,
+}: {
+	url: string;
+	modulesOn: string[];
+	may: string[];
+	bell: number;
+}) {
 	const shown = groups
 		.map((group) => ({
 			...group,
@@ -281,6 +328,12 @@ function Navigation({ url, modulesOn, may }: { url: string; modulesOn: string[];
 									<Icon size={18} strokeWidth={2.2} aria-hidden="true" />
 								</span>
 								{name}
+								{href === '/hq/alerts' && bell > 0 && (
+									<span className="ml-auto grid min-w-8 place-items-center rounded-full bg-maize px-2 py-0.5 font-bold text-soil tabular-nums">
+										{bell > 99 ? '99+' : bell}
+										<span className="sr-only"> new</span>
+									</span>
+								)}
 							</Link>
 						);
 					})}
@@ -293,6 +346,7 @@ function Navigation({ url, modulesOn, may }: { url: string; modulesOn: string[];
 export function Office({ title, lead, children }: { title: string; lead?: string; children: ReactNode }) {
 	const { props, url } = usePage<Shared>();
 	const [open, setOpen] = useState(false);
+	const bell = props.bell ?? 0;
 	const [notice, setNotice] = useState(props.notice);
 
 	useEffect(() => {
@@ -338,21 +392,33 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 				<div className="px-3 pb-5">
 					<Logo look="white" size={27} />
 				</div>
-				<Navigation url={url} modulesOn={props.modulesOn} may={props.may} />
+				<Navigation url={url} modulesOn={props.modulesOn} may={props.may} bell={bell} />
 				{person}
 			</aside>
 
 			<header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-menu px-4 lg:hidden print:hidden">
 				<Logo look="white" size={24} />
-				<button
-					type="button"
-					onClick={() => setOpen(true)}
-					aria-expanded={open}
-					className="flex min-h-11 items-center gap-2 rounded-xl bg-white/12 px-4 font-semibold text-white"
-				>
-					<Menu size={22} aria-hidden="true" />
-					Menu
-				</button>
+				<div className="flex items-center gap-2">
+					{bell > 0 && (
+						<Link
+							href="/hq/alerts"
+							className="flex min-h-11 items-center gap-1 rounded-xl bg-maize px-2.5 font-bold text-soil"
+						>
+							<Bell size={21} aria-hidden="true" />
+							{bell > 99 ? '99+' : bell}
+							<span className="sr-only">new alerts</span>
+						</Link>
+					)}
+					<button
+						type="button"
+						onClick={() => setOpen(true)}
+						aria-expanded={open}
+						className="flex min-h-11 items-center gap-1.5 rounded-xl bg-white/12 px-3 font-semibold text-white sm:px-4"
+					>
+						<Menu size={22} aria-hidden="true" />
+						Menu
+					</button>
+				</div>
 			</header>
 			{open && (
 				<div className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-menu p-4 lg:hidden">
@@ -367,7 +433,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 							<X size={26} aria-hidden="true" />
 						</button>
 					</div>
-					<Navigation url={url} modulesOn={props.modulesOn} may={props.may} />
+					<Navigation url={url} modulesOn={props.modulesOn} may={props.may} bell={bell} />
 					{person}
 				</div>
 			)}

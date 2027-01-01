@@ -17,6 +17,7 @@ import { New } from './screens/New';
 import { Outbox } from './screens/Outbox';
 import { Round, Visit } from './screens/Round';
 import { PinScreen, SignIn } from './screens/SignIn';
+import { Told } from './screens/Told';
 import { Lessons, Need, PlanDay, Training, TrainingDay } from './screens/Training';
 import { Slip, Slips, Weigh } from './screens/Weigh';
 import { FieldProvider, useField } from './state';
@@ -37,6 +38,7 @@ export type Place =
 	| { name: 'slips' }
 	| { name: 'slip'; farmer: string; number: string; fresh?: boolean }
 	| { name: 'grade' }
+	| { name: 'told' }
 	| { name: 'lessons' }
 	| { name: 'lesson'; id: string; farmer?: string }
 	| { name: 'need'; id: string }
@@ -94,6 +96,7 @@ function Screens() {
 					<Slip key={now.number} go={go} farmer={now.farmer} number={now.number} fresh={now.fresh} />
 				)}
 				{now.name === 'grade' && <Grade go={go} />}
+				{now.name === 'told' && <Told go={go} />}
 				{now.name === 'outbox' && <Outbox go={go} />}
 				{now.name === 'training' && <Training go={go} />}
 				{now.name === 'lessons' && <Lessons go={go} />}

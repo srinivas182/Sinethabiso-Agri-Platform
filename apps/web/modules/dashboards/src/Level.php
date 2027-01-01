@@ -51,9 +51,9 @@ class Level
      *
      * @return array<string, array<string, int|float>>
      */
-    private function add(Area $area, bool $below = false): array
+    private function add(Area $area, bool $below = false, int $depth = 0): array
     {
-        $part = count(array_filter(explode('/', $area->path))) + ($below ? 2 : 1);
+        $part = count(array_filter(explode('/', $area->path))) + ($below ? 2 : 1) + $depth;
         $all = [];
         foreach (DB::select(<<<'SQL'
             SELECT split_part(area_path, '/', ?) AS id, count(*) AS wards, count(*) FILTER (WHERE state = 'bad') AS bad_wards, count(*) FILTER (WHERE (numbers->>'alarms')::int > 0) AS alarm_wards,
@@ -71,7 +71,7 @@ class Level
     }
 
     /** @param array<string, int|float> $numbers */
-    private function judge(array $numbers): string
+    public function judge(array $numbers): string
     {
         // One sick flock makes a ward red, and not a whole province.
         return Measures::judge([...$numbers, 'alarms' => 0])[0];
@@ -110,6 +110,26 @@ class Level
         $numbers = array_filter((array) $row->first(), fn ($one): bool => $one !== null);
 
         return $numbers === [] ? [] : Measures::of(array_map(fn ($one): float => (float) $one, $numbers));
+    }
+
+    /**
+     * The plans of an area that will not be reached, for the alerts.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function latePlans(Area $area): array
+    {
+        return array_values(array_filter($this->plans($area), fn (array $one): bool => $one['state'] === 'bad' && ! $one['blind']));
+    }
+
+    /**
+     * The numbers of every area of one level. One query for the whole nation.
+     *
+     * @return array<string, array<string, int|float>>
+     */
+    public function everywhere(int $depth): array
+    {
+        return $this->add(Area::nation(), depth: $depth);
     }
 
     /**

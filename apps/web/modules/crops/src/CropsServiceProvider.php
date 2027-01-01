@@ -3,6 +3,7 @@
 namespace Modules\Crops;
 
 use App\Models\User;
+use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
@@ -19,8 +20,14 @@ use Modules\Farmers\Purpose;
 
 class CropsServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts, WardParts $wards): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
     {
+        $alerts->find('crops', function (): iterable {
+            // Two days is what we promise.
+            foreach (DB::table('crop_problems')->join('areas', 'areas.path', '=', 'crop_problems.area_path')->whereNull('crop_problems.closed_at')->whereNull('crop_problems.answered_at')->where('crop_problems.created_at', '<', now()->subDays(2))->groupBy('areas.id', 'areas.name')->selectRaw('areas.id, areas.name, count(*) AS n')->get() as $one) {
+                yield ['key' => "crops-help:{$one->id}", 'kind' => 'help', 'area' => $one->id, 'tone' => 'bad', 'picture' => 'spots', 'title' => $one->n === 1 ? "One farmer in {$one->name} waits 2 days for help with a plant." : "{$one->n} farmers in {$one->name} wait 2 days for help with plants.", 'text' => 'Answer the oldest first', 'href' => '/hq/crops/problems'];
+            }
+        });
         $phone = fn (): PhoneFarm => $this->app->make(PhoneFarm::class);
         foreach (['plot.add' => 'plot', 'planting.add' => 'planting', 'crop.care' => 'care', 'crop.harvest' => 'harvest', 'crop.problem' => 'problem', 'planting.end' => 'end'] as $kind => $about) {
             $parts->work('crops', $kind, fn ($me, $data, $at) => $phone()->do($about, $me, $data, $at));

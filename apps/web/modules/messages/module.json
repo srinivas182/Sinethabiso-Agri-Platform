@@ -1,12 +1,15 @@
 {
     "key": "messages",
-    "name": "Messages and voice",
-    "description": "WhatsApp, SMS and voice calls in local languages.",
+    "name": "Messages to farmers",
+    "description": "SMS in the language of the farmer, only to who said yes.",
     "product": "shared",
     "icon": "message-circle",
-    "needs": [],
-    "ready": false,
+    "needs": [
+        "farmers"
+    ],
+    "ready": true,
     "onByDefault": false,
     "sprint": 12,
-    "order": 60
+    "order": 60,
+    "provider": "Modules\\Messages\\MessagesServiceProvider"
 }

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Dashboards\FarmsController;
 use Modules\Dashboards\GoalsController;
 use Modules\Dashboards\TodayController;
 use Modules\Dashboards\WardsController;
@@ -13,7 +14,13 @@ Route::middleware('auth')->prefix('hq')->whereUuid(['area', 'plan'])->group(func
         Route::get('/today', [TodayController::class, 'home']);
         Route::get('/today/{area}', [TodayController::class, 'show']);
         Route::get('/today/{area}/report', [TodayController::class, 'report']);
+        Route::get('/today/{area}/table.csv', [TodayController::class, 'table']);
         Route::get('/today/{area}/wall', [TodayController::class, 'wall']);
+    });
+    Route::middleware('may:jobs.give')->group(function (): void {
+        Route::get('/wards/{area}/farms', [FarmsController::class, 'index']);
+        Route::get('/farms/{farmer}', [FarmsController::class, 'show'])->whereUuid('farmer');
+        Route::post('/farms/{farmer}/name', [FarmsController::class, 'name'])->whereUuid('farmer')->middleware('throttle:30,60');
     });
     Route::middleware('may:goals.manage')->group(function (): void {
         Route::get('/goals', [GoalsController::class, 'index']);

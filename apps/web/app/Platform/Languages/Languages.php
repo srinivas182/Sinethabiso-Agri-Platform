@@ -20,7 +20,7 @@ class Languages
         'st' => 'Sesotho', 'ts' => 'Xitsonga', 'ss' => 'siSwati', 've' => 'Tshivenḓa', 'nr' => 'isiNdebele',
     ];
 
-    public const GROUPS = ['farmer' => 'Farmer screens', 'site' => 'Public website'];
+    public const GROUPS = ['farmer' => 'Farmer screens', 'site' => 'Public website', 'sms' => 'Messages by SMS'];
 
     private const CACHE = 'tshala.texts.';
 

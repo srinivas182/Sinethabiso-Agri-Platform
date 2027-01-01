@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
+import type { PictureName } from '@/art/art';
 import { shortDay } from '@/lib/crops';
 import { below, type LevelPage, monthName, much, wardStates } from '@/lib/wards';
 import { Button } from '@/ui/Button';
@@ -10,19 +11,39 @@ import { Picture } from '@/ui/Picture';
 const day = new Intl.DateTimeFormat('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** One sheet of A4. The browser prints it or keeps it as a PDF. */
-export default function Report(props: LevelPage & { made: string }) {
-	const { area, line, lead, numbers, children, plans, ahead, measures, values, points, made } = props;
+interface Kept {
+	kept?: { every: 'month' | 'quarter'; from: string; to: string };
+	/** What was brought in this time. Only in a report that is kept. */
+	came?: { name: string; picture: PictureName; unit: 'kg' | 'eggs'; amount: number }[];
+}
+
+export default function Report(props: LevelPage & { made: string } & Kept) {
+	const {
+		area,
+		line,
+		lead,
+		numbers,
+		children,
+		plans,
+		ahead,
+		measures,
+		values,
+		points,
+		made,
+		kept,
+		came = [],
+	} = props;
 	const { me } = usePage<{ me: { name: string } }>().props;
 	return (
 		<div className="min-h-dvh bg-mist px-3 py-5 sm:px-6 print:min-h-0 print:bg-white print:p-0">
 			<Head title={`${area.name}, one page`} />
 			<div className="mx-auto mb-5 flex max-w-[820px] flex-wrap items-center justify-between gap-3 print:hidden">
 				<Link
-					href={`/hq/today/${area.id}`}
+					href={kept ? '/hq/reports' : `/hq/today/${area.id}`}
 					className="flex min-h-12 items-center gap-2 text-lg font-semibold underline underline-offset-4"
 				>
 					<ArrowLeft size={21} aria-hidden="true" />
-					Back to {area.name}
+					Back to {kept ? 'the reports' : area.name}
 				</Link>
 				<Button icon={Printer} className="min-h-13 text-lg" onClick={() => window.print()}>
 					Print or save as PDF
@@ -33,7 +54,11 @@ export default function Report(props: LevelPage & { made: string }) {
 					<div>
 						<h1 className="text-[34px]">{area.name}</h1>
 						<p className="text-lg">
-							{[...line.map((one) => one.name).reverse(), day.format(new Date(made))].join(', ')}
+							{kept
+								? kept.every === 'month'
+									? monthName(kept.from)
+									: `${monthName(kept.from)} to ${monthName(kept.to)}`
+								: [...line.map((one) => one.name).reverse(), day.format(new Date(made))].join(', ')}
 						</p>
 					</div>
 					<Logo size={26} />
@@ -68,6 +93,19 @@ export default function Report(props: LevelPage & { made: string }) {
 						</div>
 					))}
 				</dl>
+				{came.length > 0 && (
+					<section className="mt-6">
+						<h2 className="mb-2 text-xl">What was brought</h2>
+						<ul className="flex flex-wrap gap-2.5">
+							{came.map((one) => (
+								<li key={one.name} className="flex items-center gap-2 rounded-xl bg-mist px-3 py-2">
+									<Picture name={one.picture} size={26} />
+									{one.name} <strong>{much(one.amount, one.unit)}</strong>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
 				{plans.length > 0 && (
 					<section className="mt-6">
 						<h2 className="mb-2 text-xl">The plan</h2>
@@ -167,8 +205,8 @@ export default function Report(props: LevelPage & { made: string }) {
 					</p>
 				)}
 				<footer className="mt-6 border-line border-t pt-3 text-soil-soft">
-					Made for {me.name} on {day.format(new Date(made))}. Added up from the wards. No farmer is named
-					here.
+					{kept ? 'Kept since' : `Made for ${me.name} on`} {day.format(new Date(made))}. Added up from the
+					wards. No farmer is named here.
 				</footer>
 			</main>
 		</div>

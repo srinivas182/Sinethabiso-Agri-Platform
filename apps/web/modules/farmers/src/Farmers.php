@@ -62,8 +62,8 @@ class Farmers
         });
     }
 
-    /** Every answer is a new line with the exact words that were asked. A "no" erases what it is about, at once. */
-    public function answer(User $by, Farmer $farmer, Purpose $purpose, bool $answer, ?string $words = null, ?Carbon $at = null): void
+    /** Without a person the farmer answered alone, by SMS. Every answer is a new line with the exact words that were asked. A "no" erases what it is about, at once. */
+    public function answer(?User $by, Farmer $farmer, Purpose $purpose, bool $answer, ?string $words = null, ?Carbon $at = null): void
     {
         $pack = $this->languages->pack($farmer->language, 'farmer');
         $photo = null;
@@ -71,7 +71,7 @@ class Farmers
             Consent::create([
                 'farmer_id' => $farmer->id, 'purpose' => $purpose, 'answer' => $answer,
                 'words' => $words ?? $pack['texts'][$purpose->text()], 'language' => $farmer->language,
-                'asked_by' => $by->id, 'asked_by_name' => $by->name, 'answered_at' => $at ?? now(),
+                'asked_by' => $by?->id, 'asked_by_name' => $by->name ?? 'The farmer, by SMS', 'answered_at' => $at ?? now(),
             ]);
             $farmer->answers = [...$farmer->answers, $purpose->value => $answer];
             if (! $answer && $purpose === Purpose::Photo) {
