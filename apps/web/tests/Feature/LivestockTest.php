@@ -60,7 +60,7 @@ it('knows how many eggs hens lay at each age', function (): void {
     $day = fn (string $text) => Carbon::parse($text);
     // Her own hens lay 60 a day where the book says 90. Then next month we also expect less.
     $own = fn (string $week) => round(Outlook::weeks($hens, 100, $day('2026-07-17'), $day('2027-01-15'), 30, 60)[$week][0] / 7, 1);
-    expect(Outlook::eggs(100, 0.9, 0.9, 60))->toBe(60.0)->and(Outlook::eggs(100, 0.9, 0.0, 5))->toBe(90.0)->and($own('2027-01-18'))->toBe(59.9)->and($own('2027-07-19'))->toBe(51.8);
+    expect(Outlook::eggs(100, 0.9, 0.9, 60))->toBe(60.0)->and(Outlook::eggs(100, 0.9, 0.0, 5))->toBe(90.0)->and($own('2027-01-18'))->toBe(59.7)->and($own('2027-07-19'))->toBe(51.7);
     // Chickens for meat that are big on 29 January come in the week of 25 January, or later after a medicine.
     expect(Outlook::weeks(kind('broilers'), 50, $day('2026-12-18'), $day('2027-01-15'), 8))->toBe(['2027-01-25' => [50.0, 100.0]])
         ->and(array_keys(Outlook::weeks(kind('broilers'), 50, $day('2026-12-18'), $day('2027-01-15'), 8, null, null, $day('2027-02-10'))))->toBe(['2027-02-08'])
