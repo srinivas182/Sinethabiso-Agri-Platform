@@ -287,7 +287,7 @@ export default function Catalogue({
 								type="button"
 								aria-label={`Take ${one.name} off the list`}
 								onClick={() => router.delete(`/hq/crops/sprays/${one.id}`, { preserveScroll: true })}
-								className="grid size-11 place-items-center rounded-xl hover:bg-mist"
+								className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-mist"
 							>
 								<Trash2 size={20} aria-hidden="true" />
 							</button>
