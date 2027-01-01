@@ -11,6 +11,8 @@ use App\Platform\People\Assignment;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
+use Modules\Farmers\Farmer;
+use Modules\Farmers\Farmers;
 
 /** Invented people and areas with a known password, for tests and previews. It refuses to run in production. */
 class MakeDemo extends Command
@@ -74,9 +76,32 @@ class MakeDemo extends Command
         $son = User::firstOrCreate(['email' => 'sizwe@example.com'], ['name' => 'Sizwe', 'phone' => '+27820000001']);
         Assignment::firstOrCreate(['user_id' => $son->id, 'role' => 'farmer', 'area_id' => $places['ward']->id]);
 
+        if (! $modules->isOn('farmers')) {
+            $modules->switch('farmers', true);
+        }
+        $this->farmers($places['ward'], User::where('email', 'field-officer@example.com')->sole());
+
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    private function farmers(Area $ward, User $officer): void
+    {
+        $farmers = app(Farmers::class);
+        $all = [
+            ['Thandi', '+27820000001', ['vegetables', 'eggs'], 0, ['photo' => false, 'place' => true, 'messages' => true, 'share' => false]],
+            ['Nomsa Dlamini', null, ['vegetables', 'chickens', 'eggs'], 2, ['photo' => false, 'place' => false, 'messages' => true, 'share' => true]],
+            ['Bheki Mthembu', '+27820000102', ['fish'], 1, ['photo' => false, 'place' => true, 'messages' => true, 'share' => true]],
+            ['Zanele Khumalo', '+27820000103', ['grain', 'vegetables'], 4, []],
+            ['Jabu Ndlovu', null, ['fruit', 'seedlings'], 3, ['photo' => false]],
+            ['Gogo Maseko', '+27820000105', ['eggs', 'chickens'], 6, ['photo' => false, 'place' => false, 'messages' => false, 'share' => false]],
+        ];
+        foreach ($all as [$name, $phone, $farms, $face, $answers]) {
+            if (! Farmer::where('name', $name)->exists()) {
+                $farmers->add($officer, $ward, ['name' => $name, 'phone' => $phone, 'farms' => $farms, 'face' => $face, 'adults' => 2, 'children' => $face], $answers);
+            }
+        }
     }
 }

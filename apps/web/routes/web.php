@@ -83,7 +83,7 @@ Route::middleware('auth')->prefix('hq')->group(function (): void {
         Route::delete('/people/{person}/roles/{assignment}', [PeopleController::class, 'take'])->whereUuid(['person', 'assignment']);
     });
     Route::get('/people/{person}', [PeopleController::class, 'show'])->middleware('may:people.see')->whereUuid('person');
-    Route::get('/areas/choose', [AreasController::class, 'choose'])->middleware('may:people.see');
+    Route::get('/areas/choose', [AreasController::class, 'choose']);
     Route::middleware('may:areas.manage')->group(function (): void {
         Route::get('/areas/{area?}', [AreasController::class, 'show'])->whereUuid('area');
         Route::post('/areas/{area}', [AreasController::class, 'store'])->whereUuid('area');

@@ -1,17 +1,23 @@
 import {
 	Blocks,
+	Check,
+	Eye,
+	FileText,
 	Inbox,
 	KeyRound,
 	Languages,
 	LogIn,
 	type LucideIcon,
 	MapPinned,
+	Merge,
 	Mic,
 	Palette,
 	Plug,
 	ShieldCheck,
+	Sprout,
 	UserRound,
 	UserRoundX,
+	X,
 } from 'lucide-react';
 
 /** What the server writes down, in words. "Asha" + text. */
@@ -69,5 +75,23 @@ export const happenings: Record<
 	'area.renamed': { icon: MapPinned, look: 'bg-maize text-soil', text: (s) => `named an area ${s}` },
 	'area.closed': { icon: MapPinned, look: 'bg-tomato text-white', text: (s) => `closed ${s}` },
 	'area.opened': { icon: MapPinned, look: 'bg-spinach text-white', text: (s) => `opened ${s}` },
+	'farmer.added': { icon: Sprout, look: 'bg-spinach text-white', text: (s) => `added farmer ${s}` },
+	'farmer.changed': { icon: Sprout, look: 'bg-maize text-soil', text: (s) => `changed farmer ${s}` },
+	'farmer.said-yes': { icon: Check, look: 'bg-spinach text-white', text: (s) => `wrote down a yes of ${s}` },
+	'farmer.said-no': { icon: X, look: 'bg-soil text-white', text: (s) => `wrote down a no of ${s}` },
+	'farmer.merged': { icon: Merge, look: 'bg-water text-white', text: (s) => `put a double record into ${s}` },
+	'farmer.left': { icon: UserRoundX, look: 'bg-tomato text-white', text: (s) => `wrote that ${s} left` },
+	'farmer.returned': { icon: Sprout, look: 'bg-spinach text-white', text: (s) => `brought ${s} back` },
+	'farmer.paper-added': {
+		icon: FileText,
+		look: 'bg-beetroot text-white',
+		text: (s) => `added a paper of ${s}`,
+	},
+	'farmer.paper-seen': { icon: Eye, look: 'bg-water text-white', text: (s) => `looked at a paper of ${s}` },
+	'farmer.paper-erased': {
+		icon: FileText,
+		look: 'bg-tomato text-white',
+		text: (s) => `erased a paper of ${s}`,
+	},
 	'owner.made': { icon: UserRound, look: 'bg-maize text-soil', text: (s) => `made ${s} an owner` },
 };
