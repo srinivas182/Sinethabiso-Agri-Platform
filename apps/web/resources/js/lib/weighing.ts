@@ -9,6 +9,8 @@ export interface Product {
 	name: Record<string, string>;
 	picture: PictureName;
 	unit: Unit;
+	/** Cents for one kg or one egg, by grade. */
+	prices?: Record<string, number>;
 }
 export interface Slip {
 	number: string;

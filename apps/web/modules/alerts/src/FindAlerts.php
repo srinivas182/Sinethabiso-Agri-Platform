@@ -35,7 +35,7 @@ class FindAlerts implements ShouldBeUnique, ShouldQueue
     private const MANY = [
         'animals' => ['Many animals die in %d wards.', '/hq/wards'], 'quiet' => ['Nobody wrote anything down in %d wards.', '/hq/wards'], 'goals' => ['%d areas miss their goals.', '/hq/today'],
         'plan' => ['%d plans will not be reached.', '/hq/today'], 'help' => ['Farmers in %d places wait too long for help.', '/hq/wards'], 'late' => ['Jobs are late in %d wards.', '/hq/jobs?show=late'],
-        'report' => ['%d reports are missing.', '/hq/reports'], 'check' => ['%d messages wait for a yes.', '/hq/messages'], 'nursery' => ['%d things need you in the nurseries.', '/hq/nursery/stock'],
+        'report' => ['%d reports are missing.', '/hq/reports'], 'check' => ['%d messages wait for a yes.', '/hq/messages'], 'nursery' => ['%d things need you in the nurseries.', '/hq/nursery/stock'], 'money' => ['%d things about money need you.', '/hq/money'],
     ];
 
     public function handle(AlertParts $parts, Roles $roles, ModuleManager $modules): void
@@ -115,7 +115,7 @@ class FindAlerts implements ShouldBeUnique, ShouldQueue
         $rights = array_map(fn ($one): array => $one->abilities, $roles->all());
         $all = [];
         foreach (Assignment::query()->now()->where('role', '!=', 'farmer')->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))->toBase()->get(['user_id', 'role', 'area_id']) as $one) {
-            foreach (array_intersect($rights[$one->role] ?? [], ['reports.see', 'jobs.give', 'messages.write', 'farmers.write', 'nursery.plan', 'nursery.release']) as $right) {
+            foreach (array_intersect($rights[$one->role] ?? [], ['reports.see', 'jobs.give', 'messages.write', 'farmers.write', 'nursery.plan', 'nursery.release', 'payments.prepare', 'payments.approve']) as $right) {
                 $all[$one->area_id][$right][] = $one->user_id;
             }
         }

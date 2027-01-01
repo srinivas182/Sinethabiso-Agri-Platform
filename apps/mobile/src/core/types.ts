@@ -1,4 +1,5 @@
 import type { FarmerPlants, PlantWork, Thing, Trip, TripWork } from './giving';
+import type { FarmerMoney, PayWork } from './money';
 import type { Nursery, NurseryWork } from './nursery';
 
 /** The small part of SQLite that we use. The phone, the browser and the tests each bring their own. */
@@ -45,6 +46,8 @@ export interface Farmer extends Facts {
 	seen?: Record<string, Seen> | null;
 	/** What she wished for and got from the nursery. */
 	plants?: FarmerPlants | null;
+	/** What was earned, paid, and where it goes. Only phones of officers get this. */
+	money?: FarmerMoney | null;
 	/** The last five. */
 	slips?: Slip[] | null;
 }
@@ -73,6 +76,7 @@ export type Work =
 	| PhotoWork
 	| NurseryWork
 	| TripWork
+	| PayWork
 	| PlantWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
@@ -252,6 +256,8 @@ export interface Product {
 	name: Record<string, string>;
 	picture: string;
 	unit: Unit;
+	/** Cents for one kg or one egg, by grade, as they are today. */
+	prices?: Record<string, number>;
 }
 export type Hold = { until: string; why: 'spray' | 'medicine' } | null;
 export interface Slip {
@@ -446,6 +452,8 @@ export interface News {
 	nursery: Nursery;
 	trips: Trip[];
 	things: Thing[];
+	/** This phone may ask about money. */
+	money: boolean;
 }
 
 export type WorkState = 'waiting' | 'refused' | 'conflict';

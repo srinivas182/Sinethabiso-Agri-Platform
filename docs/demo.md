@@ -31,8 +31,22 @@ After that, if there is time: Alerts, Write a message, Photo AI, and the change 
 | Nursery manager | A batch, Where did they go? Then Seed, This seed is bad | Every farmer who got such plants hears it, and the officer goes there first |
 | Group CEO | Seedlings | Which region has too few, and which one can help in the same week |
 
+## The money, in five minutes
+
+People with money need six numbers from an app. Put the secret that stands in `MakeDemo.php` into an authenticator app once. Each number works one time.
+
+| Who | Show | Say |
+|---|---|---|
+| Weighing clerk | Weigh, then turn the screen | The farmer sees what it is worth in each grade before she says yes |
+| Farmer | My money: three pictures, one payment, each slip | Who cannot read sees how far the money is |
+| Finance manager, `finance-1@example.com` | Payments, Prices, By area | Every rand comes from a slip. A slip cannot be paid twice |
+| Payment approver, `approver-1@example.com` | The list of today, Agree, the six numbers | Nobody can prepare and agree. If somebody changes the list in between, nothing goes out |
+| Farmer | My money again | It is green now |
+| Ward manager | Bank details | The account came back once. A second person looks, and the farmer can stop a change with one touch |
+
 ## What we say before they ask
-- Not built yet: payments and bank, budgets, Busane Market, WhatsApp, MoyaApp, voice, weather.
+- No money moves in the demo. The service or the bank that pays is the choice of the customer.
+- Not built yet: budgets and accounts, Busane Market, WhatsApp, MoyaApp, voice, weather.
 - SMS, email and photo AI are examples in the demo, and each page says so.
 - Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
 - No load test with many people at the same time yet, and no real farmer used it yet.

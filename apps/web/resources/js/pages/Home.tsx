@@ -55,6 +55,17 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 						<p className="text-[25px] font-bold leading-snug">{t('farmer.soon')}</p>
 					</div>
 				)}
+				{modulesOn.includes('payments') && (
+					<Link
+						href="/my/money"
+						className="mb-3 flex min-h-24 items-center gap-5 rounded-[32px] bg-soil px-5 text-[26px] font-bold text-white active:scale-[.98]"
+					>
+						<span className="grid size-18 flex-none place-items-center rounded-full bg-white">
+							<Picture name="money" size={52} />
+						</span>
+						{t('farmer.money')}
+					</Link>
+				)}
 				{modulesOn.includes('crops') && (
 					<Link
 						href="/my/farm"

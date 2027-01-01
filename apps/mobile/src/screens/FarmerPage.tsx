@@ -124,6 +124,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 		[farmer?.farms.join(), farmer?.area],
 	);
 	const kinds = useStored(async (one) => (await one.news('animals'))?.kinds ?? null);
+	const canPay = useStored(async (one) => (await one.news('money')) === true);
 	const canWish = useStored(async (one) => (await one.news('things')) !== null);
 	const scale = useStored(async (one) => await one.news('weighing'));
 	const hasRound = useStored(async (one) => (await one.news('round')) !== null);
@@ -275,6 +276,25 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 								: growing.some((one) => mustWait(one, dayOf()))
 									? 'Wait: there is spray on the food'
 									: `${growing.length} ${growing.length === 1 ? 'planting' : 'plantings'}`
+						}
+					/>
+				)}
+				{canPay && (
+					<Door
+						name="Money"
+						picture="money"
+						back={farmer.money?.way || farmer.money?.next ? c.soil : c.tomato}
+						onPress={() => go({ name: 'money', id })}
+						text={
+							!farmer.money?.way && !farmer.money?.next
+								? 'Ask where the money goes'
+								: farmer.money.backs.some((one) => one.state === 'asks')
+									? 'The farmer must say yes or no'
+									: farmer.money.payments[0]?.state === 'failed'
+										? 'A payment came back'
+										: farmer.money.owed > 0
+											? 'Money waits for the next payment'
+											: 'Everything is paid'
 						}
 					/>
 				)}

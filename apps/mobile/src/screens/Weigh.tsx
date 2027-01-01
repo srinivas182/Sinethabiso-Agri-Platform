@@ -1,3 +1,4 @@
+import { rand } from '@money';
 import { Check, Hand, Pencil, Plus, Scale, ScanLine, Search, Share2, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -499,6 +500,30 @@ function Agree({
 				<Txt w="bold" size={60} center>
 					{exact(net, product.unit)}
 				</Txt>
+				{product.prices && (
+					<View style={{ flexDirection: 'row', gap: 8, width: '100%', maxWidth: 480 }}>
+						{(['A', 'B', 'C'] as const).map((one) => (
+							<View
+								key={one}
+								accessible
+								accessibilityLabel={`Grade ${one}: ${rand(Math.round(net * (product.prices?.[one] ?? 0)))}`}
+								style={{
+									flex: 1,
+									alignItems: 'center',
+									gap: 4,
+									borderRadius: 22,
+									backgroundColor: c.white,
+									paddingVertical: 10,
+								}}
+							>
+								<GradeMark grade={one} size={38} />
+								<Txt w="bold" size={18} center>
+									{rand(Math.round(net * (product.prices?.[one] ?? 0)))}
+								</Txt>
+							</View>
+						))}
+					</View>
+				)}
 				<Txt w="bold" size={25} center>
 					Is this right?
 				</Txt>

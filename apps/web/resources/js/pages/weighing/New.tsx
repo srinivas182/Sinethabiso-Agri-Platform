@@ -7,6 +7,7 @@ import { exact, type Hold, netOf, numberIn, type Product } from '@/lib/weighing'
 import { Button } from '@/ui/Button';
 import { Face } from '@/ui/Face';
 import { Field } from '@/ui/Field';
+import { Worth } from '@/ui/MoneyParts';
 import { Picture } from '@/ui/Picture';
 
 interface Farmer {
@@ -99,6 +100,7 @@ export default function New({ products, points }: Props) {
 				<p className="text-[clamp(56px,20vw,132px)] font-bold leading-none tabular-nums">
 					{exact(net, product.unit)}
 				</p>
+				{product.prices && <Worth prices={product.prices} net={net} unit={product.unit} />}
 				<p className="text-[26px] font-bold">Is this right?</p>
 				<div className="grid w-full max-w-lg grid-cols-2 gap-4">
 					<button

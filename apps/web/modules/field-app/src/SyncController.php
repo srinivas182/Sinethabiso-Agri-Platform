@@ -55,7 +55,7 @@ class SyncController
             ->orderBy('updated_at')->orderBy('id')->limit(self::PAGE)->get();
         $more = $farmers->count() === self::PAGE;
         $last = $farmers->last();
-        $facts = $this->parts->factsOf($farmers->pluck('id')->all());
+        $facts = $this->parts->factsOf($farmers->pluck('id')->all(), $me);
         $wards = Area::query()->where('level', 'ward')->whereNull('closed_at')->where(fn ($query) => Area::below($query, $paths, 'areas.path'))
             ->orderByRaw('length(name), name')->limit(500)->get(['id', 'name']);
 
