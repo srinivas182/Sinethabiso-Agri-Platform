@@ -7,10 +7,14 @@ use App\Platform\FrontPage;
 use App\Platform\Integrations\Catalog;
 use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
+use App\Platform\People\PersonPhones;
 use App\Platform\People\Roles;
 use App\Platform\Settings\Settings;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(Catalog::class);
         $this->app->singleton(FrontPage::class);
+        $this->app->singleton(PersonPhones::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);
         }
@@ -30,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         // Slow habits are found while building: one query per row, or a field that was not loaded.
         Model::shouldBeStrict(! $this->app->isProduction());
         DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        // For each phone, not for each address: a whole mobile network can share one address.
+        RateLimiter::for('phones', fn (Request $request) => Limit::perMinute(120)->by($request->bearerToken() ? sha1($request->bearerToken()) : 'sign-in:'.$request->ip().':'.sha1((string) $request->input('phone', $request->input('ticket')))));
 
         if ($this->app->isProduction()) {
             URL::forceScheme('https');

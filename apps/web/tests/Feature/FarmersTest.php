@@ -219,6 +219,14 @@ it('finds a farmer by number, phone, ID and a part of the name', function (strin
     $this->actingAs($this->sipho)->get('/hq/farmers?search='.urlencode($search))->assertInertia(fn (Page $page) => $page->has('farmers', 1)->where('farmers.0.id', $thandi->id));
 })->with(['number', 'plain', 'phone', 'id', 'name']);
 
+it('finds a number that has only letters, typed without dashes, and still a name that looks like a number', function (): void {
+    $letters = farmer(['name' => 'Zanele']);
+    DB::table('farmers')->where('id', $letters->id)->update(['number' => 'T-ABCD-EFGH']);
+    $name = farmer(['name' => 'Thandekaz Nkosi']);
+    $this->actingAs($this->sipho)->get('/hq/farmers?search=tabcdefgh')->assertInertia(fn (Page $page) => $page->has('farmers', 1)->where('farmers.0.id', $letters->id));
+    $this->get('/hq/farmers?search=thandekaz')->assertInertia(fn (Page $page) => $page->has('farmers', 1)->where('farmers.0.id', $name->id));
+});
+
 it('stops early when a name fits too many farmers, and says so', function (): void {
     foreach (range(1, 301) as $n) {
         $rows[] = ['id' => Str::uuid7(), 'number' => "X{$n}", 'area_id' => $this->at['ward']->id, 'area_path' => $this->at['ward']->path, 'name' => "Thandi {$n}"];

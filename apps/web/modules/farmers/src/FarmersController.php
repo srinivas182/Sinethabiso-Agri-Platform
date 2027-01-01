@@ -275,16 +275,18 @@ class FarmersController
     private function search(Builder $query, string $search): void
     {
         $phone = Phone::clean($search);
-        $number = strtoupper($search);
+        $plain = str_replace('-', '', strtoupper($search));
+        $number = preg_match('/^T[2-9A-Z]{8}$/', $plain) ? 'T-'.substr($plain, 1, 4).'-'.substr($plain, 5) : null;
+        $name = '%'.addcslashes($search, '%_\\').'%';
         if ($phone !== null) {
             $query->where('phone', $phone);
-        } elseif (preg_match('/^T-?[2-9A-Z]{4}-?[2-9A-Z]{4}$/', $number) && preg_match('/[0-9-]/', $number)) {
-            $plain = str_replace('-', '', $number);
-            $query->where('number', 'T-'.substr($plain, 1, 4).'-'.substr($plain, 5));
+        } elseif ($number !== null) {
+            // "Thandeka" and a number without digits look alike, so we look for both.
+            $query->where(fn (Builder $both) => $both->where('number', $number)->orWhere('name', 'ilike', $name));
         } elseif (preg_match('/^\d{13}$/', $search)) {
             $query->where('id_hash', IdNumber::hash($search));
         } else {
-            $query->where('name', 'ilike', '%'.addcslashes($search, '%_\\').'%');
+            $query->where('name', 'ilike', $name);
         }
     }
 

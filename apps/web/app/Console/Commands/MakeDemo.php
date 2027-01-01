@@ -76,8 +76,8 @@ class MakeDemo extends Command
         $son = User::firstOrCreate(['email' => 'sizwe@example.com'], ['name' => 'Sizwe', 'phone' => '+27820000001']);
         Assignment::firstOrCreate(['user_id' => $son->id, 'role' => 'farmer', 'area_id' => $places['ward']->id]);
 
-        if (! $modules->isOn('farmers')) {
-            $modules->switch('farmers', true);
+        if (! $modules->isOn('field-app')) {
+            $modules->switch('field-app', true);
         }
         $this->farmers($places['ward'], User::where('email', 'field-officer@example.com')->sole());
 

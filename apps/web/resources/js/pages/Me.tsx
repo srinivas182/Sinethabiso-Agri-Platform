@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Office } from '@/layouts/Office';
 import { Button } from '@/ui/Button';
+import { type PhoneRow, Phones } from '@/ui/Phones';
 import { Status } from '@/ui/Status';
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
 		secondStep: boolean;
 		spare: number;
 	};
+	id: string;
+	phones: PhoneRow[];
 	languages: Record<string, string>;
 	visits: { id: string; at: string; from: string | null }[];
 }
@@ -25,7 +28,7 @@ const time = new Intl.DateTimeFormat('en-ZA', {
 });
 const part = 'border-line border-t-2 py-7';
 
-export default function Me({ person, languages, visits }: Props) {
+export default function Me({ person, id, phones, languages, visits }: Props) {
 	return (
 		<Office title={person.name} lead={[person.phone, person.email].filter(Boolean).join(', ')}>
 			<div className="max-w-3xl">
@@ -69,6 +72,11 @@ export default function Me({ person, languages, visits }: Props) {
 						</select>
 					</label>
 				</section>
+				{phones.length > 0 && (
+					<div className={part}>
+						<Phones person={id} phones={phones} canErase />
+					</div>
+				)}
 				<section className={part}>
 					<h2 className="text-2xl">Your last visits</h2>
 					<ul className="mt-2">

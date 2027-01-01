@@ -8,6 +8,7 @@ use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
 use App\Platform\People\Assignment;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +32,9 @@ class Farmers
     public function add(User $by, Area $ward, array $data, array $answers = []): Farmer
     {
         return DB::transaction(function () use ($by, $ward, $data, $answers): Farmer {
-            $farmer = new Farmer([...$this->withHash($data), 'number' => $this->newNumber(), 'area_id' => $ward->id, 'area_path' => $ward->path, 'added_by' => $by->id]);
+            $farmer = new Farmer([...$this->withHash(array_diff_key($data, ['id' => 1])), 'number' => $this->newNumber(), 'area_id' => $ward->id, 'area_path' => $ward->path, 'added_by' => $by->id]);
+            // A phone without network made the id itself.
+            $farmer->id = $data['id'] ?? $farmer->newUniqueId();
             $farmer->save();
             $this->history->record('farmer.added', 'farmer', $farmer->id, $farmer->number, after: ['ward' => $ward->name], actor: $by);
             foreach ($answers as $purpose => $answer) {
@@ -60,15 +63,15 @@ class Farmers
     }
 
     /** Every answer is a new line with the exact words that were asked. A "no" erases what it is about, at once. */
-    public function answer(User $by, Farmer $farmer, Purpose $purpose, bool $answer): void
+    public function answer(User $by, Farmer $farmer, Purpose $purpose, bool $answer, ?string $words = null, ?Carbon $at = null): void
     {
         $pack = $this->languages->pack($farmer->language, 'farmer');
         $photo = null;
-        DB::transaction(function () use ($by, $farmer, $purpose, $answer, $pack, &$photo): void {
+        DB::transaction(function () use ($by, $farmer, $purpose, $answer, $words, $at, $pack, &$photo): void {
             Consent::create([
                 'farmer_id' => $farmer->id, 'purpose' => $purpose, 'answer' => $answer,
-                'words' => $pack['texts'][$purpose->text()], 'language' => $farmer->language,
-                'asked_by' => $by->id, 'asked_by_name' => $by->name, 'answered_at' => now(),
+                'words' => $words ?? $pack['texts'][$purpose->text()], 'language' => $farmer->language,
+                'asked_by' => $by->id, 'asked_by_name' => $by->name, 'answered_at' => $at ?? now(),
             ]);
             $farmer->answers = [...$farmer->answers, $purpose->value => $answer];
             if (! $answer && $purpose === Purpose::Photo) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Platform\History\History;
 use App\Platform\History\HistoryEntry;
 use App\Platform\Languages\Languages;
+use App\Platform\People\PersonPhones;
 use App\Platform\People\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Inertia\Response;
 
 class MeController
 {
-    public function show(Request $request): Response
+    public function show(Request $request, PersonPhones $phones): Response
     {
         $me = $request->user();
 
@@ -22,6 +23,8 @@ class MeController
                 'name' => $me->name, 'email' => $me->email, 'phone' => $me->phone === null ? null : Phone::hidden($me->phone),
                 'language' => $me->language, 'secondStep' => $me->second_step_at !== null, 'spare' => count($me->second_step_spare ?? []),
             ],
+            'id' => $me->id,
+            'phones' => $phones->of($me),
             'languages' => Languages::NAMES,
             'visits' => HistoryEntry::query()->where('actor_id', $me->id)->where('action', 'person.signed-in')
                 ->orderByDesc('happened_at')->limit(5)->get()

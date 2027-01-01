@@ -9,6 +9,7 @@ use App\Platform\People\Area;
 use App\Platform\People\Assignment;
 use App\Platform\People\People;
 use App\Platform\People\PeopleException;
+use App\Platform\People\PersonPhones;
 use App\Platform\People\Phone;
 use App\Platform\People\Role;
 use App\Platform\People\Roles;
@@ -121,6 +122,7 @@ class PeopleController
                 'line' => $one->area->line()->pluck('name')->slice(1)->values()->whenEmpty(fn () => collect([$one->area->name])),
                 'canTake' => ! $me->is($person) && ($role = $this->roles->find($one->role)) !== null && $this->people->canGive($me, $role, $one->area),
             ])->values(),
+            'phones' => app(PersonPhones::class)->of($person),
             'canManage' => $manage,
             'canGive' => $this->access->may($me, 'people.manage') && ! $me->is($person) && (! $person->is_owner || $me->is_owner),
             'invite' => $request->session()->get('invite'),

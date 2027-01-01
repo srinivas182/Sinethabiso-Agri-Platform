@@ -14,6 +14,7 @@ import {
 	Palette,
 	Plug,
 	ShieldCheck,
+	Smartphone,
 	Sprout,
 	UserRound,
 	UserRoundX,
@@ -93,5 +94,7 @@ export const happenings: Record<
 		look: 'bg-tomato text-white',
 		text: (s) => `erased a paper of ${s}`,
 	},
+	'device.added': { icon: Smartphone, look: 'bg-water text-white', text: () => 'signed in on a phone' },
+	'device.erase': { icon: Smartphone, look: 'bg-tomato text-white', text: (s) => `closed a phone of ${s}` },
 	'owner.made': { icon: UserRound, look: 'bg-maize text-soil', text: (s) => `made ${s} an owner` },
 };
