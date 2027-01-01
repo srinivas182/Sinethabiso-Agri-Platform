@@ -135,7 +135,9 @@ export default function Plan({
 				crops.length === 0
 					? 'Write down what the wards need. We count back to the day of sowing.'
 					: sow.length === 0
-						? 'Everything that is needed is sown or in the plan.'
+						? crops.some((one) => one.missing > 0)
+							? 'Everything is sown or in the plan. Some of it comes too late for its week.'
+							: 'Everything that is needed is sown or in the plan.'
 						: `${sow.length} ${sow.length === 1 ? 'sowing is' : 'sowings are'} missing in the plan.`
 			}
 		>

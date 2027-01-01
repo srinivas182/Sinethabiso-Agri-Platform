@@ -111,7 +111,7 @@ class PlanController
 
         return Inertia::render('nursery/Stock', [
             'area' => ['id' => $area->id, 'name' => $area->name, 'level' => $area->level], 'line' => $line->values()->map(fn (Area $one): array => ['id' => $one->id, 'name' => $one->name]),
-            'regions' => $regions->map(fn (Area $one): array => ['id' => $one->id, 'name' => $one->name, 'crops' => array_map(fn (array $crop): array => array_diff_key($crop, ['weeks' => 1, 'sow' => 1, 'over' => 1, 'open' => 1, 'seeds' => 1]), $all[$one->id] ?? [])]),
+            'regions' => $regions->map(fn (Area $one): array => ['id' => $one->id, 'name' => $one->name, 'crops' => array_map(fn (array $crop): array => array_diff_key($crop, ['weeks' => 1, 'sow' => 1, 'over' => 1, 'gaps' => 1, 'open' => 1, 'seeds' => 1]), $all[$one->id] ?? [])]),
             'helps' => array_map(fn (array $one): array => [...$one, 'from' => $names[$one['from']], 'to' => $names[$one['to']]], array_slice(Plan::helps($all), 0, 200)),
         ]);
     }

@@ -84,11 +84,11 @@ class Plan
      * @param  list<array{week: string, plants: int}>  $needs  The first week first
      * @param  list<array{from: string, to: string, plants: int}>  $batches  The one that gets old first is first
      * @param  array<string, mixed>  $way
-     * @return array{needed: int, missing: int, spare: int, over: list<array{from: string, to: string, plants: int}>, weeks: list<array{week: string, plants: int, there: int}>, sow: list<array{week: string, day: string, late: bool, ready: string, trays: int, seeds: int, plants: int}>}
+     * @return array{needed: int, missing: int, gaps: list<array{week: string, plants: int}>, spare: int, over: list<array{from: string, to: string, plants: int}>, weeks: list<array{week: string, plants: int, there: int}>, sow: list<array{week: string, day: string, late: bool, ready: string, trays: int, seeds: int, plants: int}>}
      */
     public static function match(array $needs, array $batches, array $way, Carbon $today): array
     {
-        $weeks = $sow = [];
+        $weeks = $sow = $gaps = [];
         foreach ($needs as $need) {
             $left = $need['plants'];
             $end = Carbon::parse($need['week'])->addDays(6)->toDateString();
@@ -102,15 +102,31 @@ class Plan
             }
             $weeks[] = ['week' => $need['week'], 'plants' => $need['plants'], 'there' => $need['plants'] - $left];
             if ($left > 0) {
+                $gaps[] = ['week' => $need['week'], 'plants' => $left];
+            }
+        }
+        foreach ($gaps as $gap) {
+            $left = $gap['plants'];
+            $day = Carbon::parse($gap['week'])->subDays($way['ready_days']);
+            $late = $day->lt($today);
+            if ($late) {
+                // What comes too late for that week is on its way already. Nobody sows it a second time.
+                foreach ($batches as $n => $batch) {
+                    if ($left > 0 && $batch['plants'] > 0 && $batch['from'] > $gap['week']) {
+                        $take = min($left, $batch['plants']);
+                        $batches[$n]['plants'] -= $take;
+                        $left -= $take;
+                    }
+                }
+            }
+            if ($left > 0) {
                 $trays = (int) max(1, ceil($left / ($way['sprout_percent'] / 100 * self::STAY) / $way['cells']));
-                $day = Carbon::parse($need['week'])->subDays($way['ready_days']);
-                $late = $day->lt($today);
                 $start = $late ? $today->copy() : $day;
-                $sow[] = ['week' => $need['week'], 'day' => $start->toDateString(), 'late' => $late, 'ready' => $start->copy()->addDays($way['ready_days'])->toDateString(), 'trays' => $trays, 'seeds' => $trays * $way['cells'], 'plants' => $left];
+                $sow[] = ['week' => $gap['week'], 'day' => $start->toDateString(), 'late' => $late, 'ready' => $start->copy()->addDays($way['ready_days'])->toDateString(), 'trays' => $trays, 'seeds' => $trays * $way['cells'], 'plants' => $left];
             }
         }
 
-        return ['needed' => array_sum(array_column($needs, 'plants')), 'missing' => array_sum(array_column($sow, 'plants')), 'spare' => array_sum(array_column($batches, 'plants')), 'over' => array_values(array_filter($batches, fn (array $one): bool => $one['plants'] > 0)), 'weeks' => $weeks, 'sow' => $sow];
+        return ['needed' => array_sum(array_column($needs, 'plants')), 'missing' => array_sum(array_column($gaps, 'plants')), 'gaps' => $gaps, 'spare' => array_sum(array_column($batches, 'plants')), 'over' => array_values(array_filter($batches, fn (array $one): bool => $one['plants'] > 0)), 'weeks' => $weeks, 'sow' => $sow];
     }
 
     /**
@@ -131,7 +147,7 @@ class Plan
         }
         foreach ($areas as $area => $crops) {
             foreach ($crops as $one) {
-                foreach ($one['sow'] as $need) {
+                foreach ($one['gaps'] as $need) {
                     $left = $need['plants'];
                     $end = Carbon::parse($need['week'])->addDays(6)->toDateString();
                     foreach ($over[$one['crop']] ?? [] as $n => $batch) {

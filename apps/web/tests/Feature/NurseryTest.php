@@ -60,6 +60,8 @@ it('counts back from the week of the farmers to the day of sowing', function ():
         ->and($plan['sow'])->toBe([['week' => '2027-04-12', 'day' => '2027-03-08', 'late' => false, 'ready' => '2027-04-12', 'trays' => 14, 'seeds' => 2800, 'plants' => 2000]]);
     // Too late to be ready in time: then today, and it says so.
     expect(Plan::match([['week' => '2027-03-01', 'plants' => 100]], [], $way, Carbon::parse('2027-02-10'))['sow'][0])->day->toBe('2027-02-10')->late->toBeTrue()->ready->toBe('2027-03-17');
+    // Sown after all: it still misses that week, and nobody is asked to sow it twice.
+    expect(Plan::match([['week' => '2027-03-01', 'plants' => 100]], [['from' => '2027-03-17', 'to' => '2027-03-27', 'plants' => 152]], $way, Carbon::parse('2027-02-10')))->missing->toBe(100)->sow->toBe([])->spare->toBe(52);
     // Plants that are too old by then do not count.
     expect(Plan::match([['week' => '2027-04-26', 'plants' => 100]], [['from' => '2027-04-09', 'to' => '2027-04-19', 'plants' => 6000]], $way, Carbon::parse('2027-02-10')))->missing->toBe(100)->spare->toBe(6000);
 });
