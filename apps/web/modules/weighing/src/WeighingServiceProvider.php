@@ -8,6 +8,7 @@ use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Modules\Farmers\FarmerMerged;
@@ -28,6 +29,7 @@ class WeighingServiceProvider extends ServiceProvider
         $parts->worker('weighing', 'weights.write', farmers: true);
         $parts->worker('weighing', 'weights.grade');
         $wards->number('weighing', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
+        $wards->came('weighing', fn (string $path, Carbon $from, Carbon $to): array => $this->app->make(WardNumbers::class)->came($path, $from, $to));
         $wards->waits('weighing', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Scale::class)->move($one->double, $one->keep));
 

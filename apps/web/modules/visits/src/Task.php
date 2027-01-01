@@ -38,7 +38,7 @@ class Task extends Model
     /** These are about a farmer. */
     public const WITH_FARMER = ['visit', 'call', 'bring'];
 
-    public const KINDS = [...self::WITH_FARMER, 'repair', 'other'];
+    public const KINDS = [...self::WITH_FARMER, 'repair', 'question', 'other'];
 
     protected $guarded = [];
 

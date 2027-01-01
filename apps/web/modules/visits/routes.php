@@ -10,7 +10,7 @@ Route::middleware('auth')->prefix('hq')->whereUuid(['farmer', 'area', 'task'])->
 
     Route::get('/jobs', [JobsController::class, 'index']);
     Route::post('/jobs/{task}/done', [JobsController::class, 'done']);
-    Route::middleware('may:people.manage')->group(function (): void {
+    Route::middleware('may:jobs.give')->group(function (): void {
         Route::get('/jobs/ward/{area}', [JobsController::class, 'ward'])->middleware('throttle:120,1');
         Route::post('/jobs/ward/{area}', [JobsController::class, 'store']);
         Route::post('/jobs/{task}/back', [JobsController::class, 'back']);

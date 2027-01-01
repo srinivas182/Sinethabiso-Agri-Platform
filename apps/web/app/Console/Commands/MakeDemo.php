@@ -173,8 +173,61 @@ class MakeDemo extends Command
                 }
             }
         }
-        foreach (Area::where('parent_id', $region->id)->where('level', 'ward')->get() as $one) {
+        $this->nation($officer);
+        foreach (Area::where('level', 'ward')->get() as $one) {
             Dashboards\CountWard::count($one, app(WardParts::class));
+        }
+    }
+
+    /** The rest of an invented nation, so that there is something to compare on every level. */
+    private function nation(User $officer): void
+    {
+        $crops = Crops\Crop::whereIn('key', ['spinach', 'cabbage', 'tomato', 'carrot'])->get()->keyBy('key');
+        $farm = app(Crops\Farm::class);
+        $clean = Lesson::where('key', 'clean-harvest')->sole();
+        $names = ['Amina', 'Blessing', 'Connie', 'David', 'Esther', 'Frans'];
+        // province => region => ward => how many of six farmers were visited
+        foreach (['KwaZulu-Natal' => ['Region 6' => ['Ward 61' => 6, 'Ward 62' => 5], 'Region 8' => ['Ward 81' => 4, 'Ward 82' => 5]], 'Gauteng' => ['Region 1' => ['Ward 101' => 6, 'Ward 102' => 6]], 'Limpopo' => ['Region 3' => ['Ward 301' => 1, 'Ward 302' => 2]]] as $province => $regions) {
+            $above = Area::where('level', 'province')->where('name', $province)->sole();
+            if ($province !== 'KwaZulu-Natal') {
+                $manager = User::firstOrCreate(['email' => 'provincial-'.Str::slug($province).'@example.com'], ['name' => $province === 'Gauteng' ? 'Lesedi' : 'Tshepo', 'phone' => '+2783000900'.strlen($province), 'password' => self::PASSWORD]);
+                Assignment::firstOrCreate(['user_id' => $manager->id, 'role' => 'provincial-manager', 'area_id' => $above->id]);
+            }
+            foreach ($regions as $region => $wards) {
+                $there = Area::where('parent_id', $above->id)->where('name', $region)->first() ?? $above->addBelow($region);
+                foreach ($wards as $name => $visited) {
+                    $ward = $there->addBelow($name);
+                    foreach ($names as $n => $who) {
+                        $farmer = app(Farmers::class)->add($officer, $ward, ['name' => "{$who} of {$name}", 'farms' => ['vegetables'], 'face' => $n], ['photo' => false, 'place' => false, 'messages' => true, 'share' => $n % 2 === 0])->load('area');
+                        $farm->plant($officer, $farmer, $crops->values()[$n % 4], ['planted_on' => today()->subDays(20 + $n * 6)->toDateString(), 'plants' => 150 + 40 * $n]);
+                        if ($n < $visited) {
+                            app(Training::class)->learn($officer, $farmer, $clean, [0, 1, 0], now());
+                            app(Visits\Rounds::class)->visit($officer, $farmer, ['state' => 'good', 'about' => ['crops']], now()->subDays($n + 1));
+                        }
+                    }
+                }
+            }
+        }
+        foreach (Area::where('level', 'ward')->orderBy('name')->get() as $n => $ward) {
+            if ($ward->name !== 'Ward 12') {
+                // What was brought in the last weeks, only as sums. There are no slips behind it.
+                foreach (['spinach' => 70, 'cabbage' => 110, 'tomato' => 45] as $key => $kg) {
+                    DB::table('ward_weights')->insert(array_map(fn (int $ago): array => [
+                        'area_id' => $ward->id, 'area_path' => $ward->path, 'day' => today()->subDays($ago)->toDateString(), 'product' => 'crop:'.$crops[$key]->id, 'name' => $crops[$key]->name['en'], 'picture' => $crops[$key]->picture, 'unit' => 'kg',
+                        'good' => $kg + ($n * 13 + $ago) % 40, 'refused' => ($n + $ago) % 9, 'waiting' => 0, 'slips' => 3,
+                    ], [9, 16, 23, 30]));
+                }
+                foreach ([9, 16, 23, 30] as $ago) {
+                    Weighing\CountWeights::month($ward->id, today()->subDays($ago)->toDateString());
+                }
+            }
+            app(Crops\CountHarvest::class)->count($ward);
+        }
+        foreach (['spinach' => 9500, 'cabbage' => 7000, 'tomato' => 9000] as $key => $kg) {
+            Dashboards\Plan::create([
+                'area_id' => Area::nation()->id, 'product' => 'crop:'.$crops[$key]->id, 'name' => $crops[$key]->name['en'], 'picture' => $crops[$key]->picture, 'unit' => 'kg',
+                'from_on' => today()->subMonth()->startOfMonth()->toDateString(), 'to_on' => today()->addMonths(3)->endOfMonth()->toDateString(), 'amount' => $kg, 'set_by' => 'Ayanda',
+            ]);
         }
     }
 

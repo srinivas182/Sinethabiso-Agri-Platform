@@ -2,6 +2,8 @@
 
 namespace Modules\Dashboards;
 
+use App\Platform\Settings\Settings;
+
 /**
  * How a ward does, in six parts of a hundred. Never in totals: a large ward would always win, and a small one always lose.
  */
@@ -10,7 +12,10 @@ class Measures
     /** With fewer farmers one person changes everything, so nobody is judged. */
     public const ENOUGH_FARMERS = 5;
 
-    /** key => [name, how many, of how many, goal, picture, what to do about it] */
+    /** One late job is not a bad province: with fewer cases there is no percentage. */
+    public const ENOUGH_CASES = 5;
+
+    /** key => [name, how many, of how many, our goal until the customer sets one, picture, what to do about it] */
     public const ALL = [
         'visits' => ['Visited in 30 days', 'visited', 'farmers', 80, 'house', 'Give the farms that wait longest to somebody.'],
         'help' => ['Helped in two days', 'helped', 'asked_help', 90, 'call', 'Answer the oldest photo first.'],
@@ -20,6 +25,22 @@ class Measures
         'jobs' => ['Jobs done in time', 'jobs_in_time', 'jobs_due', 80, 'slip', 'Talk with the team, and give fewer jobs at once.'],
     ];
 
+    /** @return array<string, int> */
+    public static function goals(): array
+    {
+        $own = app(Settings::class)->get('goals', []);
+
+        return array_combine(array_keys(self::ALL), array_map(fn (array $one, string $key): int => (int) ($own[$key] ?? $one[3]), self::ALL, array_keys(self::ALL)));
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function forPage(): array
+    {
+        $goals = self::goals();
+
+        return array_map(fn (array $one, string $key): array => ['key' => $key, 'name' => $one[0], 'goal' => $goals[$key], 'picture' => $one[4], 'tip' => $one[5]], self::ALL, array_keys(self::ALL));
+    }
+
     /**
      * @param  array<string, int|float>  $numbers
      * @return array<string, array{value: int|null, of: int|float, state: string}> Null: there is nothing to measure yet
@@ -27,10 +48,12 @@ class Measures
     public static function of(array $numbers): array
     {
         $all = [];
-        foreach (self::ALL as $key => [, $part, $whole, $goal]) {
+        $goals = self::goals();
+        foreach (self::ALL as $key => [, $part, $whole]) {
+            $goal = $goals[$key];
             $of = $numbers[$whole] ?? 0;
             // A module that is off gives no number, and then there is no measure.
-            $value = $of > 0 && isset($numbers[$part]) ? (int) floor(min($numbers[$part], $of) / $of * 100) : null;
+            $value = $of >= self::ENOUGH_CASES && isset($numbers[$part]) ? (int) floor(min($numbers[$part], $of) / $of * 100) : null;
             $all[$key] = ['value' => $value, 'of' => $of, 'state' => match (true) {
                 $value === null => 'none',
                 $value >= $goal => 'good',
@@ -49,7 +72,8 @@ class Measures
     public static function judge(array $numbers): array
     {
         $measures = array_filter(self::of($numbers), fn (array $one): bool => $one['value'] !== null);
-        $near = array_map(fn (array $one, string $key): float => min(1.0, $one['value'] / self::ALL[$key][3]), $measures, array_keys($measures));
+        $goals = self::goals();
+        $near = array_map(fn (array $one, string $key): float => min(1.0, $one['value'] / $goals[$key]), $measures, array_keys($measures));
         $score = $near === [] ? 0.0 : round(array_sum($near) / count($near) * 100, 1);
         if (($numbers['farmers'] ?? 0) < self::ENOUGH_FARMERS || $near === []) {
             return ['none', $score];
@@ -72,7 +96,8 @@ class Measures
     public static function why(array $numbers): array
     {
         $low = array_filter(self::of($numbers), fn (array $one): bool => in_array($one['state'], ['bad', 'watch'], true));
-        uksort($low, fn (string $one, string $other): int => $low[$one]['value'] / self::ALL[$one][3] <=> $low[$other]['value'] / self::ALL[$other][3]);
+        $goals = self::goals();
+        uksort($low, fn (string $one, string $other): int => $low[$one]['value'] / $goals[$one] <=> $low[$other]['value'] / $goals[$other]);
 
         return array_keys($low);
     }

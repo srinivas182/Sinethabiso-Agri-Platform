@@ -42,6 +42,7 @@ export const jobKinds: Record<string, { name: string; picture: PictureName; farm
 	call: { name: 'Call', picture: 'call', farmer: true },
 	bring: { name: 'Bring', picture: 'truck', farmer: true },
 	repair: { name: 'Repair', picture: 'spanner', farmer: false },
+	question: { name: 'Question', picture: 'mic', farmer: false },
 	other: { name: 'Something else', picture: 'star', farmer: false },
 };
 /** "Visit Gogo Maseko", or what somebody wrote. */
@@ -98,3 +99,88 @@ export interface Measure {
 	picture: PictureName;
 	tip: string;
 }
+
+export interface Small {
+	id: string;
+	name: string;
+}
+/** An area below this one, added up from its wards. */
+export interface Child {
+	id: string;
+	name: string;
+	level: 'province' | 'region' | 'ward';
+	state: WardState;
+	score: number;
+	change: number | null;
+	farmers: number;
+	officers: number;
+	wards: number;
+	badWards: number;
+	alarms: number;
+	measures: Record<string, [number | null, WardState]>;
+	why: string[];
+	manager: { name: string; phone: string | null } | null;
+}
+export interface PlanLine {
+	id: string;
+	product: string;
+	name: string;
+	picture: PictureName;
+	unit: 'kg' | 'eggs';
+	from: string;
+	to: string;
+	amount: number;
+	came: number;
+	comes: number;
+	part: number;
+	state: WardState;
+	blind: boolean;
+}
+export interface Point {
+	key: string;
+	picture: PictureName;
+	tone: 'bad' | 'wait';
+	title: string;
+	text: string;
+	href: string;
+}
+export interface LevelPage {
+	area: Small & { level: 'nation' | 'province' | 'region' };
+	line: Small[];
+	lead: string;
+	state: WardState;
+	numbers: Record<string, number>;
+	wards: Partial<Record<WardState, number>>;
+	children: Child[];
+	plans: PlanLine[];
+	ahead: {
+		weeks: string[];
+		products: {
+			key: string;
+			name: string;
+			picture: PictureName;
+			unit: 'kg' | 'eggs';
+			weeks: number[];
+			sum: number;
+		}[];
+	};
+	measures: Measure[];
+	values: { key: string; value: number | null; state: WardState; before: number | null }[];
+	why: string[];
+	points: Point[];
+	counted: string | null;
+	can: { jobs: boolean; goals: boolean };
+}
+
+/** 12 400 kg is "12,4 t": a large number must be read in one look. */
+export const much = (amount: number, unit: 'kg' | 'eggs') =>
+	unit === 'eggs'
+		? `${Math.round(amount).toLocaleString('en-ZA')} eggs`
+		: amount >= 10_000
+			? `${(amount / 1000).toLocaleString('en-ZA', { maximumFractionDigits: amount < 1_000_000 ? 1 : 0 })} t`
+			: `${Math.round(amount).toLocaleString('en-ZA')} kg`;
+export const monthName = (day: string) =>
+	new Intl.DateTimeFormat('en-ZA', { month: 'long', year: 'numeric' }).format(new Date(`${day}T12:00`));
+export const below = { nation: 'provinces', province: 'regions', region: 'wards' } as const;
+export const shortMonth = (day: string) =>
+	new Intl.DateTimeFormat('en-ZA', { month: 'short', year: 'numeric' }).format(new Date(`${day}T12:00`));

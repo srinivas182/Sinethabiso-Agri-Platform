@@ -38,14 +38,14 @@ function Done({ job, onClose }: { job: Row; onClose: () => void }) {
 				}}
 			>
 				<Field
-					label="How did it go? A few words, if you want"
+					label={job.kind === 'question' ? 'Your answer' : 'How did it go? A few words, if you want'}
 					value={answer}
 					maxLength={300}
 					onChange={(event) => setAnswer(event.target.value)}
 					error={errors.answer}
 				/>
 				<Button type="submit" large icon={Check} busy={busy}>
-					It is done
+					{job.kind === 'question' ? 'Send the answer' : 'It is done'}
 				</Button>
 			</form>
 		</Panel>
@@ -129,7 +129,7 @@ export default function Jobs({ jobs, next, show, wards }: Props) {
 							<div className="flex flex-wrap gap-2.5">
 								{one.finish && (
 									<Button icon={Check} className="min-h-12" onClick={() => setDone(one)}>
-										Done
+										{one.kind === 'question' ? 'Answer' : 'Done'}
 									</Button>
 								)}
 								{one.farmer?.phone && (

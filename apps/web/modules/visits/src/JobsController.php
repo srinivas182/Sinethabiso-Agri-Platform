@@ -23,7 +23,7 @@ class JobsController
     {
         $me = $request->user();
         abort_unless($me->is_staff || $me->is_owner, 403);
-        $gives = $this->access->where($me, 'people.manage');
+        $gives = $this->access->where($me, 'jobs.give');
         $sees = array_values(array_unique([...$gives, ...$this->access->where($me, 'reports.see')]));
         $show = in_array($request->query('show'), ['late', 'done'], true) ? $request->query('show') : 'open';
         $mine = fn (Builder $query) => $query->where('for_id', $me->id)->orWhere(fn (Builder $inner) => Area::below($inner, $sees, 'tasks.area_path'));
@@ -32,7 +32,7 @@ class JobsController
             ->when($show === 'late', fn (Builder $query) => $query->where('due_on', '<', today()->toDateString()))->cursorPaginate(30)->withQueryString();
 
         return Inertia::render('visits/Jobs', [
-            'jobs' => array_map(fn (Task $one) => [...$one->toPage(), 'ward' => $one->area->name, 'mine' => $one->for_id === $me->id, 'finish' => $one->done_at === null && $this->rounds->mayFinish($me, $one), 'back' => $one->done_at === null && $this->access->may($me, 'people.manage', $one->area)], $tasks->items()),
+            'jobs' => array_map(fn (Task $one) => [...$one->toPage(), 'ward' => $one->area->name, 'mine' => $one->for_id === $me->id, 'finish' => $one->done_at === null && $this->rounds->mayFinish($me, $one), 'back' => $one->done_at === null && $this->access->may($me, 'jobs.give', $one->area)], $tasks->items()),
             'next' => $tasks->nextPageUrl(), 'show' => $show,
             'wards' => $gives === [] ? [] : Area::query()->where('level', 'ward')->whereNull('closed_at')->where(fn ($query) => Area::below($query, $gives, 'areas.path'))->orderByRaw('length(name), name')->limit(200)->get(['id', 'name']),
         ]);
@@ -46,8 +46,8 @@ class JobsController
         $names = $this->access->may($request->user(), 'farmers.see', $area);
 
         return response()->json([
-            'team' => $this->rounds->team($area),
-            'farmers' => mb_strlen($search) < 2 || ! $names ? [] : Farmer::query()->here()->where('area_path', 'like', $area->path.'%')->where('name', 'ilike', '%'.addcslashes($search, '%_\\').'%')->orderBy('name')->limit(6)->get()->map(fn (Farmer $one) => ['id' => $one->id, 'name' => $one->name, 'face' => $one->face]),
+            'team' => $this->rounds->team($area), 'farmers_too' => $names && $area->level === 'ward',
+            'farmers' => mb_strlen($search) < 2 || ! $names || $area->level !== 'ward' ? [] : Farmer::query()->here()->where('area_path', 'like', $area->path.'%')->where('name', 'ilike', '%'.addcslashes($search, '%_\\').'%')->orderBy('name')->limit(6)->get()->map(fn (Farmer $one) => ['id' => $one->id, 'name' => $one->name, 'face' => $one->face]),
         ]);
     }
 
@@ -71,7 +71,7 @@ class JobsController
 
     public function back(Request $request, Task $task): RedirectResponse
     {
-        abort_unless($this->access->may($request->user(), 'people.manage', $task->area), 404);
+        abort_unless($this->access->may($request->user(), 'jobs.give', $task->area), 404);
         $this->try(fn () => $this->rounds->takeBack($request->user(), $task), 'answer');
 
         return back()->with('notice', 'The job is taken back.');
@@ -79,7 +79,7 @@ class JobsController
 
     private function give(Request $request, Area $area): void
     {
-        abort_unless($area->level === 'ward' && $this->access->may($request->user(), 'people.manage', $area), 404);
+        abort_unless($this->access->may($request->user(), 'jobs.give', $area), 404);
     }
 
     /**

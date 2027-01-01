@@ -37,7 +37,7 @@ class Rounds
     public static function taskRules(): array
     {
         return [
-            'kind' => ['required', Rule::in(Task::KINDS)], 'words' => 'nullable|string|max:200|required_if:kind,other,repair,bring', 'for' => 'required|uuid',
+            'kind' => ['required', Rule::in(Task::KINDS)], 'words' => 'nullable|string|max:200|required_if:kind,other,repair,bring,question', 'for' => 'required|uuid',
             'farmer' => 'nullable|uuid|required_if:kind,visit,call,bring', 'due' => 'required|date_format:Y-m-d|after_or_equal:today',
         ];
     }
@@ -93,6 +93,10 @@ class Rounds
         $for = collect($this->team($ward))->firstWhere('id', $data['for']) ?? throw new Wrong('This person does not work here any more.');
         $farmer = in_array($data['kind'], Task::WITH_FARMER, true) ? Farmer::query()->here()->where('area_path', 'like', $ward->path.'%')->find($data['farmer'] ?? null) ?? throw new Wrong('This farmer is not in this ward any more.') : null;
 
+        if ($farmer !== null && ! $this->access->may($by, 'farmers.see', $ward)) {
+            throw new Wrong('You do not see farmers. Ask the manager of the ward.');
+        }
+
         return DB::transaction(function () use ($by, $ward, $data, $for, $farmer): Task {
             $task = Task::create([
                 'area_id' => $ward->id, 'area_path' => $ward->path, 'kind' => $data['kind'], 'words' => $data['words'] ?? null, 'farmer_id' => $farmer?->id, 'for_id' => $for['id'], 'for_name' => $for['name'],
@@ -111,6 +115,7 @@ class Rounds
             match (true) {
                 $task->cancelled_at !== null => throw new Wrong('This job was taken back.'),
                 $task->done_at !== null => throw new Wrong("{$task->done_by} did this already."),
+                $task->kind === 'question' && trim((string) $answer) === '' => throw new Wrong('Write the answer.'),
                 default => null,
             };
             $task->update(['done_at' => now(), 'done_by' => $by->name, 'answer' => $answer]);
@@ -133,7 +138,7 @@ class Rounds
     /** The person who got it, or somebody who gives jobs there. */
     public function mayFinish(User $me, Task $task): bool
     {
-        return $task->for_id === $me->id || $this->access->may($me, 'people.manage', $task->area);
+        return $task->for_id === $me->id || $this->access->may($me, 'jobs.give', $task->area);
     }
 
     /**

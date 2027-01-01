@@ -13,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Visits\Rounds;
@@ -28,6 +29,10 @@ class WardsController
     public function index(Request $request): Response|RedirectResponse
     {
         $paths = $this->access->where($request->user(), 'reports.see');
+        $in = Str::isUuid($request->query('in')) ? Area::find($request->query('in')) : null;
+        if ($in !== null && $this->access->may($request->user(), 'reports.see', $in)) {
+            $paths = [$in->path];
+        }
         $few = Area::query()->where('level', 'ward')->whereNull('closed_at')->where(fn ($query) => Area::below($query, $paths, 'areas.path'))->limit(2)->get();
         if ($few->count() === 1) {
             return redirect("/hq/wards/{$few[0]->id}");
@@ -55,7 +60,7 @@ class WardsController
         $managers = Assignment::query()->now()->whereIn('area_id', $ids)->where('role', 'ward-manager')->with('user')->orderBy('created_at')->get()->keyBy('area_id');
 
         return Inertia::render('wards/Index', [
-            'wards' => $rows->map(function (object $one) use ($before, $managers): array {
+            'in' => $in === null ? null : $this->small($in), 'wards' => $rows->map(function (object $one) use ($before, $managers): array {
                 $numbers = json_decode($one->numbers, true);
                 $manager = $managers[$one->id]->user ?? null;
 
@@ -65,9 +70,9 @@ class WardsController
                     'why' => Measures::why($numbers), 'manager' => $manager === null ? null : ['name' => $manager->name, 'phone' => $manager->phone],
                 ];
             }),
-            'states' => $states, 'measures' => $this->measures(), 'by' => $sort, 'search' => $search, 'many' => $rows->count() === self::MANY,
+            'states' => $states, 'measures' => Measures::forPage(), 'by' => $sort, 'search' => $search, 'many' => $rows->count() === self::MANY,
             'counted' => $all()->max('counted_at') === null ? null : Carbon::parse($all()->max('counted_at'))->toIso8601String(),
-            'jobs' => $this->modules->isOn('visits') && $this->access->may($request->user(), 'people.manage'),
+            'jobs' => $this->modules->isOn('visits') && $this->access->may($request->user(), 'jobs.give'),
         ]);
     }
 
@@ -87,13 +92,13 @@ class WardsController
         [$state] = Measures::judge($numbers);
 
         return Inertia::render('wards/Show', [
-            'ward' => $this->small($area), 'state' => $state, 'many' => $this->many($me),
+            'ward' => $this->small($area), 'line' => $this->line($me, $area), 'state' => $state, 'many' => $this->many($me),
             'lead' => $this->lead($waiting, $toVisit, $area),
             'waiting' => array_slice($waiting, 0, 8), 'more' => max(0, count($waiting) - 8),
-            'toVisit' => $toVisit, 'every' => Rounds::EVERY, 'numbers' => $numbers, 'measures' => $this->measures(),
+            'toVisit' => $toVisit, 'every' => Rounds::EVERY, 'numbers' => $numbers, 'measures' => Measures::forPage(),
             'values' => array_map(fn (array $one, string $key) => ['key' => $key, 'value' => $one['value'], 'state' => $one['state'], 'before' => $old[$key]['value'] ?? null], Measures::of($numbers), array_keys(Measures::ALL)),
             'team' => $visits?->team($area), 'why' => Measures::why($numbers),
-            'can' => ['jobs' => $visits !== null && $this->access->may($me, 'people.manage', $area), 'farmers' => $names],
+            'can' => ['jobs' => $visits !== null && $this->access->may($me, 'jobs.give', $area), 'farmers' => $names],
         ]);
     }
 
@@ -105,10 +110,10 @@ class WardsController
         $map = app(WardMap::class);
 
         return Inertia::render('wards/Map', [
-            'ward' => $this->small($area), 'many' => $this->many($me), ...$map->of($area),
+            'ward' => $this->small($area), 'line' => $this->line($me, $area), 'many' => $this->many($me), ...$map->of($area),
             'cell' => $cell = preg_match('/^[0-5]-[0-5]$/', (string) $request->query('cell')) ? (string) $request->query('cell') : null,
             'farmers' => $cell === null ? [] : $map->farmers($area, $cell),
-            'can' => ['jobs' => $this->modules->isOn('visits') && $this->access->may($me, 'people.manage', $area)],
+            'can' => ['jobs' => $this->modules->isOn('visits') && $this->access->may($me, 'jobs.give', $area)],
         ]);
     }
 
@@ -140,15 +145,15 @@ class WardsController
         return Area::query()->where('level', 'ward')->whereNull('closed_at')->where(fn ($query) => Area::below($query, $this->access->where($me, 'reports.see'), 'areas.path'))->limit(2)->count() > 1;
     }
 
+    /** @return list<array{id: string, name: string}> The areas above that this person may open, the widest first */
+    private function line(User $me, Area $area): array
+    {
+        return array_values($area->line()->filter(fn (Area $one) => $one->id !== $area->id && $this->access->may($me, 'reports.see', $one))->map(fn (Area $one) => $this->small($one))->all());
+    }
+
     /** @return array{id: string, name: string} */
     private function small(Area $area): array
     {
         return ['id' => $area->id, 'name' => $area->name];
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function measures(): array
-    {
-        return array_map(fn (array $one, string $key): array => ['key' => $key, 'name' => $one[0], 'goal' => $one[3], 'picture' => $one[4], 'tip' => $one[5]], Measures::ALL, array_keys(Measures::ALL));
     }
 }

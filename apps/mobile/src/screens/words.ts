@@ -125,6 +125,7 @@ export const jobPictures: Record<string, PictureName> = {
 	call: 'call',
 	bring: 'truck',
 	repair: 'spanner',
+	question: 'mic',
 	other: 'star',
 };
 /** "Visit Gogo Maseko", or what somebody wrote. */

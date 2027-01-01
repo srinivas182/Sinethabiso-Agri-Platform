@@ -23,6 +23,7 @@ import {
 	Scale,
 	Shapes,
 	Sprout,
+	Target,
 	UserRound,
 	Users,
 	Wheat,
@@ -46,6 +47,8 @@ interface Item {
 	icon: LucideIcon;
 	tile: string;
 	module?: string;
+	/** Pages under this address belong here too. */
+	also?: string;
 	/** Only for a person who may do this. */
 	may?: string | string[];
 	unless?: string;
@@ -58,12 +61,21 @@ const groups: { name: string; items: Item[] }[] = [
 			{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil', may: 'modules.manage' },
 			{ href: '/home', name: 'Home', icon: House, tile: 'bg-maize text-soil', unless: 'modules.manage' },
 			{
-				href: '/hq/wards',
-				name: 'Wards today',
+				href: '/hq/today',
+				also: '/hq/wards',
+				name: 'My area today',
 				icon: LayoutDashboard,
 				tile: 'bg-spinach text-white',
 				module: 'dashboards',
 				may: 'reports.see',
+			},
+			{
+				href: '/hq/goals',
+				name: 'Goals and plans',
+				icon: Target,
+				tile: 'bg-tomato text-white',
+				module: 'dashboards',
+				may: 'goals.manage',
 			},
 			{
 				href: '/hq/demo-requests',
@@ -244,8 +256,11 @@ function Navigation({ url, modulesOn, may }: { url: string; modulesOn: string[];
 			{shown.map((group) => (
 				<div key={group.name} className="flex flex-col gap-1">
 					{group.name && <p className="px-3 pt-4 pb-1 text-white/75">{group.name}</p>}
-					{group.items.map(({ href, name, icon: Icon, tile }) => {
-						const here = path === href || (href !== '/hq' && path.startsWith(`${href}/`));
+					{group.items.map(({ href, also, name, icon: Icon, tile }) => {
+						const here =
+							path === href ||
+							(href !== '/hq' && path.startsWith(`${href}/`)) ||
+							(also !== undefined && path.startsWith(also));
 						return (
 							<Link
 								key={href}

@@ -3,7 +3,8 @@ import { ChevronRight, Footprints, Phone, TrendingDown, TrendingUp, UserPlus } f
 import { useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { Office } from '@/layouts/Office';
-import { type Measure, type ToVisit, type WardState, whyVisit } from '@/lib/wards';
+import { type Measure, type Small, type ToVisit, type WardState, whyVisit } from '@/lib/wards';
+import { AreaLine } from '@/ui/AreaLine';
 import { Face } from '@/ui/Face';
 import { JobForm } from '@/ui/JobForm';
 import { Initial } from '@/ui/Person';
@@ -11,7 +12,8 @@ import { Picture } from '@/ui/Picture';
 import { WardSign, WardTabs } from '@/ui/WardTabs';
 
 interface Props {
-	ward: { id: string; name: string };
+	ward: Small;
+	line: Small[];
 	state: WardState;
 	many: boolean;
 	lead: string;
@@ -67,7 +69,7 @@ function Bar({ measure, one }: { measure: Measure; one: Props['values'][number] 
 				/>
 			</div>
 			<p className="flex flex-wrap items-center gap-x-3 text-soil-soft">
-				{one.value === null ? 'Nothing to count yet' : `The goal is ${measure.goal}%`}
+				{one.value === null ? 'Too few to count yet' : `The goal is ${measure.goal}%`}
 				{up !== 0 && (
 					<span
 						className={`inline-flex items-center gap-1 font-semibold ${up > 0 ? 'text-spinach-dark' : 'text-tomato-dark'}`}
@@ -97,6 +99,7 @@ export default function Show(props: Props) {
 	).filter(([key]) => numbers[key] !== undefined);
 	return (
 		<Office title={ward.name} lead={lead}>
+			<AreaLine line={props.line} />
 			<WardTabs at="today" ward={ward} many={props.many} map={can.farmers} />
 			{waiting.length > 0 && (
 				<section className="mb-9">

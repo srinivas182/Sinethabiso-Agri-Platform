@@ -3,7 +3,8 @@ import { Check, Clock, Phone, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Office } from '@/layouts/Office';
 import { kindPictures } from '@/lib/farmers';
-import { ago } from '@/lib/wards';
+import { ago, type Small } from '@/lib/wards';
+import { AreaLine } from '@/ui/AreaLine';
 import { Button } from '@/ui/Button';
 import { Face } from '@/ui/Face';
 import { JobForm } from '@/ui/JobForm';
@@ -12,7 +13,8 @@ import { WardTabs } from '@/ui/WardTabs';
 
 type State = 'help' | 'due' | 'good';
 interface Props {
-	ward: { id: string; name: string };
+	ward: Small;
+	line: Small[];
 	many: boolean;
 	cells: { x: number; y: number; farmers: number; state: State; farms: string | null }[];
 	without: number;
@@ -37,7 +39,7 @@ const looks = {
 const six = [0, 1, 2, 3, 4, 5];
 
 /** The ward from above, as fields. Near farms share a field, and its colour is the one that needs us most. */
-export default function WardMap({ ward, many, cells, without, km, cell, farmers, can }: Props) {
+export default function WardMap({ ward, line, many, cells, without, km, cell, farmers, can }: Props) {
 	const [job, setJob] = useState<Props['farmers'][number] | null>(null);
 	const help = cells.filter((one) => one.state === 'help').length;
 	const placed = cells.reduce((sum, one) => sum + one.farmers, 0);
@@ -52,6 +54,7 @@ export default function WardMap({ ward, many, cells, without, km, cell, farmers,
 						: 'Touch a field to see who farms there.'
 			}
 		>
+			<AreaLine line={line} />
 			<WardTabs at="map" ward={ward} many={many} />
 			<div className="grid items-start gap-7 lg:grid-cols-[1fr_360px]">
 				<div>

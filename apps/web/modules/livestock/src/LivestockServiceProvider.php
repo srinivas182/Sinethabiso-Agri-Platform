@@ -41,6 +41,7 @@ class LivestockServiceProvider extends ServiceProvider
         $produce->farm('livestock', fn (array $farmers, Carbon $day): array => $this->app->make(Animals::class)->toSell($farmers, $day));
         $wards->number('livestock', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
         $wards->waits('livestock', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
+        $wards->comes('livestock', fn (string $path, Carbon $to): array => $this->app->make(WardNumbers::class)->comes($path, $to));
         $wards->call('livestock', fn (Area $ward): array => $this->app->make(WardNumbers::class)->calls($ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Animals::class)->move($one->double, $one->keep));
 

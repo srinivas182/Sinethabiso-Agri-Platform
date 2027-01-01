@@ -32,6 +32,7 @@ interface Ward {
 	manager: { name: string; phone: string | null } | null;
 }
 interface Props {
+	in: { id: string; name: string } | null;
 	wards: Ward[];
 	states: Partial<Record<WardState, number>>;
 	measures: Measure[];
@@ -141,7 +142,17 @@ function Why({
 	);
 }
 
-export default function Index({ wards, states, measures, by, search, many: cut, counted, jobs }: Props) {
+export default function Index({
+	wards,
+	states,
+	measures,
+	by,
+	search,
+	many: cut,
+	counted,
+	jobs,
+	in: area,
+}: Props) {
 	const [chosen, setChosen] = useState<string | null>(null);
 	const [words, setWords] = useState(search);
 	const [job, setJob] = useState(false);
@@ -158,12 +169,14 @@ export default function Index({ wards, states, measures, by, search, many: cut, 
 	const go = (more: Record<string, string | null>) =>
 		router.get(
 			'/hq/wards',
-			Object.fromEntries(Object.entries({ by, search: words, ...more }).filter(([, one]) => one)) as never,
+			Object.fromEntries(
+				Object.entries({ by, search: words, in: area?.id ?? null, ...more }).filter(([, one]) => one),
+			) as never,
 			{ preserveState: true, preserveScroll: true },
 		);
 	return (
 		<Office
-			title="Wards"
+			title={area ? `Wards of ${area.name}` : 'Wards'}
 			lead={
 				wards.length === 0
 					? search
