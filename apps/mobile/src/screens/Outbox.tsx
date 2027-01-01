@@ -53,6 +53,7 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
+	if (work.kind === 'cost.add') return 'Cost';
 	if (isPay(work)) return payWork[work.kind];
 	if (isGiving(work)) return givingWork[work.kind];
 	if (isNursery(work)) return nurseryWork[work.kind];
@@ -222,12 +223,20 @@ export function Outbox({ go }: { go: Go }) {
 				]),
 			) as Record<string, string>,
 	);
+	const costs = useStored(
+		async (one) =>
+			Object.fromEntries(((await one.costs())?.mine ?? []).map((row) => [row.id, row.what])) as Record<
+				string,
+				string
+			>,
+	);
 	if (!work || !photos || !names) return <Frame go={go}>{null}</Frame>;
 	const waiting = work.filter((one) => one.state === 'waiting');
 	const name = (id: string) =>
 		days?.[id] ??
 		plants?.[id] ??
 		drives?.[id] ??
+		costs?.[id] ??
 		(/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
 	const title = (one: WorkRow) => (one.kind === 'job.done' ? one.data.title : name(one.farmer));
 	const nothing = work.length + photos.length === 0;

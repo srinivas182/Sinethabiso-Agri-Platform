@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAnimals, fewer, groupStage } from './animals';
 import { type Api, Offline, SignedOut } from './api';
+import { applyCost, type CostNews, toCents } from './costs';
 import { sureness } from './eyes';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { applyPlants, applyTrip, loadsOf, peopleOf, signLine, type Trip } from './giving';
@@ -1237,5 +1238,70 @@ describe('the money of a farmer', () => {
 			applyPay(known, { kind: 'pay.say', data: { farmer: 'f', back: 'b', yes, sign: null } }, 'Sipho').backs;
 		expect(say(true)[0]?.state).toBe('agreed');
 		expect(say(false)).toEqual([]);
+	});
+});
+
+describe('costs', () => {
+	const news: CostNews = { alone: 50000, areas: [{ id: 'w', name: 'Ward 12' }], mine: [] };
+	const cost = {
+		kind: 'cost.add' as const,
+		data: {
+			id: 'c1',
+			kind: 'fuel',
+			what: 'Diesel',
+			cents: 30000,
+			day: '2027-02-10',
+			area: 'w',
+			paid: 'own' as const,
+		},
+	};
+
+	it('knows the same kinds as the server', () => {
+		const keys = (path: string, from: RegExp, line: RegExp) =>
+			[...(readFileSync(path, 'utf8').match(from)?.[1] ?? '').matchAll(line)].map(
+				([, key, name]) => `${key} ${name}`,
+			);
+		const site = keys(
+			'../web/resources/js/lib/accounts.ts',
+			/costKinds: [^=]*= \{([\s\S]*?)\n\};/,
+			/(\w+): \{ name: '([^']+)'/g,
+		);
+		expect(site).toHaveLength(14);
+		expect(
+			keys('../web/modules/budgets/src/Pots.php', /KINDS = \[([\s\S]*?)\];/, /'(\w+)' => \['([^']+)'/g),
+		).toEqual(site);
+	});
+	it('reads rand like people write it', () => {
+		expect(toCents('R 1 200')).toBe(120000);
+		expect(toCents('12,5')).toBe(1250);
+		expect(toCents('0')).toBeNull();
+		expect(toCents('a lot')).toBeNull();
+	});
+	it('keeps a cost and its photo until both arrived', async () => {
+		const store = new Store(memory(), id, () => new Date('2027-02-10T08:00:00Z'));
+		await store.open();
+		await store.receive({
+			me: { name: 'Sello', roles: [] },
+			wards: [],
+			farmers: [],
+			packs: null,
+			news: { costs: { mark: 'a', value: news } },
+			more: false,
+			since: 's',
+		} as unknown as Page);
+		await store.spend(cost, 'photo');
+		expect((await store.costs())?.mine[0]).toMatchObject({ what: 'Diesel', state: 'asks' });
+		// The photo waits until the server knows the cost.
+		expect(await store.nextPhoto()).toBeNull();
+		const [row] = await store.nextWork(10);
+		await store.finish([{ id: row?.id ?? '', status: 'done' }]);
+		const photo = await store.nextPhoto();
+		expect(photo?.about).toBe('cost:c1');
+		await store.finishPhoto({ id: photo?.id ?? '', status: 'done' });
+		expect(await store.nextPhoto()).toBeNull();
+	});
+	it('shows a cost once, also when the server tells about it again', () => {
+		const once = applyCost(news, cost);
+		expect(applyCost(once, cost).mine).toHaveLength(1);
 	});
 });

@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Alerts;
+use Modules\Budgets;
 use Modules\Crops;
 use Modules\Dashboards;
 use Modules\Distribution;
@@ -103,6 +104,9 @@ class MakeDemo extends Command
         $vusi = User::firstOrCreate(['email' => 'third-officer@example.com'], ['name' => 'Vusi', 'phone' => '+27820000041', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $vusi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
+        $zinhle = User::firstOrCreate(['email' => 'seventh-officer@example.com'], ['name' => 'Zinhle', 'phone' => '+27820000045', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $zinhle->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+
         $lwazi = User::firstOrCreate(['email' => 'fourth-officer@example.com'], ['name' => 'Lwazi', 'phone' => '+27820000042', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $lwazi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
@@ -113,9 +117,10 @@ class MakeDemo extends Command
         Assignment::firstOrCreate(['user_id' => $mandisa->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
         // Each of the 6 numbers works once, so each screen size of the tests has its own people for money.
-        foreach (['Anele', 'Kholwa', 'Refilwe', 'Pieter', 'Precious', 'Tumelo'] as $n => $name) {
-            $role = $n < 3 ? 'finance-manager' : 'payment-approver';
-            $one = User::firstOrCreate(['email' => ($n < 3 ? 'finance-' : 'approver-').($n % 3 + 1).'@example.com'], ['name' => $name, 'phone' => '+2782000006'.$n, 'password' => self::PASSWORD]);
+        foreach (['Anele', 'Kholwa', 'Refilwe', 'Pieter', 'Precious', 'Tumelo', 'Ayesha', 'Dumisani', 'Karabo', 'Willem', 'Nolwazi', 'Sifiso'] as $n => $name) {
+            $finance = $n % 6 < 3;
+            $role = $finance ? 'finance-manager' : 'payment-approver';
+            $one = User::firstOrCreate(['email' => ($finance ? 'finance-' : 'approver-').($n % 3 + 1 + intdiv($n, 6) * 3).'@example.com'], ['name' => $name, 'phone' => '+278200000'.(60 + $n), 'password' => self::PASSWORD]);
             Assignment::firstOrCreate(['user_id' => $one->id, 'role' => $role, 'area_id' => $places['nation']->id]);
             if ($one->second_step_at === null) {
                 $second->turnOn($one, self::SECRET);
@@ -175,7 +180,11 @@ class MakeDemo extends Command
         if (! $modules->isOn('payments')) {
             $modules->switch('payments', true);
         }
+        if (! $modules->isOn('budgets')) {
+            $modules->switch('budgets', true);
+        }
         $this->money($places['ward']);
+        $this->accounts($places['region'], $places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -337,6 +346,7 @@ class MakeDemo extends Command
         $runs->ask($lerato, $first->refresh());
         // Nobody can type the 6 numbers here, so the demo says yes by itself.
         $first->refresh()->update(['state' => 'sending', 'agreed_by' => $boss->name, 'agreed_at' => now()]);
+        event(new Payments\RunMoved($first, Payments\RunMoved::AGREED));
         $runs->send($first, $ward->id);
         Carbon::setTestNow();
         $way('Zanele Khumalo', 'bank', '0000007731', 'nedbank', yes: false);
@@ -347,6 +357,85 @@ class MakeDemo extends Command
         $runs->ask($lerato, $second->refresh());
         $backs->ask($lerato, $find('Thandi'), ['what' => 'One bag of seed', 'rand' => 120, 'part' => 10]);
         Payments\CountMoney::count($ward->id);
+        app()->call([new Alerts\FindAlerts, 'handle']);
+    }
+
+    /** Four pots, a statement of the bank, costs with a receipt, and budgets. The numbers of the accounts belong to nobody. */
+    private function accounts(Area $region, Area $ward): void
+    {
+        if (Budgets\BankAccount::exists()) {
+            return;
+        }
+        $of = fn (string $role): User => User::where('email', "{$role}@example.com")->sole();
+        [$lerato, $boss, $officer, $driver, $manager] = [$of('finance-manager'), $of('approver-1'), $of('field-officer'), $of('driver'), $of('ward-manager')];
+        $bank = app(Budgets\Bank::class);
+        $costs = app(Budgets\Costs::class);
+        $account = [];
+        foreach (['farmers' => '1001', 'income' => '1002', 'costs' => '1003', 'duties' => '1004'] as $pot => $last) {
+            $account[$pot] = $bank->addAccount($lerato, ['name' => 'Example Bank', 'pot' => $pot, 'number' => $last]);
+        }
+        $nation = Area::nation();
+        $season = Budgets\Budgets::seasons()[0]['key'];
+        $budgets = app(Budgets\Budgets::class);
+        foreach ([[$nation, '', 6000000], [$region, '', 2500000], [$ward, '', 1200000], [$ward, 'fuel', 300000], [$ward, 'food', 600000], [$ward, 'feed', 150000]] as [$area, $kind, $cents]) {
+            $budgets->decide($boss, $budgets->ask($lerato, $area, $kind, $season, $cents), true, null);
+        }
+        $budgets->ask($lerato, $ward, 'repair', $season, 200000);
+
+        $photo = function (string $shop, string $rand): string {
+            $picture = imagecreatetruecolor(700, 900);
+            imagefill($picture, 0, 0, (int) imagecolorallocate($picture, 250, 250, 246));
+            $ink = (int) imagecolorallocate($picture, 40, 50, 45);
+            foreach ([[$shop, 130], ['EXAMPLE RECEIPT', 200], ['2027', 260], ['TOTAL  R '.$rand, 420], ['THANK YOU', 560]] as [$words, $y]) {
+                $small = imagecreatetruecolor(strlen($words) * 9 + 2, 16);
+                imagefill($small, 0, 0, (int) imagecolorallocate($small, 250, 250, 246));
+                imagestring($small, 5, 1, 0, $words, (int) imagecolorallocate($small, 40, 50, 45));
+                imagecopyresized($picture, $small, 90, $y, 0, 0, imagesx($small) * 3, 48, imagesx($small), 16);
+            }
+            foreach ([340, 350, 500] as $y) {
+                imageline($picture, 80, $y, 620, $y, $ink);
+            }
+            ob_start();
+            imagejpeg($picture, null, 80);
+            $path = 'costs/'.Str::uuid7().'.jpg';
+            Storage::put($path, (string) ob_get_clean());
+
+            return $path;
+        };
+        $write = fn (User $who, string $kind, string $what, int $cents, int $ago, bool $seen = true, string $paid = 'company') => $costs->write($who, $who->is($driver) ? $region : $ward, ['kind' => $kind, 'what' => $what, 'cents' => $cents, 'day' => today()->subDays($ago)->toDateString(), 'paid' => $paid], $seen ? $photo(strtoupper($what), number_format($cents / 100, 2, ',', ' ')) : null);
+        $diesel = $write($officer, 'fuel', 'Diesel for the visits', 18000, 9);
+        $crates = $write($manager, 'tools', 'Ten crates', 60000, 8);
+        $costs->decide($boss, $crates, true, null);
+        $fuel = $write($driver, 'fuel', 'Diesel for the car', 21500, 6);
+        foreach ([14, 12, 5, 3] as $ago) {
+            $write($officer, 'fuel', 'Diesel for the visits', 15000 + $ago * 100, $ago);
+        }
+        $write($officer, 'repair', 'New tyre', 145000, 2, paid: 'own');
+        $write($officer, 'training', 'Food for the training day', 62000, 1, seen: false);
+        $write($manager, 'tools', 'Water pump for the nursery', 1850000, 1);
+
+        $incomes = app(Budgets\Incomes::class);
+        $sale = $incomes->write($lerato, $region, ['kind' => 'sale', 'who' => 'Fresh Corner', 'what' => 'Spinach and carrots', 'cents' => 860000, 'day' => today()->subDays(7)->toDateString()]);
+        $incomes->write($lerato, $region, ['kind' => 'sale', 'who' => 'School kitchen', 'what' => 'Cabbage', 'cents' => 124000, 'day' => today()->subDays(2)->toDateString()]);
+        $incomes->write($lerato, $nation, ['kind' => 'grant', 'who' => 'Example Fund', 'what' => 'Seed for young farmers', 'cents' => 2500000, 'day' => today()->subDays(10)->toDateString()]);
+
+        // What the bank says. Most of it explains itself by our numbers.
+        $read = function (Budgets\BankAccount $one, int $opening, array $lines) use ($lerato): void {
+            $text = "Date,Description,Amount,Balance\n";
+            foreach ($lines as [$ago, $words, $cents]) {
+                $opening += $cents;
+                $text .= today()->subDays($ago)->toDateString().",{$words},".number_format($cents / 100, 2, '.', '').','.number_format($opening / 100, 2, '.', '')."\n";
+            }
+            Storage::put("statements/demo-{$one->pot}.csv", $text);
+            $file = Budgets\BankFile::create(['account_id' => $one->id, 'name' => "{$one->pot}.csv", 'print' => hash('sha256', $text), 'path' => "statements/demo-{$one->pot}.csv", 'by_name' => $lerato->name]);
+            app(Budgets\Bank::class)->read($file->refresh());
+        };
+        $paid = Payments\Payment::where('state', 'paid')->orderBy('number')->get();
+        $read($account['farmers'], 1500000, [...$paid->map(fn (Payments\Payment $one): array => [4, $one->number, -$one->net])->all(), [3, 'MONTHLY ACCOUNT FEE', -6500]]);
+        $read($account['income'], 400000, [[5, "{$sale->number} FRESH CORNER", 860000], [1, 'CASH DEPOSIT BRANCH 12', 35000]]);
+        $read($account['costs'], 2200000, [[9, 'FUEL STATION 88', -$diesel->cents], [7, $crates->number, -$crates->cents], [5, 'FUEL STATION 12', -$fuel->cents], [2, 'CARD 5521 HARDWARE', -38900], [1, 'SERVICE FEE', -4200]]);
+        $read($account['duties'], 2500000, [[2, 'TAX PAYMENT', -310000]]);
+        app(Budgets\Moves::class)->ask($lerato, ['from' => 'income', 'to' => 'farmers', 'cents' => 500000, 'reason' => 'For the food of the next two weeks']);
         app()->call([new Alerts\FindAlerts, 'handle']);
     }
 

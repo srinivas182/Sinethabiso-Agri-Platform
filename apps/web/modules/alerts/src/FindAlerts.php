@@ -115,7 +115,7 @@ class FindAlerts implements ShouldBeUnique, ShouldQueue
         $rights = array_map(fn ($one): array => $one->abilities, $roles->all());
         $all = [];
         foreach (Assignment::query()->now()->where('role', '!=', 'farmer')->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))->toBase()->get(['user_id', 'role', 'area_id']) as $one) {
-            foreach (array_intersect($rights[$one->role] ?? [], ['reports.see', 'jobs.give', 'messages.write', 'farmers.write', 'nursery.plan', 'nursery.release', 'payments.prepare', 'payments.approve']) as $right) {
+            foreach (array_intersect($rights[$one->role] ?? [], ['reports.see', 'jobs.give', 'messages.write', 'farmers.write', 'nursery.plan', 'nursery.release', 'payments.prepare', 'payments.approve', 'costs.agree', 'accounts.manage']) as $right) {
                 $all[$one->area_id][$right][] = $one->user_id;
             }
         }

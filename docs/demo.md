@@ -44,9 +44,21 @@ People with money need six numbers from an app. Put the secret that stands in `M
 | Farmer | My money again | It is green now |
 | Ward manager | Bank details | The account came back once. A second person looks, and the farmer can stop a change with one touch |
 
+## The accounts, in five minutes
+
+| Who | Show | Say |
+|---|---|---|
+| Field officer, `082 000 0045` in the field app with the network off | Costs: the photo, a picture, the amount | The receipt is safe before the paper is lost |
+| Ward manager | Costs, then Budgets | The photo, the amount and what is left of the budget stand on one card |
+| Finance manager, `finance-1@example.com` | Accounts: the four pots. Then Bank, Running costs, touch a green line | Farmer money never pays for diesel, and the bank explains itself |
+| The same | Bank, Farmer money, Bank fee | The bank took a fee from farmers. The page says what must be put back |
+| Payment approver, `approver-1@example.com` | Move money, Months | Two people, and a closed month never changes |
+| Group CEO | Accounts, By area | For each 100 rand that farmers got, what did the work cost? |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
-- Not built yet: budgets and accounts, Busane Market, WhatsApp, MoyaApp, voice, weather.
+- The files of the bank in the demo are invented. We try a real one of each bank before the start.
+- Not built yet: Busane Market, WhatsApp, MoyaApp, voice, weather.
 - SMS, email and photo AI are examples in the demo, and each page says so.
 - Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
 - No load test with many people at the same time yet, and no real farmer used it yet.

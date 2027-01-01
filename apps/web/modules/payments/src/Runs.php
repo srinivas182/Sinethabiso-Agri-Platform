@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Modules\Messages;
+use Modules\Weighing\Weighing;
 
 /** From what farmers earned to money on its way. One person prepares, another one agrees, and we never hold a cent. */
 class Runs
@@ -126,6 +127,7 @@ class Runs
                 default => null,
             };
             $run->update(['state' => $run->how === 'service' ? 'sending' : 'agreed', 'agreed_by' => $by->name, 'agreed_at' => now()]);
+            event(new RunMoved($run, RunMoved::AGREED));
             $this->history->record('pay-run.agreed', 'pay-run', $run->id, $run->name, after: ['farmers' => $run->farmers, 'rand' => round($run->net / 100, 2)], actor: $by);
 
             return $run;
@@ -259,7 +261,9 @@ class Runs
             if (! in_array($payment->state, ['sent', 'paid'], true)) {
                 throw new Wrong('This payment did not go out.');
             }
+            $was = $payment->state;
             $payment->update(['state' => 'failed', 'why' => $why, 'done_at' => now()]);
+            event(new CameBack($payment, $was === 'paid' && $payment->run->state === 'done'));
             $this->release([$payment]);
             if (in_array($why, ['account', 'phone', 'name'], true)) {
                 PayWay::whereKey($payment->way_id)->where('state', 'agreed')->update(['state' => 'stopped', 'why' => 'A payment came back', 'updated_at' => now()]);
@@ -295,7 +299,18 @@ class Runs
 
     public function finish(Run $run): void
     {
-        if ($run->payments()->whereIn('state', ['ready', 'sent'])->exists() || Run::whereKey($run->id)->where('state', 'sending')->update(['state' => 'done', 'updated_at' => now()]) === 0) {
+        if ($run->payments()->whereIn('state', ['ready', 'sent'])->exists()) {
+            return;
+        }
+        $done = DB::transaction(function () use ($run): bool {
+            if (Run::whereKey($run->id)->where('state', 'sending')->update(['state' => 'done', 'updated_at' => now()]) === 0) {
+                return false;
+            }
+            event(new RunMoved($run->refresh(), RunMoved::DONE));
+
+            return true;
+        });
+        if (! $done) {
             return;
         }
         $this->each($run, fn (string $ward): object => new CountMoney($ward));
@@ -353,9 +368,43 @@ class Runs
                 $bank = Ways::BANKS[$order['details']['bank'] ?? ''] ?? ['', ''];
                 // A name that starts like a sum must not count in a spreadsheet.
                 $name = (string) preg_replace('/^[=+\-@\t\r]+/', '', $order['details']['holder'] ?? '');
-                yield [$order['number'], ['bank' => 'Bank account', 'shap' => 'PayShap', 'cash' => 'Cash by phone'][$order['kind']], $bank[0], $bank[1], $order['details']['number'], $name, number_format($order['cents'] / 100, 2, '.', ''), substr('Tshala '.$order['number'], 0, 20)];
+                yield [$order['number'], ['bank' => 'Bank account', 'shap' => 'PayShap', 'cash' => 'Cash by phone'][$order['kind']], $bank[0], $bank[1], $order['details']['number'], $name, number_format($order['cents'] / 100, 2, '.', ''), $order['number']];
             }
         }
+    }
+
+    /**
+     * What a bank statement says about our payments. Our number and the amount must both fit.
+     *
+     * @param  array<string, array{cents: int, day: string}>  $lines  Number => what left the account
+     * @return array<string, string> Number => ok, amount (another amount), twice (it left before), or none (we do not know it)
+     */
+    public function banked(array $lines): array
+    {
+        return DB::transaction(function () use ($lines): array {
+            $days = array_values(array_unique(array_filter(array_map(fn (string $one): ?string => Weighing::dayOf(substr($one, 1))?->toDateString(), array_keys($lines)))));
+            $known = $days === [] ? collect() : Payment::query()->whereIn('number', array_keys($lines))->whereIn('made_on', $days)->orderBy('number')->lockForUpdate()->get(['number', 'made_on', 'run_id', 'farmer_id', 'net', 'state', 'banked_on'])->keyBy('number');
+            $all = $good = [];
+            foreach ($lines as $number => $line) {
+                $one = $known[$number] ?? null;
+                $all[$number] = match (true) {
+                    $one === null || $one->state === 'ready' => 'none',
+                    $one->banked_on !== null => 'twice',
+                    $one->net !== $line['cents'] => 'amount',
+                    default => 'ok',
+                };
+                if ($all[$number] === 'ok') {
+                    $good[$number] = $line['day'];
+                }
+            }
+            if ($good !== []) {
+                DB::update("UPDATE payments SET banked_on = a.day, state = CASE WHEN state = 'sent' THEN 'paid' ELSE state END, done_at = coalesce(done_at, now()), updated_at = now() FROM unnest(?::text[], ?::date[]) AS a(number, day) WHERE payments.number = a.number AND made_on = ANY(?::date[])",
+                    ['{'.implode(',', array_keys($good)).'}', '{'.implode(',', $good).'}', '{'.implode(',', $days).'}']);
+                DB::table('farmers')->whereIn('id', $known->only(array_keys($good))->pluck('farmer_id'))->update(['updated_at' => now()]);
+            }
+
+            return $all;
+        });
     }
 
     public function question(User $by, Payment $payment, string $words): void

@@ -5,7 +5,9 @@ import * as Speech from 'expo-speech';
 import { Platform, Share } from 'react-native';
 
 /** Takes a photo, makes it small, and gives it as text. The file of the camera is not kept. */
-export async function takePhoto(of: 'farmer' | 'plant' = 'farmer'): Promise<string | null | 'not-allowed'> {
+export async function takePhoto(
+	of: 'farmer' | 'plant' | 'paper' = 'farmer',
+): Promise<string | null | 'not-allowed'> {
 	const allowed = await ImagePicker.requestCameraPermissionsAsync();
 	if (!allowed.granted) return 'not-allowed';
 	const taken = await ImagePicker.launchCameraAsync({
@@ -16,7 +18,9 @@ export async function takePhoto(of: 'farmer' | 'plant' = 'farmer'): Promise<stri
 	const photo = taken.assets?.[0];
 	if (taken.canceled || !photo) return null;
 	const context = ImageManipulator.manipulate(photo.uri);
-	context.resize(photo.width > photo.height ? { width: 720 } : { height: 720 });
+	// The small numbers of a receipt must stay readable.
+	const most = of === 'paper' ? 1280 : 720;
+	context.resize(photo.width > photo.height ? { width: most } : { height: most });
 	const small = await (await context.renderAsync()).saveAsync({
 		format: SaveFormat.JPEG,
 		compress: 0.7,
