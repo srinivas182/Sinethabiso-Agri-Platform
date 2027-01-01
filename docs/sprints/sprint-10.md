@@ -27,7 +27,7 @@
 Visited in 30 days (80%), helped in two days (90%), heard a lesson (60%), good food at the scale (90%), asked all four questions (95%), jobs in time (80%). Two below three quarters of the goal, or an alarm: needs help.
 
 ## Measured
-One machine, 1,000,000 invented farmers, 2,000,000 visits, 300,000 jobs, 2,000 wards and one ward with 5,000 farmers, one request at a time. Every page took 3 to 95 ms on the server. Counting one normal ward of 500 farmers took 22 ms, so 2,000 wards take less than a minute with one worker. In this measurement the animals of most farmers were missing.
+One machine, 1,000,000 invented farmers, 2,000,000 visits, 300,000 jobs, 2,000 wards and one ward with 5,000 farmers, one request at a time. Every page took 3 to 95 ms on the server. Counting one normal ward of 500 farmers took 22 ms, so 2,000 wards take less than a minute with one worker. The egg diaries and sick animals of these farmers were not part of this measurement. Sprint 8 measured them.
 
 ## Found while building
 - Two people could be sent to the same farm. Now the list says who goes there already.
