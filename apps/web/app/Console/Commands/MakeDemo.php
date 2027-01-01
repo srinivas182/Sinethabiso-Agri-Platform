@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use Modules\Alerts;
 use Modules\Crops;
 use Modules\Dashboards;
+use Modules\Distribution;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Livestock;
@@ -148,7 +149,11 @@ class MakeDemo extends Command
         if (! $modules->isOn('nursery')) {
             $modules->switch('nursery', true);
         }
+        if (! $modules->isOn('distribution')) {
+            $modules->switch('distribution', true);
+        }
         $this->nursery($places['region'], $places['ward'], Area::where('parent_id', $places['province']->id)->where('name', 'Region 6')->sole());
+        $this->giving($places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -256,6 +261,61 @@ class MakeDemo extends Command
     }
 
     /** Messages that were not really sent, weeks that wards sent, months that were kept, and what is wrong now. */
+    /** A car that came back yesterday, one for today, and wishes that wait. */
+    private function giving(Area $ward): void
+    {
+        if (Distribution\Wish::exists()) {
+            return;
+        }
+        $do = app(Distribution\Giving::class);
+        $of = fn (string $role): User => User::where('email', "{$role}@example.com")->sole();
+        [$boss, $officer, $driver] = [$of('nursery-manager'), $of('field-officer'), $of('driver')];
+        $nursery = Nursery\Nursery::where('name', 'River nursery')->sole();
+        $thing = fn (string $key): string => 'crop:'.Crops\Crop::where('key', $key)->value('id');
+        $find = fn (string $name): Farmer => Farmer::where('name', $name)->where('area_id', $ward->id)->sole();
+        $wish = fn (string $name, string $key, int $asked, int $weeks = 0) => $do->wish($officer, $find($name), $thing($key), today()->addWeeks($weeks)->toDateString(), $asked);
+        $stop = fn (string $place, string $time): array => [['area' => $ward->id, 'place' => $place, 'time' => $time]];
+
+        foreach (['Gogo Maseko' => 120, 'Nomsa Dlamini' => 200, 'Zanele Khumalo' => 150] as $name => $asked) {
+            $wish($name, 'spinach', $asked);
+        }
+        $do->share($boss, $nursery, $thing('spinach'));
+        $last = $do->plan($boss, $nursery, ['day' => today()->subDays(16)->toDateString(), 'driver' => $driver->id, 'car' => 'NUZ 4471', 'tell' => false, 'stops' => $stop('Clinic road', '09:00')]);
+        foreach (Distribution\Allotment::whereIn('stop_id', $last->stops()->pluck('id'))->with('farmer')->get() as $n => $one) {
+            $do->give($driver, $one, ['got' => $one->amount - ($n === 1 ? 10 : 0), 'broken' => $n === 1 ? 10 : 0, 'proof' => ['card', 'sign', 'other'][$n] ?? 'card', 'name' => $n === 2 ? 'Her daughter' : null, 'sign' => $n === 1 ? 'M30 80L50 40L70 85L95 45L120 80L150 50L185 78L230 60L270 66' : null], now()->subDays(16));
+            $do->planted($officer, $one, today()->subDays(15));
+            $do->died($officer, $one, [6, 30, 0][$n] ?? 0, 'dry');
+        }
+        $do->leaveStop($driver, $last->stops()->sole());
+
+        foreach (['Thandi' => 150, 'Bheki Mthembu' => 300, 'Jabu Ndlovu' => 250] as $name => $asked) {
+            $wish($name, 'spinach', $asked);
+        }
+        $do->share($boss, $nursery, $thing('spinach'));
+        $do->plan($boss, $nursery, ['day' => today()->toDateString(), 'driver' => $driver->id, 'car' => 'NUZ 4471', 'tell' => true, 'stops' => $stop('Clinic road', '09:30')]);
+
+        $goods = ['id' => (string) Str::uuid7(), 'name' => 'Chicken feed', 'unit' => 'bags', 'picture' => 'feed', 'created_at' => now(), 'updated_at' => now()];
+        DB::table('goods')->insert($goods);
+        DB::table('goods_stock')->insert(['nursery_id' => $nursery->id, 'goods_id' => $goods['id'], 'left' => 12]);
+        app(Distribution\Things::class)->forget();
+        $feed = "goods:{$goods['id']}";
+        foreach (['Nomsa Dlamini', 'Gogo Maseko'] as $name) {
+            $do->wish($officer, $find($name), $feed, today()->toDateString(), 2);
+        }
+        $do->share($boss, $nursery, $feed);
+        $do->plan($boss, $nursery, ['day' => today()->toDateString(), 'driver' => $driver->id, 'car' => 'NUZ 4471', 'tell' => false, 'stops' => $stop('School gate', '13:00')]);
+        $do->wish($officer, $find('Zanele Khumalo'), $feed, today()->toDateString(), 3);
+
+        foreach (Farmer::where('area_path', 'like', $nursery->area_path.'%')->whereNotIn('name', ['Thandi', 'Bheki Mthembu', 'Jabu Ndlovu'])->whereNull('left_at')->whereNull('merged_into')->orderBy('number')->limit(28)->get() as $n => $farmer) {
+            $do->wish($officer, $farmer, $thing('spinach'), today()->addWeek()->toDateString(), [80, 150, 400, 900][$n % 4]);
+        }
+        $wish('Thandi', 'tomato', 60, 5);
+        $wish('Gogo Maseko', 'cabbage', 100, 6);
+        foreach (Area::where('parent_id', $ward->parent_id)->pluck('id') as $one) {
+            Distribution\CountGiving::count($one);
+        }
+    }
+
     private function nursery(Area $region, Area $ward, Area $next): void
     {
         if (Nursery\Nursery::exists()) {

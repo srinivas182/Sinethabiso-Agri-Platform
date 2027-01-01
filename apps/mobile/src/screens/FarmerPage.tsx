@@ -124,6 +124,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 		[farmer?.farms.join(), farmer?.area],
 	);
 	const kinds = useStored(async (one) => (await one.news('animals'))?.kinds ?? null);
+	const canWish = useStored(async (one) => (await one.news('things')) !== null);
 	const scale = useStored(async (one) => await one.news('weighing'));
 	const hasRound = useStored(async (one) => (await one.news('round')) !== null);
 	const hasFarm = useStored(async (one) => (await one.news('crops')) !== null);
@@ -274,6 +275,23 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 								: growing.some((one) => mustWait(one, dayOf()))
 									? 'Wait: there is spray on the food'
 									: `${growing.length} ${growing.length === 1 ? 'planting' : 'plantings'}`
+						}
+					/>
+				)}
+				{canWish && (
+					<Door
+						name="Plants"
+						picture="tray"
+						back={farmer.plants?.plants.some((one) => one.stopped) ? c.tomato : c.water}
+						onPress={() => go({ name: 'plants', id })}
+						text={
+							farmer.plants?.plants.some((one) => one.stopped)
+								? 'Something may be wrong with the plants'
+								: farmer.plants?.plants.some((one) => one.state === 'set')
+									? 'Plants are on the way'
+									: farmer.plants?.wishes.length
+										? 'Waits for plants'
+										: 'Write down a wish'
 						}
 					/>
 				)}

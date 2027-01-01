@@ -5,6 +5,7 @@ import { applyAnimals, fewer, groupStage } from './animals';
 import { type Api, Offline, SignedOut } from './api';
 import { sureness } from './eyes';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
+import { applyPlants, applyTrip, loadsOf, peopleOf, signLine, type Trip } from './giving';
 import { cleanId, cleanPhone } from './id-number';
 import { applyNursery, batchCode, jobsOf, type Nursery, toCheck } from './nursery';
 import { easyPin, Pin } from './pin';
@@ -1040,5 +1041,149 @@ describe('the nursery', () => {
 		expect(photo?.about).toBe('plants:check-1');
 		await store.finishPhoto({ id: photo?.id ?? '', status: 'done' } as Result);
 		expect(await store.counts()).toMatchObject({ farmers: 0, waiting: 0, problems: 0 });
+	});
+});
+
+describe('the day of a driver', () => {
+	const parcel = (id: string, farmer: string, more = {}) => ({
+		id,
+		farmer,
+		name: farmer,
+		number: `T-${farmer}`,
+		phone: null,
+		face: 0,
+		load: 'B-1',
+		what: 'Spinach',
+		picture: 'spinach' as const,
+		unit: 'plants',
+		cells: 200,
+		amount: 100,
+		got: null,
+		stopped: false,
+		...more,
+	});
+	const trip = (): Trip => ({
+		id: 'trip',
+		day: '2027-02-10',
+		car: null,
+		state: 'planned',
+		from: 'River nursery',
+		loaded: {},
+		stops: [
+			{
+				id: 's1',
+				place: 'Clinic',
+				time: null,
+				ward: 'Ward 12',
+				done: false,
+				people: [
+					parcel('a', 'Thandi'),
+					parcel('b', 'Jabu'),
+					parcel('c', 'Thandi', { load: 'goods:x', amount: 2 }),
+					parcel('d', 'Gogo', { stopped: true }),
+				],
+			},
+			{
+				id: 's2',
+				place: 'School',
+				time: null,
+				ward: 'Ward 31',
+				done: false,
+				people: [parcel('e', 'Zanele')],
+			},
+		],
+	});
+
+	it('adds up the car, without what was stopped, and sees one person once', () => {
+		expect(loadsOf(trip()).map((one) => [one.load, one.amount, one.has])).toEqual([
+			['B-1', 300, null],
+			['goods:x', 2, null],
+		]);
+		const people = peopleOf(trip().stops[0] as Trip['stops'][number]);
+		expect(people.map((one) => [one.name, one.parcels.length, one.done])).toEqual([
+			['Jabu', 1, false],
+			['Thandi', 2, false],
+			['Gogo', 1, true],
+		]);
+	});
+
+	it('knows what was done, and lets a finished trip go', () => {
+		let trips = applyTrip([trip()], { kind: 'trip.load', data: { trip: 'trip', thing: 'B-1', amount: 290 } });
+		trips = applyTrip(trips, {
+			kind: 'trip.give',
+			data: { trip: 'trip', allotment: 'a', got: 95, broken: 5, proof: 'card', name: null, sign: null },
+		});
+		expect(trips[0]?.loaded).toEqual({ 'B-1': 290 });
+		expect(trips[0]?.stops[0]?.people[0]?.got).toBe(95);
+		trips = applyTrip(trips, { kind: 'trip.stop', data: { trip: 'trip', stop: 's1' } });
+		expect(trips).toHaveLength(1);
+		expect(applyTrip(trips, { kind: 'trip.stop', data: { trip: 'trip', stop: 's2' } })).toEqual([]);
+	});
+
+	it('keeps a signature as a short text that the server takes', () => {
+		const line = signLine([
+			[
+				[10.4, 10],
+				[11, 10],
+				[60, 50.6],
+				[90, -3],
+			],
+			[[5, 5]],
+			[
+				[100, 20],
+				[120, 40],
+			],
+		]);
+		expect(line).toBe('M10 10L60 51L90 0M100 20L120 40');
+		const long = signLine([
+			Array.from({ length: 5000 }, (_, n) => [n % 300, (n * 7) % 120] as [number, number]),
+		]);
+		expect(long.length).toBeLessThanOrEqual(6000);
+		expect(long).toMatch(/^[ML0-9 ]+$/);
+	});
+
+	it('changes a wish in place, and writes down what was planted and what died', () => {
+		let now = applyPlants(null, {
+			kind: 'wish.add',
+			data: { farmer: 'f', id: 'w1', thing: 'crop:1', week: '2027-03-01', asked: 50 },
+		});
+		now = applyPlants(now, {
+			kind: 'wish.add',
+			data: { farmer: 'f', id: 'w2', thing: 'crop:1', week: '2027-03-01', asked: 80 },
+		});
+		expect(now.wishes.map((one) => one.asked)).toEqual([80]);
+		now = applyPlants(
+			{ ...now, plants: [{ id: 'p', amount: 80, died: null, planted: null } as never] },
+			{ kind: 'plants.died', data: { farmer: 'f', allotment: 'p', plants: 8, why: 'dry' } },
+		);
+		expect(now.plants[0]?.died).toBe(8);
+	});
+
+	it('gives in the right order from the queue', async () => {
+		const store = new Store(memory(), id, () => new Date('2027-02-10T08:00:00Z'));
+		await store.open();
+		await store.receive({
+			me: { name: 'Sello', roles: [] },
+			wards: [],
+			farmers: [],
+			packs: null,
+			news: { trips: { mark: 'a', value: [trip()] } },
+			more: false,
+			since: 's',
+		} as unknown as Page);
+		await store.drive([{ kind: 'trip.load', data: { trip: 'trip', thing: 'B-1', amount: 300 } }]);
+		await store.drive([
+			{
+				kind: 'trip.give',
+				data: { trip: 'trip', allotment: 'a', got: 100, broken: 0, proof: 'card', name: null, sign: null },
+			},
+			{ kind: 'trip.stop', data: { trip: 'trip', stop: 's1' } },
+		]);
+		expect((await store.trips())?.[0]?.stops[0]?.done).toBe(true);
+		const rows = await store.nextWork(10);
+		expect(rows.map((one) => one.kind)).toEqual(['trip.load', 'trip.give', 'trip.stop']);
+		await store.finish(rows.map((one) => ({ id: one.id, status: 'done' }) as Result));
+		expect((await store.trips())?.[0]?.stops[0]?.people[0]?.got).toBe(100);
+		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
 	});
 });

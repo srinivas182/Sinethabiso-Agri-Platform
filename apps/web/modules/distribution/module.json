@@ -1,15 +1,16 @@
 {
     "key": "distribution",
     "name": "Seedling distribution",
-    "description": "What each ward needs, fair shares and proof of delivery.",
+    "description": "What each ward needs, fair shares, the way there and proof that it came.",
     "product": "nursery",
     "icon": "package-check",
     "needs": [
         "nursery",
         "farmers"
     ],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 14,
-    "order": 21
+    "order": 21,
+    "provider": "Modules\\Distribution\\DistributionServiceProvider"
 }

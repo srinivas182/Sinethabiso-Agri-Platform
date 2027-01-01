@@ -1,6 +1,7 @@
 import { applyAnimals, isAnimals } from './animals';
 import { applyPhoto, isPhoto } from './eyes';
 import { applyFarm, isFarm } from './farm';
+import { applyPlants, applyTrip, isPlants, isTrip, type PlantWork, type Trip, type TripWork } from './giving';
 import { applyNursery, isNursery, type Nursery, type NurseryWork } from './nursery';
 import { applyVisit, inOrder, isVisit } from './round';
 import type {
@@ -102,7 +103,8 @@ const isDay = (kind: string) =>
 	kind === 'training.done' ||
 	kind === 'weigh.grade' ||
 	kind === 'job.done' ||
-	isNursery(kind);
+	isNursery(kind) ||
+	isTrip(kind);
 
 /** What a farmer knows after this. Knowing stays, also when somebody takes back that she came. */
 function learn(farmer: Farmer, lesson: string, now: 'came' | 'passed' | null): Farmer {
@@ -141,6 +143,7 @@ function apply(
 		const farm = applyFarm(farmer.farm, work as FarmWork, by, farmer.answers.place === true);
 		return { ...farmer, farm };
 	}
+	if (isPlants(work.kind)) return { ...farmer, plants: applyPlants(farmer.plants, work as PlantWork) };
 	if (isPhoto(work.kind)) return applyPhoto(farmer, work as PhotoWork, by);
 	if (isWeighing(work.kind)) {
 		const slips = applySlips(farmer, work as WeighWork, products, by, work.at ?? '');
@@ -414,6 +417,44 @@ export class Store {
 		});
 	}
 
+	// Driving and giving
+
+	async trips(): Promise<Trip[] | null> {
+		const known = await this.news('trips');
+		if (!known) return null;
+		return (await this.work())
+			.filter((one) => isTrip(one.kind))
+			.reduce((all, one) => applyTrip(all, one as unknown as TripWork), known);
+	}
+	drive(works: TripWork[]) {
+		return this.write(async () => {
+			for (const work of works)
+				await this.note(
+					work,
+					work.kind === 'trip.give'
+						? work.data.allotment
+						: work.kind === 'trip.stop'
+							? work.data.stop
+							: work.data.trip,
+				);
+		});
+	}
+	plants(work: PlantWork) {
+		return this.write(async () => {
+			await this.note(work, work.data.farmer);
+			await this.refresh(work.data.farmer);
+		});
+	}
+	/** Farmers on this phone who have plants that the nursery stopped. */
+	async badPlants(): Promise<Farmer[]> {
+		const rows = await this.db.all<{ local: string }>(
+			`SELECT local FROM farmers WHERE local LIKE '%"stopped":true%' ORDER BY plain LIMIT 200`,
+		);
+		return rows
+			.map((row) => JSON.parse(row.local) as Farmer)
+			.filter((one) => one.plants?.plants.some((it) => it.stopped && it.state === 'given'));
+	}
+
 	// The scale
 
 	/** One slip, or somebody who says that a slip is wrong. */
@@ -671,6 +712,7 @@ export class Store {
 				if (result.status === 'done' && row.kind === 'weigh.grade') await this.keepGrade(row.farmer);
 				if (result.status === 'done') await this.keepJobs(row);
 				if (result.status === 'done' && isNursery(row.kind)) await this.keepNursery(row);
+				if (result.status === 'done' && isTrip(row.kind)) await this.keepTrip(row);
 				if (result.status === 'done' && isDay(row.kind))
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
 				else if (result.status === 'done') {
@@ -777,6 +819,10 @@ export class Store {
 		await this.db.run(`UPDATE news SET value = ? WHERE name = 'weighing'`, [JSON.stringify(value)]);
 	}
 
+	private async keepTrip(work: WorkRow) {
+		const value = applyTrip((await this.news('trips')) ?? [], work as unknown as TripWork);
+		await this.db.run(`UPDATE news SET value = ? WHERE name = 'trips'`, [JSON.stringify(value)]);
+	}
 	private async keepNursery(work: WorkRow) {
 		const known = await this.news('nursery');
 		if (!known) return;

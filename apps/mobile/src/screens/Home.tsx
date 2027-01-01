@@ -55,6 +55,8 @@ export function Home({ go }: { go: Go }) {
 				: null,
 		};
 	});
+	const trips = useStored((store) => store.trips());
+	const bad = useStored((store) => store.badPlants()) ?? [];
 	const round = useStored(async (store) => await store.news('round'));
 	const jobs = useStored((store) => store.myJobs()) ?? [];
 	const told = useStored((store) => store.news('told'));
@@ -141,6 +143,50 @@ export function Home({ go }: { go: Go }) {
 							: 'Whom to visit next',
 						() => go({ name: 'round' }),
 					)}
+				{bad.length > 0 &&
+					card(
+						c.tomato,
+						c.white,
+						<TriangleAlert size={44} color={c.white} />,
+						bad.length === 1 ? '1 farmer has bad plants' : `${bad.length} farmers have bad plants`,
+						'The nursery stopped them. Go there first',
+						() => go({ name: 'bad' }),
+					)}
+				{trips && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="My car"
+						onPress={() => go({ name: 'trips' })}
+						style={({ pressed }) => ({
+							minHeight: 200,
+							borderRadius: 32,
+							backgroundColor: c.maize,
+							padding: 20,
+							gap: 12,
+							transform: [{ scale: pressed ? 0.98 : 1 }],
+						})}
+					>
+						<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+							<View style={{ flex: 1 }}>
+								<Title size={27}>
+									{trips[0]
+										? trips[0].day <= dayOf()
+											? 'Your car today'
+											: 'Your next car'
+										: 'No car for you now'}
+								</Title>
+							</View>
+							<View style={{ backgroundColor: c.white, borderRadius: 60, padding: 16 }}>
+								<Picture name="truck" size={72} />
+							</View>
+						</View>
+						<Txt size={19}>
+							{trips[0]
+								? `${shortDay(trips[0].day)}: ${trips[0].stops.map((one) => one.place).join(', ')}`
+								: 'You see it here as soon as the nursery plans one.'}
+						</Txt>
+					</Pressable>
+				)}
 				{plants && (
 					<Pressable
 						accessibilityRole="button"
@@ -253,7 +299,7 @@ export function Home({ go }: { go: Go }) {
 						'Look and decide',
 						() => go({ name: 'outbox' }),
 					)}
-				{(me?.write !== false || (!scale?.grade && !plants)) &&
+				{(me?.write !== false || (!scale?.grade && !plants && !trips)) &&
 					card(
 						c.spinach,
 						c.white,

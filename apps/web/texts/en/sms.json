@@ -6,5 +6,6 @@
 	"sms.seedlings": "Your seedlings are ready. Fetch them on [day] at [place]. Bring your farmer card.",
 	"sms.animals": "Look at your animals today. If some are sick or die, call your field officer at once.",
 	"sms.market": "The market is open on [day] at [place].",
-	"sms.meeting": "Farmers' meeting on [day] at [time], at [place]. Please come."
+	"sms.meeting": "Farmers' meeting on [day] at [time], at [place]. Please come.",
+	"sms.plants-stop": "Stop: something may be wrong with the [what] plants that you got from us. Do not plant them and give them to nobody. Your field officer will come."
 }

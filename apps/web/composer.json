@@ -45,7 +45,8 @@
             "Modules\\PhotoAi\\": "modules/photo-ai/src/",
             "Modules\\Messages\\": "modules/messages/src/",
             "Modules\\Alerts\\": "modules/alerts/src/",
-            "Modules\\Nursery\\": "modules/nursery/src/"
+            "Modules\\Nursery\\": "modules/nursery/src/",
+            "Modules\\Distribution\\": "modules/distribution/src/"
         }
     },
     "autoload-dev": {

@@ -81,7 +81,7 @@ class SendMessage implements ShouldQueue
             }
             $day = $message->day->toDateString();
             do {
-                $people = $messages->audience($message->area, $message->farms)->when($message->cursor !== null, fn ($query) => $query->where('farmers.id', '>', $message->cursor))
+                $people = $messages->audience($message->area, $message->farms, $message->about)->when($message->cursor !== null, fn ($query) => $query->where('farmers.id', '>', $message->cursor))
                     ->orderBy('farmers.id')->limit(self::BATCH)->get(['farmers.id', 'phone', 'language']);
                 if ($people->isEmpty()) {
                     return false;
@@ -115,7 +115,7 @@ class SendMessage implements ShouldQueue
         $lines = fn () => DB::table('message_lines')->where('message_id', $message->id)->where('day', $message->day->toDateString())->where('state', 'waiting');
         $rows = $lines()->orderBy('id')->get(['id', 'farmer_id', 'language', 'phone_hash']);
         // Asked again at this moment: somebody may have said no while the message was on its way.
-        $people = $messages->audience($message->area, $message->farms)->whereIn('farmers.id', $rows->pluck('farmer_id'))->get(['farmers.id', 'phone'])->keyBy('id');
+        $people = $messages->audience($message->area, $message->farms, $message->about)->whereIn('farmers.id', $rows->pluck('farmer_id'))->get(['farmers.id', 'phone'])->keyBy('id');
         $texts = $ids = [];
         foreach ($rows as $row) {
             $phone = $people[$row->farmer_id]->phone ?? null;

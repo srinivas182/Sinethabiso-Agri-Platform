@@ -4,6 +4,7 @@ namespace Modules\Messages;
 
 use App\Models\User;
 use App\Platform\Brand\Brand;
+use App\Platform\Field\Audiences;
 use App\Platform\History\History;
 use App\Platform\Integrations\Connection;
 use App\Platform\Languages\Languages;
@@ -51,7 +52,7 @@ class Messages
 
     public function __construct(
         private readonly Settings $settings, private readonly Languages $languages, private readonly Access $access, private readonly History $history,
-        private readonly Hours $hours, private readonly Brand $brand, private readonly Farmers $farmers,
+        private readonly Hours $hours, private readonly Brand $brand, private readonly Farmers $farmers, private readonly Audiences $audiences,
     ) {}
 
     /** Null: no service yet. Then people can write, and nothing can go out. */
@@ -105,6 +106,12 @@ class Messages
         return $this->languages->pack(in_array($language, $this->languages->open('sms'), true) ? $language : 'en', 'sms')['texts'];
     }
 
+    /** Ready words that only the system uses. */
+    public function words(string $key): string
+    {
+        return $this->pack('en')[$key];
+    }
+
     /** @return list<array{key: string, name: string, picture: string, texts: array<string, string>}> */
     public function topics(): array
     {
@@ -119,10 +126,11 @@ class Messages
      * @param  list<string>  $farms
      * @return Builder<Farmer>
      */
-    public function audience(Area $area, array $farms): Builder
+    public function audience(Area $area, array $farms, ?string $about = null): Builder
     {
         return Farmer::query()->here()->in([$area->path])->whereNotNull('phone')->whereRaw("(answers->>'messages')::boolean")
-            ->when($farms !== [], fn (Builder $query) => $query->whereRaw('jsonb_exists_any(farms, ARRAY['.implode(',', array_fill(0, count($farms), '?')).'])', $farms));
+            ->when($farms !== [], fn (Builder $query) => $query->whereRaw('jsonb_exists_any(farms, ARRAY['.implode(',', array_fill(0, count($farms), '?')).'])', $farms))
+            ->tap(fn (Builder $query) => $this->audiences->only($query, $about));
     }
 
     /**
@@ -131,12 +139,12 @@ class Messages
      * @param  list<string>  $farms
      * @return array{people: int, languages: array<string, int>, no: int, silent: int}
      */
-    public function count(Area $area, array $farms): array
+    public function count(Area $area, array $farms, ?string $about = null): array
     {
-        return Cache::remember('messages.count:'.md5($area->id.implode(',', $farms)), 60, function () use ($area, $farms): array {
+        return Cache::remember('messages.count:'.md5($area->id.implode(',', $farms).$about), 60, function () use ($area, $farms, $about): array {
             // A family shares a phone: one SMS is enough.
-            $languages = DB::query()->fromSub($this->audience($area, $farms)->selectRaw('DISTINCT ON (phone) phone, language')->orderBy('phone')->orderBy('id')->toBase(), 'f')->groupBy('language')->orderByRaw('count(*) DESC')->selectRaw('language, count(*) AS n')->pluck('n', 'language')->map(fn ($n): int => (int) $n)->all();
-            $rest = Farmer::query()->here()->in([$area->path])->when($farms !== [], fn (Builder $query) => $query->whereRaw('jsonb_exists_any(farms, ARRAY['.implode(',', array_fill(0, count($farms), '?')).'])', $farms))
+            $languages = DB::query()->fromSub($this->audience($area, $farms, $about)->selectRaw('DISTINCT ON (phone) phone, language')->orderBy('phone')->orderBy('id')->toBase(), 'f')->groupBy('language')->orderByRaw('count(*) DESC')->selectRaw('language, count(*) AS n')->pluck('n', 'language')->map(fn ($n): int => (int) $n)->all();
+            $rest = Farmer::query()->here()->in([$area->path])->when($farms !== [], fn (Builder $query) => $query->whereRaw('jsonb_exists_any(farms, ARRAY['.implode(',', array_fill(0, count($farms), '?')).'])', $farms))->tap(fn (Builder $query) => $this->audiences->only($query, $about))
                 ->selectRaw("count(*) FILTER (WHERE (answers->>'messages')::boolean IS NOT TRUE) AS no, count(*) FILTER (WHERE (answers->>'messages')::boolean AND phone IS NULL) AS silent")->toBase()->first();
 
             return ['people' => array_sum($languages), 'languages' => $languages, 'no' => (int) ($rest->no ?? 0), 'silent' => (int) ($rest->silent ?? 0)];
@@ -177,7 +185,7 @@ class Messages
         if (! isset($texts['en'])) {
             throw new Wrong('Write the message.', 'texts.en');
         }
-        $count = $this->count($area, $data['farms']);
+        $count = $this->count($area, $data['farms'], $about);
         if ($count['people'] === 0) {
             throw new Wrong('Nobody here gets messages yet. Ask the farmers first, and write down their phone.', 'farms');
         }
