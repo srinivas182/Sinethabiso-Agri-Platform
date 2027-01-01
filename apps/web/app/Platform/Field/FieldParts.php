@@ -22,6 +22,23 @@ class FieldParts
     /** @var array<string, array{string, Closure(list<string>): array<string, mixed>}> */
     private array $facts = [];
 
+    /** @var array<string, array{string, Closure(User, string): ((Closure(string): void)|null)}> */
+    private array $photos = [];
+
+    /** @param Closure(User, string): ((Closure(string): void)|null) $find Finds the thing in the photo. Null: this person may not, or it is gone. */
+    public function photo(string $module, string $name, Closure $find): void
+    {
+        $this->photos[$name] = [$module, $find];
+    }
+
+    /** @return (Closure(string): void)|null What keeps the path of the photo */
+    public function photoFor(User $me, string $name, string $id): ?Closure
+    {
+        [$module, $find] = $this->photos[$name] ?? [null, null];
+
+        return $module !== null && $this->isOn($module) ? $find($me, $id) : null;
+    }
+
     /** @var array<string, array{string, Closure(string): mixed}> */
     private array $cards = [];
 

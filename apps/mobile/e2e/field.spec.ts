@@ -340,3 +340,128 @@ test('a training day without network', async ({ page, context, browser }, info) 
 	await manager.close();
 	expect(problems).toEqual([]);
 });
+
+test('a day on a farm without network', async ({ page, context, browser }, info) => {
+	const at = info.project.name;
+	const look = (name: string) => easy(page, name, at);
+	const plot = `River ${at} ${info.retry}`;
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(error.message));
+
+	await page.goto('/');
+	await page.getByLabel('Phone number').fill('082 000 0004');
+	await press(page, 'Next');
+	const demo = page.getByText(/The numbers are \d{6}/);
+	await expect(demo).toBeVisible();
+	await page.getByLabel('The 6 numbers').fill((await demo.innerText()).slice(-6));
+	await pin(page, '2580');
+	await pin(page, '2580');
+	await expect(page.getByText('Everything is sent')).toBeVisible();
+
+	// The network is gone. The farm is on the phone.
+	await context.setOffline(true);
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await press(page, 'Nomsa Dlamini');
+	await expect(page.getByText('Wait: there is spray on the food')).toBeVisible();
+	await look('farmer-farm');
+	await press(page, 'Farm');
+	await expect(page.getByText(/^Do not pick before/).first()).toBeVisible();
+	await look('farm');
+
+	// He walks around a square of 100 metres.
+	await press(page, 'Add a plot');
+	await page.getByLabel('How does the farmer call it?').fill(plot);
+	await context.setGeolocation({ latitude: -27.75, longitude: 29.93 });
+	await press(page, 'Walk around to measure');
+	const walk = [
+		[-27.75, 29.9305],
+		[-27.75, 29.931015],
+		[-27.7495, 29.931015],
+		[-27.749102, 29.931015],
+		[-27.749102, 29.9305],
+		[-27.749102, 29.93],
+	];
+	for (const [latitude = 0, longitude = 0] of walk) {
+		await page.waitForTimeout(400);
+		await context.setGeolocation({ latitude, longitude });
+	}
+	await expect(page.getByText(/^(9\D?9|10\D?0)\d\d m²$/).first()).toBeVisible();
+	await look('walk');
+	await press(page, 'I am back');
+	await look('walked');
+	await press(page, 'Save the plot');
+	await expect(page.getByText(plot)).toBeVisible();
+
+	// What was planted, and when it comes.
+	await press(page, 'Write a planting');
+	await look('crops');
+	await press(page, 'Spinach');
+	await page.getByRole('radio', { name: plot }).click();
+	await answer(page, /^6 weeks$/);
+	await page.getByLabel('Rows', { exact: true }).fill('10');
+	await page.getByLabel('In each row').fill('30');
+	await expect(page.getByLabel('How many plants?')).toHaveValue('300');
+	await look('planting');
+	await press(page, 'Save');
+	const spinach = page.getByLabel('Spinach', { exact: true }).filter({ hasText: plot });
+	await expect(spinach.getByText('3 weeks to go')).toBeVisible();
+
+	// A spray closes the harvest, and whoever picks is warned.
+	await spinach.getByRole('button', { name: /^Care/ }).click();
+	await answer(page, /^Spray$/);
+	await press(page, 'Save');
+	await expect(page.getByText('Write the name on the bottle.')).toBeVisible();
+	await page.getByLabel('Name on the bottle').fill('Blue bottle');
+	await press(page, 'Save');
+	await expect(page.getByText('Write the waiting days on the bottle.')).toBeVisible();
+	await page.getByLabel('Waiting days on the bottle').fill('5');
+	await look('spray');
+	await press(page, 'Save');
+	await expect(spinach.getByText(/^Do not pick before/).first()).toBeVisible();
+	await spinach.getByRole('button', { name: /^Picked/ }).click();
+	await press(page, '+ 10');
+	await press(page, '+ 5');
+	await expect(page.getByLabel('Kg', { exact: true })).toHaveValue('15');
+	await look('too-early');
+	await press(page, 'It was picked too early');
+	await expect(spinach.getByText('15 kg picked, too early')).toBeVisible();
+
+	// Something eats the leaves.
+	await spinach.getByRole('button', { name: /^Problem/ }).click();
+	await answer(page, /^Worms$/);
+	const camera = page.waitForEvent('filechooser');
+	await press(page, 'Photo of the plant');
+	await (await camera).setFiles('assets/icon.png');
+	await expect(page.getByRole('button', { name: 'The photo is ready' })).toBeVisible();
+	await look('problem');
+	await press(page, 'Ask for help');
+	await expect(spinach.getByText('Waiting').first()).toBeVisible();
+	await look('farm-after');
+	await press(page, /All is safe/);
+	await expect(page.getByText(`New plot: ${plot}`)).toBeVisible();
+	await look('farm-outbox');
+
+	// The network is back, and the office sees the farm and the photo of the plant.
+	await context.setOffline(false);
+	await press(page, 'Send now');
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible();
+	const office = await browser.newPage();
+	await signInToOffice(office, 'ward-manager@example.com');
+	await office.goto(`${site}/hq/farmers?search=Nomsa`);
+	await office.getByRole('link', { name: /Nomsa Dlamini/ }).click();
+	await office.waitForURL(/farmers\/[0-9a-f-]{36}/);
+	await office.goto(`${office.url()}/farm`);
+	await expect(office.getByText(plot).first()).toBeVisible();
+	await expect
+		.poll(() =>
+			office.evaluate(() =>
+				[...document.images].some((one) => /photo/.test(one.src) && one.naturalWidth > 0),
+			),
+		)
+		.toBe(true);
+	if (process.env.SHOTS)
+		await office.screenshot({ path: `${process.env.SHOTS}/web-farm-arrived.png`, fullPage: true });
+	await office.close();
+	expect(problems).toEqual([]);
+});

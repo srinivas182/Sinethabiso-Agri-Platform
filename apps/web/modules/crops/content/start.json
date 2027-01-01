@@ -1,0 +1,221 @@
+{
+ "crops": [
+  {
+   "key": "spinach",
+   "picture": "spinach",
+   "name": "Spinach",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 60,
+   "weeks": 12,
+   "kg_per_plant": 1,
+   "months": [
+    2,
+    3,
+    4,
+    8,
+    9,
+    10
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "cabbage",
+   "picture": "cabbage",
+   "name": "Cabbage",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 90,
+   "weeks": 3,
+   "kg_per_plant": 1.5,
+   "months": [
+    1,
+    2,
+    3,
+    8,
+    9
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "tomato",
+   "picture": "tomato",
+   "name": "Tomato",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 80,
+   "weeks": 8,
+   "kg_per_plant": 3,
+   "months": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "carrot",
+   "picture": "carrot",
+   "name": "Carrot",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 90,
+   "weeks": 4,
+   "kg_per_plant": 0.08,
+   "months": [
+    2,
+    3,
+    4,
+    8,
+    9
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "onion",
+   "picture": "onion",
+   "name": "Onion",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 150,
+   "weeks": 4,
+   "kg_per_plant": 0.12,
+   "months": [
+    3,
+    4,
+    5
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "beans",
+   "picture": "beans",
+   "name": "Green beans",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 60,
+   "weeks": 4,
+   "kg_per_plant": 0.15,
+   "months": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    1
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "potato",
+   "picture": "potato",
+   "name": "Potato",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 110,
+   "weeks": 3,
+   "kg_per_plant": 0.7,
+   "months": [
+    1,
+    2,
+    8,
+    9
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "pumpkin",
+   "picture": "pumpkin",
+   "name": "Pumpkin",
+   "farm": "vegetables",
+   "kind": "crop",
+   "days": 110,
+   "weeks": 5,
+   "kg_per_plant": 5,
+   "months": [
+    9,
+    10,
+    11
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "maize",
+   "picture": "maize",
+   "name": "Maize",
+   "farm": "grain",
+   "kind": "crop",
+   "days": 140,
+   "weeks": 5,
+   "kg_per_plant": 0.12,
+   "months": [
+    10,
+    11,
+    12
+   ],
+   "harvest_months": [],
+   "full_after_years": null
+  },
+  {
+   "key": "peach",
+   "picture": "peach",
+   "name": "Peach",
+   "farm": "fruit",
+   "kind": "tree",
+   "days": null,
+   "weeks": null,
+   "kg_per_plant": 25,
+   "months": [],
+   "harvest_months": [
+    11,
+    12,
+    1
+   ],
+   "full_after_years": 5
+  },
+  {
+   "key": "orange",
+   "picture": "orange",
+   "name": "Orange",
+   "farm": "fruit",
+   "kind": "tree",
+   "days": null,
+   "weeks": null,
+   "kg_per_plant": 60,
+   "months": [],
+   "harvest_months": [
+    6,
+    7,
+    8
+   ],
+   "full_after_years": 7
+  },
+  {
+   "key": "avocado",
+   "picture": "avocado",
+   "name": "Avocado",
+   "farm": "fruit",
+   "kind": "tree",
+   "days": null,
+   "weeks": null,
+   "kg_per_plant": 40,
+   "months": [],
+   "harvest_months": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "full_after_years": 7
+  }
+ ]
+}

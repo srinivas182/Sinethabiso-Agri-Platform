@@ -5,13 +5,13 @@ import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 
 /** Takes a photo, makes it small, and gives it as text. The file of the camera is not kept. */
-export async function takePhoto(): Promise<string | null | 'not-allowed'> {
+export async function takePhoto(of: 'farmer' | 'plant' = 'farmer'): Promise<string | null | 'not-allowed'> {
 	const allowed = await ImagePicker.requestCameraPermissionsAsync();
 	if (!allowed.granted) return 'not-allowed';
 	const taken = await ImagePicker.launchCameraAsync({
 		quality: 0.8,
 		exif: false,
-		cameraType: ImagePicker.CameraType.front,
+		cameraType: of === 'farmer' ? ImagePicker.CameraType.front : ImagePicker.CameraType.back,
 	});
 	const photo = taken.assets?.[0];
 	if (taken.canceled || !photo) return null;
@@ -36,6 +36,24 @@ export async function findPlace(): Promise<{ latitude: number; longitude: number
 			late,
 		]);
 		return here && { latitude: here.coords.latitude, longitude: here.coords.longitude };
+	} catch {
+		return null;
+	}
+}
+
+/** Gives every step of a walk until the returned function is called. Null when the phone does not allow it. */
+export async function walkAround(step: (corner: [number, number]) => void): Promise<(() => void) | null> {
+	try {
+		const allowed = await Location.requestForegroundPermissionsAsync();
+		if (!allowed.granted) return null;
+		const watch = await Location.watchPositionAsync(
+			{ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 3 },
+			({ coords }) => {
+				// Under trees the place can jump by a whole field. Such a step is left out.
+				if ((coords.accuracy ?? 0) <= 20) step([coords.latitude, coords.longitude]);
+			},
+		);
+		return () => watch.remove();
 	} catch {
 		return null;
 	}

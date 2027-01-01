@@ -84,7 +84,7 @@ export class Api {
 			60,
 		);
 	}
-	sendPhoto(id: string, farmer: string, image: string) {
-		return this.call<Result>('/photos', { id, farmer, image }, 120);
+	sendPhoto(id: string, farmer: string, image: string, about: string | null = null) {
+		return this.call<Result>('/photos', { id, farmer, image, about }, 120);
 	}
 }

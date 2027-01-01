@@ -1,14 +1,15 @@
 {
     "key": "crops",
     "name": "Crop and orchard records",
-    "description": "Planting, care, harvest and expected harvest.",
+    "description": "Plots, planting, care, problems and the harvest that comes.",
     "product": "field",
     "icon": "sprout",
     "needs": [
         "farmers"
     ],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 7,
-    "order": 12
+    "order": 12,
+    "provider": "Modules\\Crops\\CropsServiceProvider"
 }

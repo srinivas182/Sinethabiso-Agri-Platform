@@ -160,13 +160,17 @@ export const FarmChips = ({
 export const MonthChips = ({
 	chosen,
 	onChange,
+	legend = 'In these months',
+	empty = 'the whole year',
 }: {
+	legend?: string;
+	empty?: string;
 	chosen: number[];
 	onChange: (months: number[]) => void;
 }) => (
 	<Chips
-		legend="In these months"
-		empty="the whole year"
+		legend={legend}
+		empty={empty}
 		all={months.map((_, n) => n + 1)}
 		chosen={chosen}
 		onChange={onChange}

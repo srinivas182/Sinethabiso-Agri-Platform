@@ -81,10 +81,13 @@ class SyncController
     /** Photos travel alone and last, so that a weak network first brings the work home. */
     public function photo(Request $request, Farmers $farmers, Pictures $pictures, Work $work): JsonResponse
     {
-        $data = $request->validate(['id' => 'required|uuid', 'farmer' => 'required|uuid', 'image' => 'required|string|max:6000000']);
+        $data = $request->validate(['id' => 'required|uuid', 'farmer' => 'required|uuid', 'image' => 'required|string|max:6000000', 'about' => ['nullable', 'string', 'regex:/^[a-z]{1,20}:[0-9a-f-]{36}$/']]);
         $done = Action::find($data['id']);
         if ($done !== null) {
             return response()->json(['id' => $done->id, ...($done->user_id === $request->user()->id ? $done->result : ['status' => 'refused', 'message' => 'This was sent by another person.'])]);
+        }
+        if (($data['about'] ?? null) !== null) {
+            return $this->photoOf($request, $data, $pictures);
         }
         $farmer = $work->mine($request->user(), $data['farmer']);
         $result = match (true) {
@@ -100,16 +103,40 @@ class SyncController
                 $farmers->keepPhoto($farmer, $path);
             }
         }
+
+        return $this->remember($request, $data['id'], 'farmer.photo', $result);
+    }
+
+    /**
+     * A photo of something else than a person, like a sick plant. The module that knows it says who may send it.
+     *
+     * @param  array{id: string, about: string, image: string}  $data
+     */
+    private function photoOf(Request $request, array $data, Pictures $pictures): JsonResponse
+    {
+        [$name, $id] = explode(':', $data['about']);
+        $keep = $this->parts->photoFor($request->user(), $name, $id);
+        $path = $keep === null ? null : $this->keep($data['image'], $pictures, $name.'s');
+        if ($keep !== null && $path !== null) {
+            $keep($path);
+        }
+
+        return $this->remember($request, $data['id'], 'other.photo', $path !== null ? ['status' => 'done'] : ['status' => 'refused', 'message' => $keep === null ? 'This is not there any more.' : 'The photo is broken. Take it again.']);
+    }
+
+    /** @param array<string, mixed> $result */
+    private function remember(Request $request, string $id, string $kind, array $result): JsonResponse
+    {
         DB::table('field_actions')->insertOrIgnore([
-            'id' => $data['id'], 'user_id' => $request->user()->id, 'device_id' => $request->attributes->get('device')->id, 'kind' => 'farmer.photo',
+            'id' => $id, 'user_id' => $request->user()->id, 'device_id' => $request->attributes->get('device')->id, 'kind' => $kind,
             'status' => $result['status'], 'result' => json_encode($result), 'done_on_phone_at' => now(), 'received_at' => now(),
         ]);
 
-        return response()->json(['id' => $data['id'], ...$result]);
+        return response()->json(['id' => $id, ...$result]);
     }
 
     /** The phone keeps its photos inside the locked database, so they arrive as text and never as a loose file. */
-    private function keep(string $image, Pictures $pictures): ?string
+    private function keep(string $image, Pictures $pictures, string $folder = 'farmers'): ?string
     {
         $bytes = base64_decode($image, true);
         $file = tempnam(sys_get_temp_dir(), 'photo');
@@ -119,7 +146,7 @@ class SyncController
         try {
             file_put_contents($file, $bytes);
 
-            return $pictures->keep(new UploadedFile($file, 'photo.jpg', null, null, true), 'farmers', 720);
+            return $pictures->keep(new UploadedFile($file, 'photo.jpg', null, null, true), $folder, 720);
         } finally {
             @unlink($file);
         }

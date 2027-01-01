@@ -1,9 +1,11 @@
+import { applyFarm, isFarm } from './farm';
 import type {
 	Answer,
 	Day,
 	Db,
 	Facts,
 	Farmer,
+	FarmWork,
 	NewDay,
 	NewFarmer,
 	News,
@@ -32,7 +34,7 @@ const schema = [
 		at TEXT NOT NULL, data TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'waiting', message TEXT, here TEXT)`,
 	`CREATE INDEX IF NOT EXISTS work_farmer ON work (farmer)`,
 	`CREATE TABLE IF NOT EXISTS news (name TEXT PRIMARY KEY, mark TEXT NOT NULL, value TEXT)`,
-	`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, farmer TEXT NOT NULL, image TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', message TEXT)`,
+	`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, farmer TEXT NOT NULL, image TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', message TEXT, about TEXT)`,
 ];
 
 interface RawWork {
@@ -107,10 +109,14 @@ function applyDay(days: Day[], work: Work, trainer: string): Day[] {
 }
 
 /** Puts one piece of work on top of what we know. */
-function apply(farmer: Farmer | null, work: Work): Farmer | null {
+function apply(farmer: Farmer | null, work: Work, by: string): Farmer | null {
 	if (work.kind === 'farmer.add') return fresh(work.data);
 	if (!farmer) return null;
 	if (work.kind === 'farmer.change') return { ...farmer, ...work.data.now };
+	if (isFarm(work.kind)) {
+		const farm = applyFarm(farmer.farm, work as FarmWork, by, farmer.answers.place === true);
+		return { ...farmer, farm };
+	}
 	if (work.kind === 'training.came') return learn(farmer, work.data.lesson, work.data.came ? 'came' : null);
 	if (work.kind === 'lesson.done')
 		return work.data.passed ? learn(farmer, work.data.lesson, 'passed') : farmer;
@@ -136,6 +142,10 @@ export class Store {
 
 	async open() {
 		for (const sql of schema) await this.db.run(sql);
+		// Phones that had the app before photos could be of something else.
+		const columns = await this.db.all<{ name: string }>('PRAGMA table_info(photos)');
+		if (!columns.some((one) => one.name === 'about'))
+			await this.db.run('ALTER TABLE photos ADD COLUMN about TEXT');
 	}
 
 	/** The screens hear that something changed. */
@@ -296,13 +306,28 @@ export class Store {
 		});
 	}
 
+	// The farm
+
+	/** Writes down what grows, with a photo of the plant when there is one. */
+	farm(work: FarmWork, photo: string | null = null) {
+		return this.write(async () => {
+			await this.note(work, work.data.farmer);
+			if (photo && work.kind === 'crop.problem')
+				await this.putPhoto(work.data.farmer, photo, `problem:${work.data.id}`);
+			await this.refresh(work.data.farmer);
+		});
+	}
+
 	photos() {
 		return this.db.all<{ id: string; farmer: string; state: WorkState; message: string | null }>(
 			'SELECT id, farmer, state, message FROM photos',
 		);
 	}
 	async photoOf(farmer: string): Promise<string | null> {
-		const [row] = await this.db.all<{ image: string }>('SELECT image FROM photos WHERE farmer = ?', [farmer]);
+		const [row] = await this.db.all<{ image: string }>(
+			'SELECT image FROM photos WHERE farmer = ? AND about IS NULL',
+			[farmer],
+		);
 		return row?.image ?? null;
 	}
 	/** Names that sound like this one, among the farmers on this phone. */
@@ -365,7 +390,8 @@ export class Store {
 				});
 			} else await this.note({ kind: 'farmer.answer', data: { farmer: id, purpose, answer, words } }, id);
 			// A "no" counts at once, also for a photo that still waits on this phone.
-			if (purpose === 'photo' && !answer) await this.db.run('DELETE FROM photos WHERE farmer = ?', [id]);
+			if (purpose === 'photo' && !answer)
+				await this.db.run('DELETE FROM photos WHERE farmer = ? AND about IS NULL', [id]);
 			await this.refresh(id);
 		});
 	}
@@ -373,12 +399,13 @@ export class Store {
 	keepPhoto(farmer: string, image: string) {
 		return this.write(() => this.putPhoto(farmer, image));
 	}
-	private async putPhoto(farmer: string, image: string) {
-		await this.db.run('DELETE FROM photos WHERE farmer = ?', [farmer]);
-		await this.db.run('INSERT INTO photos (id, farmer, image) VALUES (?, ?, ?)', [
+	private async putPhoto(farmer: string, image: string, about: string | null = null) {
+		await this.db.run('DELETE FROM photos WHERE farmer = ? AND about IS ?', [farmer, about]);
+		await this.db.run('INSERT INTO photos (id, farmer, image, about) VALUES (?, ?, ?, ?)', [
 			this.newId(),
 			farmer,
 			image,
+			about,
 		]);
 	}
 
@@ -427,6 +454,16 @@ export class Store {
 				await this.db.run('DELETE FROM work WHERE id = ?', [id]);
 				return;
 			}
+			if (row.kind === 'planting.add' || row.kind === 'crop.problem') {
+				// What hangs on it goes with it.
+				for (const one of await this.work(undefined, row.farmer))
+					if ('planting' in one.data && one.data.planting === row.data.id) {
+						await this.db.run('DELETE FROM work WHERE id = ?', [one.id]);
+						if (one.kind === 'crop.problem')
+							await this.db.run('DELETE FROM photos WHERE about = ?', [`problem:${one.data.id}`]);
+					}
+				await this.db.run('DELETE FROM photos WHERE about = ?', [`problem:${row.data.id}`]);
+			}
 			if (row.kind === 'farmer.add') {
 				await this.db.run('DELETE FROM work WHERE farmer = ?', [row.farmer]);
 				await this.db.run('DELETE FROM photos WHERE farmer = ?', [row.farmer]);
@@ -469,8 +506,9 @@ export class Store {
 				if (result.status === 'done' && isDay(row.kind))
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
 				else if (result.status === 'done') {
+					const me = await this.myName();
 					await this.base(row.farmer, (base) => {
-						const next = apply(base, row);
+						const next = apply(base, row, me);
 						return next && result.number ? { ...next, number: result.number } : next;
 					});
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
@@ -488,21 +526,22 @@ export class Store {
 	}
 
 	/** A photo whose farmer is already at the server. */
-	async nextPhoto(): Promise<{ id: string; farmer: string; image: string } | null> {
-		const [row] = await this.db.all<{ id: string; farmer: string; image: string }>(
-			`SELECT id, farmer, image FROM photos WHERE state = 'waiting' AND farmer NOT IN (SELECT farmer FROM work) LIMIT 1`,
+	async nextPhoto(): Promise<{ id: string; farmer: string; image: string; about: string | null } | null> {
+		const [row] = await this.db.all<{ id: string; farmer: string; image: string; about: string | null }>(
+			`SELECT id, farmer, image, about FROM photos WHERE state = 'waiting' AND farmer NOT IN (SELECT farmer FROM work) LIMIT 1`,
 		);
 		return row ?? null;
 	}
 	finishPhoto(result: Result) {
 		return this.write(async () => {
-			const [row] = await this.db.all<{ farmer: string }>('SELECT farmer FROM photos WHERE id = ?', [
-				result.id,
-			]);
+			const [row] = await this.db.all<{ farmer: string; about: string | null }>(
+				'SELECT farmer, about FROM photos WHERE id = ?',
+				[result.id],
+			);
 			if (!row) return;
 			if (result.status === 'done') {
 				await this.db.run('DELETE FROM photos WHERE id = ?', [result.id]);
-				await this.base(row.farmer, (base) => base && { ...base, photo: true });
+				if (row.about === null) await this.base(row.farmer, (base) => base && { ...base, photo: true });
 				await this.refresh(row.farmer);
 			} else
 				await this.db.run(`UPDATE photos SET state = 'refused', message = ? WHERE id = ?`, [
@@ -548,6 +587,11 @@ export class Store {
 
 	// Small helpers
 
+	private async myName(): Promise<string> {
+		const me = await this.meta('me');
+		return me ? (JSON.parse(me) as Page['me']).name : '';
+	}
+
 	/** The server has it. We keep it until the next news, which may be cut off by the network. */
 	private async keepDay(work: Work) {
 		const me = JSON.parse((await this.meta('me')) ?? '{"name":""}') as Page['me'];
@@ -591,8 +635,9 @@ export class Store {
 	private async refresh(id: string) {
 		const [row] = await this.db.all<{ base: string | null }>('SELECT base FROM farmers WHERE id = ?', [id]);
 		const base = row?.base ? (JSON.parse(row.base) as Farmer) : null;
+		const me = await this.myName();
 		const local = (await this.work(undefined, id)).reduce<Farmer | null>(
-			(farmer, work) => apply(farmer, work),
+			(farmer, work) => apply(farmer, work, me),
 			base,
 		);
 		if (local) await this.put(base, local);

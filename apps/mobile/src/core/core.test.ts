@@ -1,11 +1,24 @@
 import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Api, Offline, SignedOut } from './api';
+import { applyFarm, expected, harvestTime, landSize, stage } from './farm';
 import { cleanId, cleanPhone } from './id-number';
 import { easyPin, Pin } from './pin';
 import { alike, Store } from './store';
 import { Sync } from './sync';
-import type { Day, Db, Farmer, NewFarmer, Page, Result, WorkRow } from './types';
+import type {
+	Corner,
+	Crop,
+	Day,
+	Db,
+	Farm,
+	Farmer,
+	NewFarmer,
+	Page,
+	Planting,
+	Result,
+	WorkRow,
+} from './types';
 
 /** The real SQLite, in memory. */
 function memory(): Db {
@@ -102,9 +115,9 @@ class FakeServer {
 			this.cut('before');
 			return this.pages.shift() ?? page();
 		},
-		sendPhoto: async (photo: string, farmer: string) => {
+		sendPhoto: async (photo: string, farmer: string, _image: string, about: string | null) => {
 			this.cut('before');
-			this.photos.push(farmer);
+			this.photos.push(about ?? farmer);
 			return { id: photo, status: 'done' as const };
 		},
 	} as unknown as Api;
@@ -471,5 +484,133 @@ describe('training', () => {
 		await store.receive(page([], { news: { days: { mark: 'off', value: null } } }));
 		expect(await store.news('days')).toBeNull();
 		expect(await store.marks()).toEqual({ days: 'off' });
+	});
+});
+
+describe('the farm', () => {
+	const spinach: Crop = {
+		...{ id: 'spinach', picture: 'spinach', name: { en: 'Spinach' }, kind: 'crop', days: 60, weeks: 12 },
+		...{ harvestMonths: [], fullAfterYears: null, kgPerPlant: 1, months: [] },
+	};
+	const peach: Crop = {
+		...spinach,
+		id: 'peach',
+		kind: 'tree',
+		days: null,
+		weeks: null,
+		harvestMonths: [11, 12, 1],
+		fullAfterYears: 5,
+		kgPerPlant: 25,
+	};
+	const f = { farmer: 'nomsa' };
+	const planted = {
+		kind: 'planting.add',
+		data: { ...f, id: 'p1', crop: 'spinach', plot: null, day: '2026-11-01', plants: 200, variety: null },
+	} as const;
+	const spray = (day: string, wait: number) =>
+		({
+			kind: 'crop.care',
+			data: { ...f, planting: 'p1', kind: 'spray', day, spray: 'Green bottle', wait },
+		}) as const;
+	const pick = (day: string, kg: number) =>
+		({ kind: 'crop.harvest', data: { ...f, planting: 'p1', kg, day } }) as const;
+	const worms = {
+		kind: 'crop.problem',
+		data: { ...f, id: 'w1', planting: 'p1', kind: 'worms', note: null },
+	} as const;
+
+	// The same numbers as in tests/Feature/CropsTest.php, so that phone and server never disagree.
+	it('counts like the server', () => {
+		expect(harvestTime(spinach, '2026-12-01', '2027-01-15')).toEqual({
+			first: '2027-01-30',
+			last: '2027-04-23',
+		});
+		expect(harvestTime(peach, '2018-08-01', '2027-01-15')).toEqual({
+			first: '2026-11-01',
+			last: '2027-01-31',
+		});
+		expect(harvestTime(peach, '2018-08-01', '2027-02-01')).toEqual({
+			first: '2027-11-01',
+			last: '2028-01-31',
+		});
+		const kg = (day: string, lost = 0) => expected(peach, { plants: 10, lost, day }, '2027-11-01');
+		expect([kg('2026-08-01'), kg('2024-08-01'), kg('2015-08-01'), kg('2015-08-01', 20)]).toEqual([
+			0, 125, 250, 200,
+		]);
+		const square: Corner[] = [
+			[-27.75, 29.93],
+			[-27.75, 29.931015],
+			[-27.749102, 29.931015],
+			[-27.749102, 29.93],
+		];
+		expect(landSize(square)).toBeGreaterThan(9900);
+		expect(landSize(square)).toBeLessThan(10100);
+		expect(landSize(square.slice(0, 2))).toBe(0);
+	});
+	it('knows what to wait for', () => {
+		const farm = [planted, spray('2027-01-14', 7), spray('2027-01-15', 0), pick('2027-01-15', 2.5)].reduce(
+			(now: Farm | null, work) => applyFarm(now, work, 'Sipho', true),
+			null,
+		);
+		const one = farm?.plantings[0] as Planting;
+		expect(one).toMatchObject({ safe: '2027-01-21', kg: 2.5 });
+		expect(one.diary[0]).toMatchObject({ kind: 'harvest', early: true, by: 'Sipho' });
+		expect(stage(spinach, one, '2027-01-15')).toMatchObject({ now: true, part: 1, kg: 200 });
+	});
+	it('works a day on a farm without network, and the photo of the plant goes last', async () => {
+		await store.receive(page([atServer({ answers: { place: false } })]));
+		server.breaks = 'before';
+		await store.farm({ kind: 'plot.add', data: { ...f, id: 'l1', name: 'River', m2: 400, shape: null } });
+		await store.farm(planted);
+		await store.farm(pick('2027-01-15', 3));
+		await store.farm(worms, 'plant');
+		await sync.now();
+		expect((await store.farmer('nomsa'))?.farm).toMatchObject({
+			plots: [{ name: 'River', walked: false }],
+			plantings: [{ kg: 3, problems: [{ kind: 'worms', open: true }] }],
+		});
+		// A photo of a plant is no photo of her, and her "no" does not erase it.
+		expect(await store.photoOf('nomsa')).toBeNull();
+		await store.answer('nomsa', 'photo', false, 'May we?');
+		server.breaks = 'never';
+		server.pages = [page([])];
+		await sync.now();
+		expect(server.order.map((one) => one.split(':')[0])).toEqual([
+			'plot.add',
+			'planting.add',
+			'crop.harvest',
+			'crop.problem',
+			'farmer.answer',
+		]);
+		expect(server.photos).toEqual(['problem:w1']);
+		expect(await store.counts()).toMatchObject({ waiting: 0 });
+		// Sent, and still on the screen before the news comes.
+		expect((await store.farmer('nomsa'))?.farm?.plantings[0]?.kg).toBe(3);
+		expect((await store.farmer('nomsa'))?.photo).toBe(false);
+	});
+	it('throws a refused planting away with everything that hangs on it', async () => {
+		await store.receive(page([atServer()]));
+		server.answers = (item) => ({ status: item.kind === 'planting.add' ? 'refused' : 'done' });
+		await store.farm(planted);
+		await store.farm(worms, 'plant');
+		await store
+			.nextWork(1)
+			.then((items) => server.api.send(items))
+			.then(({ results }) => store.finish(results));
+		const [refused] = await store.work('refused');
+		await store.throwAway(refused?.id ?? '');
+		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
+		expect((await store.farmer('nomsa'))?.farm?.plantings ?? []).toEqual([]);
+	});
+	it('opens on a phone that had the app before', async () => {
+		const db = memory();
+		await db.run(
+			`CREATE TABLE photos (id TEXT PRIMARY KEY, farmer TEXT NOT NULL, image TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', message TEXT)`,
+		);
+		await db.run(`INSERT INTO photos (id, farmer, image) VALUES ('a', 'nomsa', 'face')`);
+		const old = new Store(db, id);
+		await old.open();
+		await old.open();
+		expect(await old.photoOf('nomsa')).toBe('face');
 	});
 });

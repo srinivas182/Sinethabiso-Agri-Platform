@@ -19,6 +19,7 @@ import {
 	Sprout,
 	UserRound,
 	Users,
+	Wheat,
 	X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -86,6 +87,22 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-water text-white',
 				module: 'training',
 				may: 'lessons.manage',
+			},
+			{
+				href: '/hq/crops',
+				name: 'Harvest',
+				icon: Wheat,
+				tile: 'bg-spinach text-white',
+				module: 'crops',
+				may: 'farmers.see',
+			},
+			{
+				href: '/hq/crops/list',
+				name: 'Crops and sprays',
+				icon: Wheat,
+				tile: 'bg-spinach text-white',
+				module: 'crops',
+				may: 'crops.manage',
 			},
 			{ href: '/hq/people', name: 'People', icon: Users, tile: 'bg-spinach text-white', may: 'people.see' },
 			{

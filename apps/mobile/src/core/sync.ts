@@ -57,7 +57,7 @@ export class Sync {
 			more = page.more;
 		}
 		for (let photo = await this.store.nextPhoto(); photo; photo = await this.store.nextPhoto()) {
-			const result = await this.api.sendPhoto(photo.id, photo.farmer, photo.image);
+			const result = await this.api.sendPhoto(photo.id, photo.farmer, photo.image, photo.about);
 			await this.store.finishPhoto({ ...result, id: photo.id });
 		}
 	}

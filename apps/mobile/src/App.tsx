@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Farm } from './screens/Farm';
 import { FarmerPage } from './screens/FarmerPage';
 import { Farmers } from './screens/Farmers';
 import { Home } from './screens/Home';
@@ -24,6 +25,7 @@ export type Place =
 	| { name: 'new' }
 	| { name: 'outbox' }
 	| { name: 'training' }
+	| { name: 'farm'; id: string }
 	| { name: 'lessons' }
 	| { name: 'lesson'; id: string; farmer?: string }
 	| { name: 'need'; id: string }
@@ -63,6 +65,7 @@ function Screens() {
 				{now.name === 'farmers' && <Farmers key={String(now.ask)} go={go} ask={now.ask} />}
 				{now.name === 'farmer' && <FarmerPage key={now.id} go={go} id={now.id} fresh={now.fresh} />}
 				{now.name === 'new' && <New key={path.length} go={go} />}
+				{now.name === 'farm' && <Farm key={now.id} go={go} id={now.id} />}
 				{now.name === 'outbox' && <Outbox go={go} />}
 				{now.name === 'training' && <Training go={go} />}
 				{now.name === 'lessons' && <Lessons go={go} />}

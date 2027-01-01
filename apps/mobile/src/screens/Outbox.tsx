@@ -8,7 +8,7 @@ import { useField, useStored } from '@/state';
 import { Btn, Chip, Field, Head, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame, Sheet } from './Frame';
-import { factNames, factText, purposeNames, when } from './words';
+import { care, factNames, factText, kilos, purposeNames, seen, when } from './words';
 
 const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.add') return 'New training day';
@@ -16,9 +16,15 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.came')
 		return `${work.data.came ? 'Came to' : 'Did not come to'}: ${lessons[work.data.lesson] ?? 'training'}`;
 	if (work.kind === 'lesson.done') return `Answers: ${lessons[work.data.lesson] ?? 'lesson'}`;
+	if (work.kind === 'plot.add') return `New plot: ${work.data.name}`;
+	if (work.kind === 'planting.add') return 'New planting';
+	if (work.kind === 'planting.end') return 'Planting finished';
+	if (work.kind === 'crop.harvest') return `${kilos(work.data.kg)} picked`;
+	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
+	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
 	return facts(work);
 };
-const facts = (work: Exclude<WorkRow, { kind: `training.${string}` | 'lesson.done' }>) =>
+const facts = (work: Extract<WorkRow, { kind: `farmer.${string}` }>) =>
 	work.kind === 'farmer.add'
 		? 'New farmer'
 		: work.kind === 'farmer.answer'
