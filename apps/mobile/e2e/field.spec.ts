@@ -434,6 +434,8 @@ test('a day on a farm without network', async ({ page, context, browser }, info)
 	await press(page, 'Photo of the plant');
 	await (await camera).setFiles('assets/icon.png');
 	await expect(page.getByRole('button', { name: 'The photo is ready' })).toBeVisible();
+	// The photo AI does not know spinach, so nobody is asked.
+	await expect(page.getByRole('checkbox', { name: /^Ask the photo AI/ })).toHaveCount(0);
 	await look('problem');
 	await press(page, 'Ask for help');
 	await expect(spinach.getByText('Waiting').first()).toBeVisible();
@@ -462,6 +464,70 @@ test('a day on a farm without network', async ({ page, context, browser }, info)
 		.toBe(true);
 	if (process.env.SHOTS)
 		await office.screenshot({ path: `${process.env.SHOTS}/web-farm-arrived.png`, fullPage: true });
+	await office.close();
+	expect(problems).toEqual([]);
+});
+
+test('the photo AI gives ideas and the officer decides', async ({ page, context, browser }, info) => {
+	const at = info.project.name;
+	const look = (name: string) => easy(page, name, at);
+	const words = `Water only the ground ${at} ${info.retry}`;
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(error.message));
+	await page.goto('/');
+	await page.getByLabel('Phone number').fill('082 000 0042');
+	await press(page, 'Next');
+	const demo = page.getByText(/The numbers are \d{6}/);
+	await expect(demo).toBeVisible();
+	await page.getByLabel('The 6 numbers').fill((await demo.innerText()).slice(-6));
+	await pin(page, '2580');
+	await pin(page, '2580');
+	await expect(page.getByText('Everything is sent')).toBeVisible();
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await press(page, 'Thandi');
+	await press(page, 'Farm');
+
+	// He asks without network.
+	await context.setOffline(true);
+	const tomato = page.getByLabel('Tomato', { exact: true });
+	await tomato.getByRole('button', { name: /^Problem/ }).click();
+	await answer(page, /^Spots/);
+	const camera = page.waitForEvent('filechooser');
+	await press(page, 'Photo of the plant');
+	await (await camera).setFiles('assets/icon.png');
+	await page.getByRole('checkbox', { name: /^Ask the photo AI too/ }).click();
+	await look('photo-ask');
+	await press(page, 'Ask for help');
+	await expect(tomato.getByText('The photo AI looks at it').first()).toBeVisible();
+	await look('photo-waits');
+
+	await press(page, /All is safe/);
+	await context.setOffline(false);
+	await press(page, 'Send now');
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible();
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await press(page, 'Thandi');
+	await press(page, 'Farm');
+	// The phone asks again by itself, and the ideas come.
+	await tomato.getByRole('button', { name: 'See the ideas' }).first().click({ timeout: 40_000 });
+	await expect(page.getByText('Example, not real')).toBeVisible();
+	await press(page, 'Send the answer');
+	await expect(page.getByText('Touch what you think it is.')).toBeVisible();
+	await answer(page, /^Early blight. Quite sure, 72%/);
+	await page.getByLabel('What can Thandi do?').fill(words);
+	await look('photo-ideas');
+	await press(page, 'Send the answer');
+	await expect(tomato.getByText(`Themba: ${words}`)).toBeVisible();
+	await look('photo-answered');
+	await expect(page.getByText(/^Everything is sent/).first()).toBeVisible();
+
+	// The office sees the same answer.
+	const office = await browser.newPage();
+	await signInToOffice(office, 'ward-manager@example.com');
+	await office.goto(`${site}/hq/crops/problems`);
+	await expect(office.locator('textarea').filter({ hasText: words })).toBeVisible();
 	await office.close();
 	expect(problems).toEqual([]);
 });

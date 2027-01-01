@@ -1,7 +1,7 @@
 {
 	"name": "tshala-field",
 	"private": true,
-	"version": "0.10.0",
+	"version": "0.12.0",
 	"main": "index.ts",
 	"dependencies": {
 		"@expo-google-fonts/andika": "^0.4.1",

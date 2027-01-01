@@ -2,6 +2,7 @@
 
 namespace Modules\Crops;
 
+use App\Platform\Field\FieldParts;
 use App\Platform\People\Access;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -110,7 +111,7 @@ class FarmController
         return back()->with('notice', 'The planting is finished');
     }
 
-    public function problems(Request $request): Response
+    public function problems(Request $request, FieldParts $parts): Response
     {
         $paths = $this->access->where($request->user(), 'farmers.see');
         $done = $request->query('show') === 'done';
@@ -124,9 +125,11 @@ class FarmController
             ->when($done, fn ($query) => $query->whereNotNull('closed_at')->orderByDesc('created_at')->orderByDesc('id'), fn ($query) => $query->whereNull('closed_at')->orderBy('created_at')->orderBy('id'))
             ->cursorPaginate(20)->withQueryString();
 
+        $beside = $parts->besideOf(array_values($problems->items()));
+
         return Inertia::render('crops/Problems', [
             'problems' => array_map(fn (Problem $one) => [
-                'id' => $one->id, 'kind' => $one->kind, 'note' => $one->note, 'photo' => $one->photo_path === null ? null : "/hq/crops/problems/{$one->id}/photo?".substr(md5($one->photo_path), 0, 8),
+                'ai' => $beside[$one->id] ?? null, 'id' => $one->id, 'kind' => $one->kind, 'note' => $one->note, 'photo' => $one->photo_path === null ? null : "/hq/crops/problems/{$one->id}/photo?".substr(md5($one->photo_path), 0, 8),
                 'answer' => $one->answer, 'by' => $one->answered_by, 'at' => $one->created_at->toIso8601String(), 'crop' => $one->planting->crop->name['en'], 'picture' => $one->planting->crop->picture,
                 'farmer' => ['id' => $one->farmer->id, 'name' => $one->farmer->name, 'area' => $one->farmer->area->name, 'phone' => $one->farmer->phone],
                 'write' => $this->access->may($request->user(), 'farmers.write', $one->farmer->area),

@@ -61,6 +61,24 @@ class FieldParts
         return $rights;
     }
 
+    /** @var array{string, Closure(list<mixed>): array<string, mixed>}|null */
+    private ?array $beside = null;
+
+    /** @param Closure(list<mixed>): array<string, mixed> $help Problem id => what stands beside it in the list of the office. */
+    public function besideProblems(string $module, Closure $help): void
+    {
+        $this->beside = [$module, $help];
+    }
+
+    /**
+     * @param  list<mixed>  $problems
+     * @return array<string, mixed>
+     */
+    public function besideOf(array $problems): array
+    {
+        return $this->beside !== null && $problems !== [] && $this->isOn($this->beside[0]) ? $this->beside[1]($problems) : [];
+    }
+
     /** @var array<string, array{string, Closure(string): mixed}> */
     private array $cards = [];
 

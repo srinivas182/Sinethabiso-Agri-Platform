@@ -1,10 +1,21 @@
-import { Camera, Check, Footprints, Hand, Plus, TriangleAlert } from 'lucide-react-native';
+import {
+	Camera,
+	Check,
+	Footprints,
+	Hand,
+	Plus,
+	ScanEye,
+	Square,
+	SquareCheckBig,
+	TriangleAlert,
+} from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Circle, Polygon, Polyline, Svg } from 'react-native-svg';
 import type { Go } from '@/App';
+import { sureness } from '@/core/eyes';
 import { apart, landSize, mustWait, stage } from '@/core/farm';
-import type { Corner, Crop, Farmer, FarmWork, Planting } from '@/core/types';
+import type { Corner, Crop, Farmer, FarmWork, PhotoWork, Planting, Seen } from '@/core/types';
 import { newId } from '@/platform/random';
 import { takePhoto, walkAround } from '@/platform/things';
 import { useField, useStored } from '@/state';
@@ -15,23 +26,27 @@ import { Frame, Sheet } from './Frame';
 import { care, dayOf, kilos, picture, seen, shortDay } from './words';
 
 const number = (text: string) => text.replace(/\D/g, '');
-type Save = (work: FarmWork, photo?: string | null) => void;
+type Save = (work: FarmWork | PhotoWork, photo?: string | null, askAi?: boolean) => void;
 type Open =
-	{ what: 'plot' } | { what: 'plant' } | { what: 'care' | 'pick' | 'problem' | 'end'; one: Planting };
+	| { what: 'plot' }
+	| { what: 'plant' }
+	| { what: 'seen'; problem: string }
+	| { what: 'care' | 'pick' | 'problem' | 'end'; one: Planting };
 
 export function Farm({ go, id }: { go: Go; id: string }) {
 	const { store, sync } = useField();
 	const farmer = useStored((one) => one.farmer(id), [id]);
 	const book = useStored((one) => one.news('crops'));
+	const ai = useStored((one) => one.news('photoAi'));
 	const write = useStored(async (one) => JSON.parse((await one.meta('me')) ?? '{}').write !== false) ?? true;
 	const [open, setOpen] = useState<Open | null>(null);
 	if (!farmer || !book) return <Frame go={go}>{null}</Frame>;
 	const crops = book.crops;
 	const farm = farmer.farm ?? { plots: [], plantings: [] };
 	const today = dayOf();
-	const save: Save = (work, photo = null) => {
+	const save: Save = (work, photo = null, askAi = false) => {
 		setOpen(null);
-		void store.farm(work, photo).then(sync);
+		void store.farm(work, photo, askAi).then(sync);
 	};
 	const close = () => setOpen(null);
 	return (
@@ -65,6 +80,8 @@ export function Farm({ go, id }: { go: Go; id: string }) {
 						crop={crops.find((row) => row.id === one.crop)}
 						plot={farm.plots.find((row) => row.id === one.plot)?.name}
 						today={today}
+						seen={write ? farmer.seen : null}
+						onSeen={(problem) => setOpen({ what: 'seen', problem })}
 						onOpen={write ? (what) => setOpen({ what, one }) : undefined}
 					/>
 				))}
@@ -109,7 +126,24 @@ export function Farm({ go, id }: { go: Go; id: string }) {
 				{open?.what === 'pick' && <Pick farmer={id} one={open.one} today={today} save={save} />}
 			</Sheet>
 			<Sheet open={open?.what === 'problem'} title="What do you see?" onClose={close}>
-				{open?.what === 'problem' && <See farmer={id} one={open.one} save={save} />}
+				{open?.what === 'problem' && (
+					<See
+						farmer={id}
+						one={open.one}
+						ai={ai?.crops.includes(open.one.crop) ? ai.name : null}
+						save={save}
+					/>
+				)}
+			</Sheet>
+			<Sheet open={open?.what === 'seen'} title="What could it be?" onClose={close}>
+				{open?.what === 'seen' && farmer.seen?.[open.problem] && (
+					<Ideas
+						farmer={farmer}
+						problem={open.problem}
+						seen={farmer.seen[open.problem] as Seen}
+						save={save}
+					/>
+				)}
 			</Sheet>
 			<Sheet open={open?.what === 'end'} title="Why does it end?" onClose={close}>
 				{open?.what === 'end' &&
@@ -141,12 +175,16 @@ function PlantingCard({
 	crop,
 	plot,
 	today,
+	seen: looks,
+	onSeen,
 	onOpen,
 }: {
 	one: Planting;
 	crop?: Crop;
 	plot?: string;
 	today: string;
+	seen?: Farmer['seen'];
+	onSeen: (problem: string) => void;
 	onOpen?: (what: 'care' | 'pick' | 'problem' | 'end') => void;
 }) {
 	const wait = mustWait(one, today);
@@ -192,31 +230,24 @@ function PlantingCard({
 				</View>
 			</View>
 			{one.problems.map((row) => (
-				<View
-					key={row.id}
-					style={{
-						flexDirection: 'row',
-						alignItems: 'center',
-						gap: 10,
-						backgroundColor: c.white,
-						borderRadius: 18,
-						padding: 10,
-					}}
-				>
-					<Picture name={picture(seen[row.kind]?.picture ?? 'call')} size={38} />
-					<View style={{ flex: 1 }}>
-						<Txt w="bold">{seen[row.kind]?.name ?? 'Problem'}</Txt>
-						{row.answer && (
-							<Txt>
-								{row.by}: {row.answer}
-							</Txt>
+				<View key={row.id} style={{ gap: 10, backgroundColor: c.white, borderRadius: 18, padding: 10 }}>
+					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+						<Picture name={picture(seen[row.kind]?.picture ?? 'call')} size={38} />
+						<View style={{ flex: 1 }}>
+							<Txt w="bold">{seen[row.kind]?.name ?? 'Problem'}</Txt>
+							{row.answer && (
+								<Txt>
+									{row.by}: {row.answer}
+								</Txt>
+							)}
+						</View>
+						{!row.answer && (
+							<Chip middle kind={row.open ? 'wait' : 'good'}>
+								{row.open ? 'Waiting' : 'Solved'}
+							</Chip>
 						)}
 					</View>
-					{!row.answer && (
-						<Chip middle kind={row.open ? 'wait' : 'good'}>
-							{row.open ? 'Waiting' : 'Solved'}
-						</Chip>
-					)}
+					<Look look={looks?.[row.id]} answered={row.answer !== null} onOpen={() => onSeen(row.id)} />
 				</View>
 			))}
 			{onOpen && (
@@ -642,7 +673,150 @@ function Pick({ farmer, one, today, save }: { farmer: string; one: Planting; tod
 	);
 }
 
-function See({ farmer, one, save }: { farmer: string; one: Planting; save: Save }) {
+/** What became of the question to the photo AI. */
+function Look({ look, answered, onOpen }: { look?: Seen; answered: boolean; onOpen: () => void }) {
+	if (!look || answered) return null;
+	if (look.status === 'waiting')
+		return (
+			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+				<ScanEye size={22} color={c.soil} />
+				<Txt style={{ flex: 1 }}>The photo AI looks at it</Txt>
+			</View>
+		);
+	if (look.status === 'failed')
+		return (
+			<View style={{ flexDirection: 'row', gap: 8 }}>
+				<ScanEye size={22} color={c.soil} style={{ marginTop: 2 }} />
+				<Txt style={{ flex: 1 }}>{look.message}</Txt>
+			</View>
+		);
+	return (
+		<Btn small tone="soil" icon={ScanEye} onPress={onOpen}>
+			See the ideas
+		</Btn>
+	);
+}
+
+/** Ideas of the photo AI. The officer stands at the plant and knows better. */
+function Ideas({
+	farmer,
+	problem,
+	seen: look,
+	save,
+}: {
+	farmer: Farmer;
+	problem: string;
+	seen: Seen;
+	save: Save;
+}) {
+	const [right, setRight] = useState(look.right ?? '');
+	const [start, setStart] = useState('');
+	const [answer, setAnswer] = useState('');
+	const [wrong, setWrong] = useState('');
+	const ideas = [...look.suggestions, { key: 'none', name: 'None of these', latin: null, sure: null }];
+	return (
+		<>
+			{look.example && <Chip kind="wait">Example, not real</Chip>}
+			<Txt>{look.message ?? 'It can be wrong. What do you see?'}</Txt>
+			{ideas.map((one) => (
+				<Pressable
+					key={one.key}
+					accessibilityRole="radio"
+					aria-checked={right === one.key}
+					accessibilityLabel={
+						one.sure === null ? one.name : `${one.name}. ${sureness(one.sure)}, ${one.sure}%`
+					}
+					onPress={() => {
+						setRight(one.key);
+						setWrong('');
+						const words =
+							one.sure === null
+								? ''
+								: one.key === 'healthy'
+									? 'The plant looks healthy. '
+									: `It looks like ${one.name.toLowerCase()}. `;
+						// Another choice changes the start. What the officer wrote stays.
+						setAnswer((old) => (old.startsWith(start) ? words + old.slice(start.length) : old));
+						setStart(words);
+					}}
+					style={{
+						minHeight: 64,
+						justifyContent: 'center',
+						gap: 8,
+						borderRadius: 20,
+						borderWidth: 4,
+						borderColor: right === one.key ? c.spinach : c.line,
+						backgroundColor: c.white,
+						paddingHorizontal: 14,
+						paddingVertical: 10,
+					}}
+				>
+					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+						<View style={{ flex: 1 }}>
+							<Txt w="bold" size={20}>
+								{one.name}
+							</Txt>
+							{one.latin && <Txt size={16}>{one.latin}</Txt>}
+							{one.sure !== null && (
+								<Txt size={17}>
+									{sureness(one.sure)}, {one.sure}%
+								</Txt>
+							)}
+						</View>
+						{right === one.key && <Check size={26} color={c.spinach} />}
+					</View>
+					{one.sure !== null && (
+						<View style={{ height: 9, borderRadius: 9, backgroundColor: c.mist }}>
+							<View
+								style={{
+									height: 9,
+									borderRadius: 9,
+									width: `${one.sure}%`,
+									backgroundColor: one.sure >= 70 ? c.spinach : one.sure >= 40 ? c.maize : c.soil,
+								}}
+							/>
+						</View>
+					)}
+				</Pressable>
+			))}
+			<Field
+				label={`What can ${farmer.name} do?`}
+				value={answer}
+				maxLength={400}
+				multiline
+				onChangeText={(text) => {
+					setAnswer(text);
+					setWrong('');
+				}}
+			/>
+			{wrong !== '' && <Problem>{wrong}</Problem>}
+			<Btn
+				icon={Check}
+				onPress={() => {
+					if (!right) return setWrong('Touch what you think it is.');
+					if (!answer.trim()) return setWrong('Write what the farmer can do.');
+					save({ kind: 'photo.decide', data: { farmer: farmer.id, problem, right, answer: answer.trim() } });
+				}}
+			>
+				Send the answer
+			</Btn>
+		</>
+	);
+}
+
+function See({
+	farmer,
+	one,
+	ai,
+	save,
+}: {
+	farmer: string;
+	one: Planting;
+	/** The name of the service, when it knows this crop. */
+	ai: string | null;
+	save: Save;
+}) {
+	const [askAi, setAskAi] = useState(false);
 	const [kind, setKind] = useState('');
 	const [note, setNote] = useState('');
 	const [photo, setPhoto] = useState<string | null>(null);
@@ -670,11 +844,42 @@ function See({ farmer, one, save }: { farmer: string; one: Planting; save: Save 
 					const taken = await takePhoto('plant');
 					if (taken === 'not-allowed')
 						setProblem('The camera is closed. Allow it in the settings of your phone.');
-					else if (taken) setPhoto(taken);
+					else if (taken) {
+						setPhoto(taken);
+						// A new photo needs a new look.
+						setAskAi(false);
+					}
 				}}
 			>
 				{photo ? 'The photo is ready' : 'Photo of the plant'}
 			</Btn>
+			{photo && ai && (
+				<Pressable
+					accessibilityRole="checkbox"
+					aria-checked={askAi}
+					accessibilityLabel="Ask the photo AI too. Only the plant is in the photo."
+					onPress={() => setAskAi(!askAi)}
+					style={{
+						flexDirection: 'row',
+						alignItems: 'center',
+						gap: 12,
+						minHeight: 72,
+						borderRadius: 20,
+						borderWidth: 4,
+						borderColor: askAi ? c.spinach : c.line,
+						backgroundColor: askAi ? c.spinachSoft : c.white,
+						padding: 12,
+					}}
+				>
+					{askAi ? <SquareCheckBig size={32} color={c.spinach} /> : <Square size={32} color={c.soil} />}
+					<View style={{ flex: 1 }}>
+						<Txt w="bold" size={19}>
+							Ask the photo AI too
+						</Txt>
+						<Txt>Only the plant is in the photo, and no person.</Txt>
+					</View>
+				</Pressable>
+			)}
 			<Field label="More words, if you like" value={note} onChangeText={setNote} maxLength={300} />
 			{problem !== '' && <Problem>{problem}</Problem>}
 			<Btn
@@ -687,6 +892,7 @@ function See({ farmer, one, save }: { farmer: string; one: Planting; save: Save 
 							data: { farmer, id: newId(), planting: one.id, kind, note: note.trim() || null },
 						},
 						photo,
+						askAi && ai !== null,
 					);
 				}}
 			>

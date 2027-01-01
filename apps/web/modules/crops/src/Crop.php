@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property string $id
+ * @property string|null $key
  * @property string $picture
  * @property array<string, string> $name
  * @property string $farm

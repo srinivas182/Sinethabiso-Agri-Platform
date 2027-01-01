@@ -9,10 +9,12 @@ use App\Platform\Health\WorkerBeat;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use App\Platform\People\Assignment;
+use App\Platform\Settings\Settings;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Crops;
 use Modules\Dashboards;
@@ -95,6 +97,9 @@ class MakeDemo extends Command
         $vusi = User::firstOrCreate(['email' => 'third-officer@example.com'], ['name' => 'Vusi', 'phone' => '+27820000041', 'password' => self::PASSWORD]);
         Assignment::firstOrCreate(['user_id' => $vusi->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
 
+        $themba = User::firstOrCreate(['email' => 'fourth-officer@example.com'], ['name' => 'Themba', 'phone' => '+27820000042', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $themba->id, 'role' => 'field-officer', 'area_id' => $places['ward']->id]);
+
         if (! $modules->isOn('field-app')) {
             $modules->switch('field-app', true);
         }
@@ -108,6 +113,12 @@ class MakeDemo extends Command
             $modules->switch('crops', true);
         }
         $this->crops($places['ward'], User::where('email', 'field-officer@example.com')->sole());
+
+        if (! $modules->isOn('photo-ai')) {
+            $modules->switch('photo-ai', true);
+            // Every page calls it an example, and it never runs in production.
+            app(Settings::class)->put('photo-ai.example', true);
+        }
 
         if (! $modules->isOn('livestock')) {
             $modules->switch('livestock', true);
@@ -249,8 +260,50 @@ class MakeDemo extends Command
         $cabbage = $grow('Nomsa Dlamini', 'cabbage', 92, 150, 'School garden');
         $farm->care($officer, $cabbage, 'spray', today()->subDay(), ['spray' => 'Example spray', 'wait' => 7]);
         $farm->problem($officer, $grow('Zanele Khumalo', 'maize', 50, 900, 'Top field'), 'worms', 'Small holes in the leaves');
+        $leaf = $this->leaf();
+        foreach (['Nomsa Dlamini' => 'tomato', 'Gogo Maseko' => 'potato', 'Bheki Mthembu' => 'onion', 'Jabu Ndlovu' => 'spinach'] as $name => $crop) {
+            $path = 'problems/'.Str::uuid7().'.jpg';
+            Storage::put($path, $leaf);
+            $farm->problem($officer, $grow($name, $crop, 40, 80, 'Near the gate'), 'spots', 'Brown rings on the old leaves', photo: $path);
+        }
         $grow('Jabu Ndlovu', 'peach', 3000, 12, 'Orchard');
         app(Crops\CountHarvest::class)->count($ward);
+    }
+
+    /** A drawing of a leaf with spots. We have no photo of a real sick plant that we may use. */
+    private function leaf(): string
+    {
+        $picture = imagecreatetruecolor(960, 720);
+        $colour = fn (int $red, int $green, int $blue): int => (int) imagecolorallocate($picture, $red, $green, $blue);
+        imagefill($picture, 0, 0, $colour(206, 222, 190));
+        imagesetthickness($picture, 9);
+        $points = [];
+        for ($n = 0; $n <= 60; $n++) {
+            $points[] = [90 + $n * 13, 360 - (int) (sin($n / 60 * M_PI) * 255 + sin($n * 1.3) * 12)];
+        }
+        for ($n = 60; $n >= 0; $n--) {
+            $points[] = [90 + $n * 13, 360 + (int) (sin($n / 60 * M_PI) * 255 + sin($n * 1.3) * 12)];
+        }
+        imagefilledpolygon($picture, array_merge(...$points), $colour(74, 130, 62));
+        $vein = $colour(140, 180, 112);
+        imageline($picture, 20, 360, 870, 360, $vein);
+        foreach ([190, 320, 450, 580, 700] as $n => $x) {
+            $high = [130, 185, 195, 165, 105][$n];
+            imageline($picture, $x, 360, $x + 80, 360 - $high, $vein);
+            imageline($picture, $x, 360, $x + 80, 360 + $high, $vein);
+        }
+        foreach ([[300, 270, 92], [470, 455, 120], [610, 265, 76], [380, 420, 52], [700, 420, 64], [520, 250, 44]] as [$x, $y, $size]) {
+            foreach ([[1.5, 214, 192, 84], [1, 104, 68, 40], [.74, 150, 106, 66], [.5, 92, 58, 34], [.24, 60, 38, 26]] as [$part, $red, $green, $blue]) {
+                imagefilledellipse($picture, $x, $y, (int) ($size * $part), (int) ($size * $part * .9), $colour($red, $green, $blue));
+            }
+        }
+        $whole = imagecreatetruecolor(1060, 980);
+        imagefill($whole, 0, 0, $colour(206, 222, 190));
+        imagecopy($whole, $picture, 50, 130, 0, 0, 960, 720);
+        ob_start();
+        imagejpeg($whole, null, 85);
+
+        return (string) ob_get_clean();
     }
 
     private function animals(Area $ward, User $officer): void

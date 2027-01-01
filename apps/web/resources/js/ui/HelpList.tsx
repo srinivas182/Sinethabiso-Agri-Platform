@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { Phone, Send } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { Office } from '@/layouts/Office';
+import type { Ai } from '@/ui/AiBox';
 import { Button } from '@/ui/Button';
 import { Picture } from '@/ui/Picture';
 import { Status } from '@/ui/Status';
@@ -20,6 +21,7 @@ export interface HelpOne {
 	picture: PictureName;
 	farmer: { id: string; name: string; area: string; phone: string | null };
 	write: boolean;
+	ai?: Ai | null;
 }
 const ago = (at: string) => {
 	const days = Math.floor((Date.now() - new Date(at).getTime()) / 86_400_000);
@@ -28,8 +30,28 @@ const ago = (at: string) => {
 
 type Kinds = Record<string, { name: string; picture: PictureName }>;
 
-function Card({ one, base, farm, kinds }: { one: HelpOne; base: string; farm: string; kinds: Kinds }) {
+type Aside = (one: HelpOne, write: (words: string) => void) => ReactNode;
+
+function Card({
+	one,
+	base,
+	farm,
+	kinds,
+	aside,
+}: {
+	one: HelpOne;
+	base: string;
+	farm: string;
+	kinds: Kinds;
+	aside?: Aside;
+}) {
 	const [answer, setAnswer] = useState(one.answer ?? '');
+	// The start of the answer that the photo AI gave. Another choice changes it, and what the officer wrote stays.
+	const [start, setStart] = useState('');
+	const begin = (words: string) => {
+		setAnswer((old) => (old.startsWith(start) ? words + old.slice(start.length) : old));
+		setStart(words);
+	};
 	const [problem, setProblem] = useState('');
 	const send = (solved: boolean) =>
 		router.post(
@@ -79,6 +101,7 @@ function Card({ one, base, farm, kinds }: { one: HelpOne; base: string; farm: st
 						{one.farmer.phone}
 					</a>
 				)}
+				{aside?.(one, begin)}
 				{one.write ? (
 					<form
 						className="mt-4 grid gap-3"
@@ -137,6 +160,7 @@ export function HelpList({
 	problems,
 	next,
 	done,
+	aside,
 }: {
 	title: string;
 	/** /hq/crops/problems */
@@ -147,6 +171,8 @@ export function HelpList({
 	problems: HelpOne[];
 	next: string | null;
 	done: boolean;
+	/** Something between the photo and the answer. */
+	aside?: Aside;
 }) {
 	return (
 		<Office
@@ -184,7 +210,7 @@ export function HelpList({
 			)}
 			<ul className="grid max-w-4xl gap-5">
 				{problems.map((one) => (
-					<Card key={one.id} one={one} base={base} farm={farm} kinds={kinds} />
+					<Card key={one.id} one={one} base={base} farm={farm} kinds={kinds} aside={aside} />
 				))}
 			</ul>
 			{next && (

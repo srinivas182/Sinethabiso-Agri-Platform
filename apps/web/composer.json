@@ -41,7 +41,8 @@
             "Modules\\Livestock\\": "modules/livestock/src/",
             "Modules\\Weighing\\": "modules/weighing/src/",
             "Modules\\Visits\\": "modules/visits/src/",
-            "Modules\\Dashboards\\": "modules/dashboards/src/"
+            "Modules\\Dashboards\\": "modules/dashboards/src/",
+            "Modules\\PhotoAi\\": "modules/photo-ai/src/"
         }
     },
     "autoload-dev": {

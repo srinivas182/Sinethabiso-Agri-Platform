@@ -5,6 +5,7 @@ namespace App\Platform\Integrations;
 use App\Platform\Integrations\Testers\AnthropicTester;
 use App\Platform\Integrations\Testers\BrevoTester;
 use App\Platform\Integrations\Testers\BulkSmsTester;
+use App\Platform\Integrations\Testers\KindwiseTester;
 use App\Platform\Integrations\Testers\OpenWeatherTester;
 use App\Platform\Integrations\Testers\PaystackTester;
 use App\Platform\Integrations\Testers\TwilioTester;
@@ -63,6 +64,9 @@ class Catalog
             new Provider('openweather', 'OpenWeather', 'Farm', 'Rain, heat and frost for each field.', 'cloud-sun', [
                 self::field('api_key', 'API key', 'In OpenWeather, under My API keys. A new key needs up to two hours.', true),
             ], OpenWeatherTester::class),
+            new Provider('kindwise', 'Kindwise crop.health', 'Farm', 'Looks at photos of sick plants. An officer checks each answer.', 'scan-eye', [
+                self::field('api_key', 'API key', 'In the Kindwise admin panel, under API keys. Choose the service crop.health.', true),
+            ], KindwiseTester::class),
             new Provider('anthropic', 'Claude', 'Farm', 'Answers questions by voice or text.', 'sparkles', [
                 self::field('api_key', 'API key', 'In the Claude Console, under API keys.', true),
             ], AnthropicTester::class),

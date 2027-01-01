@@ -1,0 +1,15 @@
+{
+    "key": "photo-ai",
+    "name": "Photo AI for sick plants",
+    "description": "A second pair of eyes on a photo. The officer decides.",
+    "product": "field",
+    "icon": "scan-eye",
+    "needs": [
+        "crops"
+    ],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 12,
+    "order": 17,
+    "provider": "Modules\\PhotoAi\\PhotoAiServiceProvider"
+}

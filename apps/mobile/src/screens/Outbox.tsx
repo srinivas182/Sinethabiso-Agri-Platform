@@ -29,6 +29,8 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 		return work.data.grade === 'refused' ? 'Refused' : `Grade ${work.data.grade}`;
 	if (work.kind === 'visit.add') return `Visit: ${states[work.data.state].name}`;
 	if (work.kind === 'job.done') return 'Job is done';
+	if (work.kind === 'photo.ask') return 'Ask the photo AI';
+	if (work.kind === 'photo.decide') return 'Answer about a plant';
 	if (work.kind === 'animals.add') return `${work.data.number} new animals`;
 	if (work.kind === 'animals.end') return 'Animals finished';
 	if (work.kind === 'animals.problem') return `Help: ${sick[work.data.kind]?.name}`;
