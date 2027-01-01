@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import type { PictureName } from '@/art/art';
-import { banks, kinds, type PayKind, type PayLine, rand, type Way } from '@/lib/money';
+import { banks, kinds, nearly, type PayKind, type PayLine, rand, type Way } from '@/lib/money';
 import { shortDay } from '@/lib/nursery';
 import { exact } from '@/lib/weighing';
 import { Button } from './Button';
@@ -27,10 +27,10 @@ export function Worth({
 			{(['A', 'B', 'C'] as const)
 				.filter((one) => prices[one])
 				.map((one) => (
-					<li key={one} className="grid justify-items-center gap-1 rounded-3xl bg-white p-3">
+					<li key={one} className="grid justify-items-center gap-1 rounded-3xl bg-white px-1 py-3">
 						<GradeMark grade={one} size={42} />
-						<strong className="text-[22px] leading-tight tabular-nums">
-							{rand(Math.round(net * (prices[one] ?? 0)))}
+						<strong className="text-[22px] leading-tight whitespace-nowrap tabular-nums max-[420px]:text-[18px]">
+							{nearly(net * (prices[one] ?? 0))}
 						</strong>
 					</li>
 				))}

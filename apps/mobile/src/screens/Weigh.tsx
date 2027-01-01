@@ -1,4 +1,4 @@
-import { rand } from '@money';
+import { nearly } from '@money';
 import { Check, Hand, Pencil, Plus, Scale, ScanLine, Search, Share2, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -506,7 +506,7 @@ function Agree({
 							<View
 								key={one}
 								accessible
-								accessibilityLabel={`Grade ${one}: ${rand(Math.round(net * (product.prices?.[one] ?? 0)))}`}
+								accessibilityLabel={`Grade ${one}: ${nearly(net * (product.prices?.[one] ?? 0))}`}
 								style={{
 									flex: 1,
 									alignItems: 'center',
@@ -518,7 +518,7 @@ function Agree({
 							>
 								<GradeMark grade={one} size={38} />
 								<Txt w="bold" size={18} center>
-									{rand(Math.round(net * (product.prices?.[one] ?? 0)))}
+									{nearly(net * (product.prices?.[one] ?? 0))}
 								</Txt>
 							</View>
 						))}

@@ -86,6 +86,9 @@ export function rand(cents: number): string {
 	const rest = Math.abs(cents) % 100;
 	return `${cents < 0 ? '-' : ''}R ${whole}${rest ? `,${String(rest).padStart(2, '0')}` : ''}`;
 }
+/** For a small place on the scale: cents only while the sum is small. */
+export const nearly = (cents: number) =>
+	rand(cents >= 100000 ? Math.floor(cents / 100) * 100 : Math.round(cents));
 /** "12,50" or "12.5" as cents, or null. */
 export function toCents(text: string): number | null {
 	const clean = text.replace(/[R\s ]/gi, '').replace(',', '.');

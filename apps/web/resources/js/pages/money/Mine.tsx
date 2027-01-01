@@ -224,7 +224,9 @@ export default function Mine({
 				<div className="mx-auto grid max-w-2xl grid-cols-1 gap-5 p-5">
 					<section className={`grid gap-5 rounded-[32px] p-5 ${looks[open.state]}`}>
 						<div className="text-center">
-							<p className="text-[22px] font-bold">{t(open.state === 'paid' ? 'farmer.paid' : `farmer.mine.${open.state}`)}</p>
+							<p className="text-[22px] font-bold">
+								{t(open.state === 'paid' ? 'farmer.paid' : `farmer.mine.${open.state}`)}
+							</p>
 							<p className="text-[48px] leading-tight font-bold tabular-nums">{rand(open.net)}</p>
 						</div>
 						<Steps state={open.state} t={t} />
