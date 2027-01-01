@@ -14,6 +14,14 @@ export async function signIn(page: Page) {
 /** The rules every page must keep: nothing sticks out, everything can be read and touched. */
 export async function expectEasyPage(page: Page) {
 	await page.evaluate(() => document.fonts.ready);
+	// Colours are measured when a change of colour has finished, not halfway.
+	await page.waitForFunction(
+		() =>
+			!document.querySelector('[aria-busy="true"]') &&
+			document
+				.getAnimations()
+				.every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+	);
 	const wide = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 	);
