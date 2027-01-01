@@ -143,6 +143,7 @@ class Farmers
             $keep->update([...$fill, 'farms' => array_values(array_unique([...$keep->farms, ...$double->farms]))]);
             // Photo, place and answers never move: the farmer gave them for that record.
             Document::where('farmer_id', $double->id)->update(['farmer_id' => $keep->id]);
+            event(new FarmerMerged($keep, $double));
             $this->history->record('farmer.merged', 'farmer', $keep->id, $keep->number, after: ['double' => $double->number]);
         });
     }

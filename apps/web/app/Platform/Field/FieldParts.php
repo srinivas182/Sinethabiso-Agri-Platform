@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Platform\Field;
+
+use App\Models\User;
+use App\Platform\Modules\ModuleManager;
+use Closure;
+use Illuminate\Support\Carbon;
+
+/**
+ * What other modules add to a farmer and to the field app.
+ * The field app does not know them: a module that is off offers nothing.
+ */
+class FieldParts
+{
+    /** @var array<string, array{string, Closure(User, array<string, mixed>, Carbon): array<string, mixed>}> */
+    private array $work = [];
+
+    /** @var array<string, array{string, Closure(User): array{string, Closure(): mixed}}> */
+    private array $news = [];
+
+    /** @var array<string, array{string, Closure(list<string>): array<string, mixed>}> */
+    private array $facts = [];
+
+    /** @var array<string, array{string, Closure(string): mixed}> */
+    private array $cards = [];
+
+    /** @param Closure(string): mixed $card What the page of one farmer shows from this module. */
+    public function card(string $module, string $name, Closure $card): void
+    {
+        $this->cards[$name] = [$module, $card];
+    }
+
+    /** @return array<string, mixed> */
+    public function cardsOf(string $farmer): array
+    {
+        $all = [];
+        foreach ($this->cards as $name => [$module, $card]) {
+            if ($this->isOn($module)) {
+                $all[$name] = $card($farmer);
+            }
+        }
+
+        return $all;
+    }
+
+    /** @param Closure(User, array<string, mixed>, Carbon): array<string, mixed> $do Work that a phone wrote down. */
+    public function work(string $module, string $kind, Closure $do): void
+    {
+        $this->work[$kind] = [$module, $do];
+    }
+
+    /** @param Closure(User): array{string, Closure(): mixed} $news A mark that changes with the content, and the content. */
+    public function news(string $module, string $name, Closure $news): void
+    {
+        $this->news[$name] = [$module, $news];
+    }
+
+    /** @param Closure(list<string>): array<string, mixed> $facts Farmer id => what this module knows. One query for all. */
+    public function facts(string $module, string $name, Closure $facts): void
+    {
+        $this->facts[$name] = [$module, $facts];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>|null Null when no module that is on knows this kind of work
+     */
+    public function do(string $kind, User $me, array $data, Carbon $at): ?array
+    {
+        [$module, $do] = $this->work[$kind] ?? [null, null];
+
+        return $module !== null && $this->isOn($module) ? $do($me, $data, $at) : null;
+    }
+
+    /**
+     * Only what the phone does not have yet.
+     *
+     * @param  array<string, string>  $has
+     * @return array<string, array{mark: string, value: mixed}>
+     */
+    public function newsFor(User $me, array $has): array
+    {
+        $all = [];
+        foreach ($this->news as $name => [$module, $news]) {
+            // Off is news too: then nothing of it may stay on the screen.
+            [$mark, $value] = $this->isOn($module) ? $news($me) : ['off', fn () => null];
+            if (($has[$name] ?? null) !== $mark) {
+                $all[$name] = ['mark' => $mark, 'value' => $value()];
+            }
+        }
+
+        return $all;
+    }
+
+    /**
+     * @param  list<string>  $farmers
+     * @return array<string, array<string, mixed>> name => [farmer id => facts]
+     */
+    public function factsOf(array $farmers): array
+    {
+        $all = [];
+        foreach ($this->facts as $name => [$module, $facts]) {
+            if ($farmers !== [] && $this->isOn($module)) {
+                $all[$name] = $facts($farmers);
+            }
+        }
+
+        return $all;
+    }
+
+    private function isOn(string $module): bool
+    {
+        return app(ModuleManager::class)->isOn($module);
+    }
+}

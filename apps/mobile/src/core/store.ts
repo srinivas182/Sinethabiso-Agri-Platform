@@ -1,9 +1,12 @@
 import type {
 	Answer,
+	Day,
 	Db,
 	Facts,
 	Farmer,
+	NewDay,
 	NewFarmer,
+	News,
 	Page,
 	Purpose,
 	Result,
@@ -28,6 +31,7 @@ const schema = [
 	`CREATE TABLE IF NOT EXISTS work (n INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, farmer TEXT NOT NULL,
 		at TEXT NOT NULL, data TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, state TEXT NOT NULL DEFAULT 'waiting', message TEXT, here TEXT)`,
 	`CREATE INDEX IF NOT EXISTS work_farmer ON work (farmer)`,
+	`CREATE TABLE IF NOT EXISTS news (name TEXT PRIMARY KEY, mark TEXT NOT NULL, value TEXT)`,
 	`CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, farmer TEXT NOT NULL, image TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', message TEXT)`,
 ];
 
@@ -77,11 +81,40 @@ const fresh = (data: NewFarmer): Farmer => ({
 	idEnd: data.id_number ? data.id_number.slice(-3) : null,
 });
 
+const isDay = (kind: string) => kind === 'training.add' || kind === 'training.done';
+
+/** What a farmer knows after this. Knowing stays, also when somebody takes back that she came. */
+function learn(farmer: Farmer, lesson: string, now: 'came' | 'passed' | null): Farmer {
+	const { [lesson]: before, ...others } = farmer.learned ?? {};
+	const next = before === 'passed' ? 'passed' : now;
+	return { ...farmer, learned: next ? { ...others, [lesson]: next } : others };
+}
+/** Puts one piece of work on top of the training days. */
+function applyDay(days: Day[], work: Work, trainer: string): Day[] {
+	if (work.kind === 'training.add')
+		return days.some((one) => one.id === work.data.id)
+			? days
+			: [...days, { ...work.data, trainer, done: false, guests: [] }];
+	if (work.kind === 'training.done')
+		return days.map((one) => (one.id === work.data.training ? { ...one, done: work.data.done } : one));
+	if (work.kind !== 'training.came') return days;
+	const { training, farmer, came } = work.data;
+	return days.map((one) =>
+		one.id === training
+			? { ...one, guests: [...one.guests.filter((guest) => guest !== farmer), ...(came ? [farmer] : [])] }
+			: one,
+	);
+}
+
 /** Puts one piece of work on top of what we know. */
 function apply(farmer: Farmer | null, work: Work): Farmer | null {
 	if (work.kind === 'farmer.add') return fresh(work.data);
 	if (!farmer) return null;
 	if (work.kind === 'farmer.change') return { ...farmer, ...work.data.now };
+	if (work.kind === 'training.came') return learn(farmer, work.data.lesson, work.data.came ? 'came' : null);
+	if (work.kind === 'lesson.done')
+		return work.data.passed ? learn(farmer, work.data.lesson, 'passed') : farmer;
+	if (work.kind !== 'farmer.answer') return farmer;
 	const { purpose, answer } = work.data;
 	return {
 		...farmer,
@@ -181,6 +214,88 @@ export class Store {
 				({ ...row, data: JSON.parse(row.data), here: row.here ? JSON.parse(row.here) : null }) as WorkRow,
 		);
 	}
+	// Training
+
+	async news<K extends keyof News>(name: K): Promise<News[K] | null> {
+		const [row] = await this.db.all<{ value: string | null }>('SELECT value FROM news WHERE name = ?', [
+			name,
+		]);
+		return row?.value ? (JSON.parse(row.value) as News[K]) : null;
+	}
+	async marks(): Promise<Record<string, string>> {
+		const rows = await this.db.all<{ name: string; mark: string }>('SELECT name, mark FROM news');
+		return Object.fromEntries(rows.map((row) => [row.name, row.mark]));
+	}
+	/** The training days, with everything on top that was not sent yet. The first one is today or the next. */
+	async days(): Promise<Day[]> {
+		const me = await this.meta('me');
+		const trainer = me ? (JSON.parse(me) as Page['me']).name : '';
+		const days = (await this.work()).reduce(
+			(all, work) => applyDay(all, work, trainer),
+			(await this.news('days')) ?? [],
+		);
+		return days.sort((a, b) => `${a.day}${a.time ?? ''}`.localeCompare(`${b.day}${b.time ?? ''}`));
+	}
+	async day(id: string): Promise<Day | null> {
+		return (await this.days()).find((one) => one.id === id) ?? null;
+	}
+	/** Everybody of a ward, for the list of a training day. */
+	async ward(area: string, search = ''): Promise<Farmer[]> {
+		const rows = await this.db.all<{ local: string }>(
+			'SELECT local FROM farmers WHERE area = ? AND plain LIKE ? ORDER BY plain, id',
+			[area, `%${plain(search).replace(/[%_]/g, '')}%`],
+		);
+		return rows.map((row) => JSON.parse(row.local) as Farmer);
+	}
+	/** Farmers on this phone who farm this and never heard the lesson. */
+	async stillNeed(lesson: { id: string; farms: string[] }): Promise<Farmer[]> {
+		const rows = await this.db.all<{ local: string }>('SELECT local FROM farmers ORDER BY plain, id');
+		return rows
+			.map((row) => JSON.parse(row.local) as Farmer)
+			.filter(
+				(one) =>
+					!one.learned?.[lesson.id] &&
+					(lesson.farms.length === 0 || lesson.farms.some((kind) => one.farms.includes(kind))),
+			);
+	}
+	planDay(data: NewDay) {
+		return this.write(() => this.note({ kind: 'training.add', data }, data.id));
+	}
+	/** One touch: she is here, or she is not. Read here and not on the screen, which may be a moment late. */
+	touch(day: Day, farmer: string) {
+		return this.came(day, farmer, null);
+	}
+	came(day: Day, farmer: string, wanted: boolean | null) {
+		return this.write(async () => {
+			const came = wanted ?? !(await this.day(day.id))?.guests.includes(farmer);
+			// Touched by mistake and touched again: only the last one goes out.
+			for (const row of await this.work('waiting', farmer))
+				if (row.kind === 'training.came' && row.data.training === day.id && row.tries === 0)
+					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
+			const before = (await this.news('days'))?.find((one) => one.id === day.id)?.guests.includes(farmer);
+			const sent = (await this.work(undefined, farmer)).some(
+				(row) => row.kind === 'training.came' && row.data.training === day.id,
+			);
+			if (sent || (before ?? false) !== came)
+				await this.note(
+					{ kind: 'training.came', data: { training: day.id, farmer, lesson: day.lesson, came } },
+					farmer,
+				);
+			await this.refresh(farmer);
+		});
+	}
+	finishDay(day: Day, done: boolean) {
+		return this.write(() =>
+			this.note({ kind: 'training.done', data: { training: day.id, lesson: day.lesson, done } }, day.id),
+		);
+	}
+	learned(farmer: string, lesson: string, answers: number[], passed: boolean) {
+		return this.write(async () => {
+			await this.note({ kind: 'lesson.done', data: { farmer, lesson, answers, passed } }, farmer);
+			await this.refresh(farmer);
+		});
+	}
+
 	photos() {
 		return this.db.all<{ id: string; farmer: string; state: WorkState; message: string | null }>(
 			'SELECT id, farmer, state, message FROM photos',
@@ -276,7 +391,7 @@ export class Store {
 			if (!row) return;
 			const data = row.kind === 'farmer.add' ? { ...row.data, ...repair } : row.data;
 			await this.reopen(id, data);
-			await this.refresh(row.farmer);
+			if (!isDay(row.kind)) await this.refresh(row.farmer);
 		});
 	}
 
@@ -302,11 +417,21 @@ export class Store {
 		return this.write(async () => {
 			const [row] = (await this.work()).filter((one) => one.id === id);
 			if (!row) return;
+			if (row.kind === 'training.add') {
+				// Without the day there is no list of who came.
+				for (const one of await this.work())
+					if ('training' in one.data && one.data.training === row.data.id) {
+						await this.db.run('DELETE FROM work WHERE id = ?', [one.id]);
+						if (!isDay(one.kind)) await this.refresh(one.farmer);
+					}
+				await this.db.run('DELETE FROM work WHERE id = ?', [id]);
+				return;
+			}
 			if (row.kind === 'farmer.add') {
 				await this.db.run('DELETE FROM work WHERE farmer = ?', [row.farmer]);
 				await this.db.run('DELETE FROM photos WHERE farmer = ?', [row.farmer]);
 			} else await this.db.run('DELETE FROM work WHERE id = ?', [id]);
-			await this.refresh(row.farmer);
+			if (!isDay(row.kind)) await this.refresh(row.farmer);
 		});
 	}
 	throwPhotoAway(id: string) {
@@ -321,7 +446,14 @@ export class Store {
 			const stuck = new Set(
 				(await this.work()).filter((one) => one.state !== 'waiting').map((one) => one.farmer),
 			);
-			const rows = (await this.work('waiting')).filter((one) => !stuck.has(one.farmer)).slice(0, amount);
+			const rows = (await this.work('waiting'))
+				.filter(
+					(one) =>
+						!stuck.has(one.farmer) &&
+						// A list waits for its day.
+						!('training' in one.data && stuck.has(one.data.training)),
+				)
+				.slice(0, amount);
 			// Counted before sending: the answer may get lost, and then this work may not be rewritten any more.
 			for (const row of rows) await this.db.run('UPDATE work SET tries = tries + 1 WHERE id = ?', [row.id]);
 			return rows;
@@ -333,7 +465,10 @@ export class Store {
 			for (const result of results) {
 				const [row] = (await this.work()).filter((one) => one.id === result.id);
 				if (!row) continue;
-				if (result.status === 'done') {
+				if (result.status === 'done' && row.kind.startsWith('training.')) await this.keepDay(row);
+				if (result.status === 'done' && isDay(row.kind))
+					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
+				else if (result.status === 'done') {
 					await this.base(row.farmer, (base) => {
 						const next = apply(base, row);
 						return next && result.number ? { ...next, number: result.number } : next;
@@ -347,7 +482,7 @@ export class Store {
 						row.id,
 					]);
 				}
-				await this.refresh(row.farmer);
+				if (!isDay(row.kind)) await this.refresh(row.farmer);
 			}
 		});
 	}
@@ -400,6 +535,11 @@ export class Store {
 				await this.refresh(id);
 			}
 			await this.putMeta('me', JSON.stringify(page.me));
+			for (const [name, one] of Object.entries(page.news ?? {}))
+				await this.db.run(
+					'INSERT INTO news (name, mark, value) VALUES (?, ?, ?) ON CONFLICT (name) DO UPDATE SET mark = excluded.mark, value = excluded.value',
+					[name, one.mark, one.value === null ? null : JSON.stringify(one.value)],
+				);
 			if (page.packs) await this.putMeta('packs', JSON.stringify(page.packs));
 			await this.putMeta('since', page.since);
 			if (!page.more) await this.putMeta('fetched', this.now().toISOString());
@@ -407,6 +547,13 @@ export class Store {
 	}
 
 	// Small helpers
+
+	/** The server has it. We keep it until the next news, which may be cut off by the network. */
+	private async keepDay(work: Work) {
+		const me = JSON.parse((await this.meta('me')) ?? '{"name":""}') as Page['me'];
+		const days = applyDay((await this.news('days')) ?? [], work, me.name);
+		await this.db.run(`UPDATE news SET value = ? WHERE name = 'days'`, [JSON.stringify(days)]);
+	}
 
 	private async note(work: Work, farmer: string) {
 		await this.db.run('INSERT INTO work (id, kind, farmer, at, data) VALUES (?, ?, ?, ?, ?)', [

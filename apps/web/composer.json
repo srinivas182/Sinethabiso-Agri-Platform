@@ -35,7 +35,8 @@
             "Modules\\ChangeHistory\\": "modules/change-history/src/",
             "Modules\\Landing\\": "modules/landing/src/",
             "Modules\\Farmers\\": "modules/farmers/src/",
-            "Modules\\FieldApp\\": "modules/field-app/src/"
+            "Modules\\FieldApp\\": "modules/field-app/src/",
+            "Modules\\Training\\": "modules/training/src/"
         }
     },
     "autoload-dev": {

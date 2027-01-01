@@ -13,6 +13,11 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
+use Modules\Training\Advice;
+use Modules\Training\Lesson;
+use Modules\Training\Needs;
+use Modules\Training\StartContent;
+use Modules\Training\Training;
 
 /** Invented people and areas with a known password, for tests and previews. It refuses to run in production. */
 class MakeDemo extends Command
@@ -80,11 +85,37 @@ class MakeDemo extends Command
             $modules->switch('field-app', true);
         }
         $this->farmers($places['ward'], User::where('email', 'field-officer@example.com')->sole());
+        if (! $modules->isOn('training')) {
+            $modules->switch('training', true);
+        }
+        $this->training($places['ward'], User::where('email', 'trainer@example.com')->sole());
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    private function training(Area $ward, User $trainer): void
+    {
+        if (app(StartContent::class)->add() === 0) {
+            return;
+        }
+        // Open for the demo. In a real programme a person who knows farming opens each one.
+        Lesson::where('key', '!=', 'fruit-trees')->update(['published_at' => now(), 'checked_by' => 'Demo']);
+        Advice::query()->update(['published_at' => now(), 'checked_by' => 'Demo']);
+        // One that is there in every month, so that the demo is never empty.
+        Advice::where('key', 'heat-hens')->update(['months' => []]);
+        $training = app(Training::class);
+        $hens = Lesson::where('key', 'healthy-hens')->sole();
+        $done = $training->plan($trainer, $hens, $ward, ['place' => 'School hall', 'on_day' => today()->subWeek()->toDateString(), 'at_time' => '09:00']);
+        foreach (['Thandi', 'Nomsa Dlamini', 'Gogo Maseko'] as $name) {
+            $training->came($trainer, $done, Farmer::where('name', $name)->sole(), true);
+        }
+        $training->finish($trainer, $done, true);
+        $training->learn($trainer, Farmer::where('name', 'Nomsa Dlamini')->sole(), $hens, [0, 1, 0]);
+        $training->plan($trainer, Lesson::where('key', 'clean-harvest')->sole(), $ward, ['place' => 'Under the big tree', 'on_day' => today()->toDateString(), 'at_time' => '14:00']);
+        app(Needs::class)->count($ward);
     }
 
     private function farmers(Area $ward, User $officer): void

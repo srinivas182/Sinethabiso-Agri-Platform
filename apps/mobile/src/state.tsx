@@ -15,12 +15,13 @@ import { Api, type SignInStep } from './core/api';
 import { Pin } from './core/pin';
 import { Store } from './core/store';
 import { Sync, type SyncState } from './core/sync';
+import { address } from './platform/address';
 import { eraseDb, openDb } from './platform/db';
+import { films } from './platform/films';
 import { hash, newId, randomHex } from './platform/random';
 import { safe } from './platform/safe';
 
-export const version = '0.5.0';
-const address = process.env.EXPO_PUBLIC_API_URL ?? '';
+export const version = '0.6.0';
 /** The app locks itself when it was in the background for this long. */
 const lockAfter = 2 * 60_000;
 
@@ -101,6 +102,19 @@ export function FieldProvider({ children }: { children: ReactNode }) {
 		await openStore();
 	}, [api, pin, openStore]);
 
+	/** Recorded voices are small, so they come by themselves. Videos only when somebody asks. */
+	const keepVoices = useCallback(async () => {
+		const lessons = (await store.current?.news('lessons')) ?? [];
+		const files = lessons.flatMap((one) => one.files);
+		try {
+			for (const file of files)
+				if (file.kind === 'sound' && !(await films.has(file))) await films.keep(file, address);
+			await films.tidy(files);
+		} catch {
+			// The network left. The next time it goes on.
+		}
+	}, []);
+
 	const sync = useCallback(async (): Promise<SyncState> => {
 		if (!runner.current || !api.token) return 'signed-out';
 		const result = await runner.current.now();
@@ -116,8 +130,9 @@ export function FieldProvider({ children }: { children: ReactNode }) {
 		}
 		const saved = await store.current?.meta('packs');
 		if (saved) setPacks(JSON.parse(saved));
+		if (result === 'fresh') void keepVoices();
 		return result;
-	}, [api, erase]);
+	}, [api, erase, keepVoices]);
 
 	useEffect(() => {
 		(async () => {

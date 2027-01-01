@@ -1,4 +1,4 @@
-import type { PictureName } from '@art';
+import { type PictureName, pictures } from '@art';
 import type { Purpose } from '@/core/types';
 
 export const kindPictures: Record<string, PictureName> = {
@@ -33,3 +33,23 @@ export const factText = (value: unknown) =>
 		: value === null || value === undefined || value === ''
 			? 'Nothing'
 			: String(value);
+
+export const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+/** 2027-01-08 in the time of this phone. */
+export const dayOf = (date = new Date()) =>
+	`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export function when(day: string) {
+	const now = new Date();
+	if (day === dayOf(now)) return 'Today';
+	if (day === dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return 'Tomorrow';
+	return new Date(`${day}T12:00`).toLocaleDateString('en-ZA', {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long',
+	});
+}
+export const picture = (name: string) => (name in pictures ? name : 'star') as PictureName;
+export const fits = (farms: string[], mine: string[]) =>
+	farms.length === 0 || farms.some((one) => mine.includes(one));
+/** First what the season asks for. */
+export const inSeason = (lesson: { months: number[] }) => lesson.months.includes(new Date().getMonth() + 1);

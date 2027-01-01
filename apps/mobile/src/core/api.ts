@@ -69,8 +69,13 @@ export class Api {
 	signOut() {
 		return this.call('/sign-out', {});
 	}
-	fetch(since: string | null) {
-		return this.call<Page>(`/sync${since ? `?since=${encodeURIComponent(since)}` : ''}`, undefined, 60);
+	/** "has" tells which lessons, days and advice are on this phone already, so that they do not travel twice. */
+	fetch(since: string | null, has: Record<string, string> = {}) {
+		const query = [
+			...(since ? [`since=${encodeURIComponent(since)}`] : []),
+			...Object.entries(has).map(([name, mark]) => `has[${name}]=${encodeURIComponent(mark)}`),
+		].join('&');
+		return this.call<Page>(`/sync${query && `?${query}`}`, undefined, 60);
 	}
 	send(items: WorkRow[]) {
 		return this.call<{ results: Result[] }>(

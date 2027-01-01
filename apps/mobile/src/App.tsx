@@ -9,9 +9,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FarmerPage } from './screens/FarmerPage';
 import { Farmers } from './screens/Farmers';
 import { Home } from './screens/Home';
+import { Lesson } from './screens/Lesson';
 import { New } from './screens/New';
 import { Outbox } from './screens/Outbox';
 import { PinScreen, SignIn } from './screens/SignIn';
+import { Lessons, Need, PlanDay, Training, TrainingDay } from './screens/Training';
 import { FieldProvider, useField } from './state';
 import { c } from './ui/theme';
 
@@ -20,7 +22,13 @@ export type Place =
 	| { name: 'farmers'; ask?: boolean }
 	| { name: 'farmer'; id: string; fresh?: boolean }
 	| { name: 'new' }
-	| { name: 'outbox' };
+	| { name: 'outbox' }
+	| { name: 'training' }
+	| { name: 'lessons' }
+	| { name: 'lesson'; id: string; farmer?: string }
+	| { name: 'need'; id: string }
+	| { name: 'day'; id: string }
+	| { name: 'plan'; lesson?: string };
 export type Go = (place: Place) => void;
 
 function Screens() {
@@ -31,13 +39,14 @@ function Screens() {
 		[],
 	);
 	const now = path.at(-1) ?? { name: 'home' };
+	const back = useCallback(() => setPath((old) => (old.length > 1 ? old.slice(0, -1) : old)), []);
 
 	useEffect(() => {
-		// The form for a new farmer listens to the back button itself.
-		if (phase !== 'open' || now.name === 'new') return;
+		// The form for a new farmer and a lesson listen to the back button themselves.
+		if (phase !== 'open' || now.name === 'new' || now.name === 'lesson') return;
 		const back = BackHandler.addEventListener('hardwareBackPress', () => {
 			if (path.length < 2) return false;
-			setPath(path.slice(0, -1).filter((one, n) => n === 0 || one.name !== 'new'));
+			setPath(path.slice(0, -1).filter((one, n) => n === 0 || (one.name !== 'new' && one.name !== 'plan')));
 			return true;
 		});
 		return () => back.remove();
@@ -55,6 +64,14 @@ function Screens() {
 				{now.name === 'farmer' && <FarmerPage key={now.id} go={go} id={now.id} fresh={now.fresh} />}
 				{now.name === 'new' && <New key={path.length} go={go} />}
 				{now.name === 'outbox' && <Outbox go={go} />}
+				{now.name === 'training' && <Training go={go} />}
+				{now.name === 'lessons' && <Lessons go={go} />}
+				{now.name === 'need' && <Need key={now.id} go={go} id={now.id} />}
+				{now.name === 'day' && <TrainingDay key={now.id} go={go} id={now.id} />}
+				{now.name === 'plan' && <PlanDay go={go} lesson={now.lesson} />}
+				{now.name === 'lesson' && (
+					<Lesson key={path.length} go={go} back={back} id={now.id} farmer={now.farmer} />
+				)}
 			</View>
 			{phase === 'locked' && <PinScreen key="open" />}
 		</View>

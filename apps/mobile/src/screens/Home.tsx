@@ -1,10 +1,18 @@
-import { ChevronRight, CircleQuestionMark, Plus, TriangleAlert, Users } from 'lucide-react-native';
+import {
+	ChevronRight,
+	CircleQuestionMark,
+	GraduationCap,
+	Plus,
+	TriangleAlert,
+	Users,
+} from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import type { Go } from '@/App';
 import { useStored } from '@/state';
 import { Picture, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame } from './Frame';
+import { dayOf } from './words';
 
 export function Home({ go }: { go: Go }) {
 	const counts = useStored((store) => store.counts());
@@ -12,9 +20,14 @@ export function Home({ go }: { go: Go }) {
 		async (store) =>
 			JSON.parse((await store.meta('me')) ?? 'null') as {
 				name: string;
+				write?: boolean;
 				roles: { name: string; area: string }[];
 			} | null,
 	);
+	const training = useStored(async (store) => {
+		if ((await store.news('lessons')) === null) return null;
+		return (await store.days()).filter((one) => one.day === dayOf() && !one.done);
+	});
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -63,38 +76,40 @@ export function Home({ go }: { go: Go }) {
 							: 'Your farmers are coming to this phone.'}
 					</Txt>
 				</View>
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Add a farmer"
-					onPress={() => go({ name: 'new' })}
-					style={({ pressed }) => ({
-						minHeight: 168,
-						borderRadius: 32,
-						backgroundColor: c.maize,
-						padding: 20,
-						flexDirection: 'row',
-						alignItems: 'center',
-						gap: 12,
-						transform: [{ scale: pressed ? 0.98 : 1 }],
-					})}
-				>
-					<View style={{ flex: 1, gap: 12 }}>
-						<View
-							style={{
-								width: 62,
-								height: 62,
-								borderRadius: 31,
-								backgroundColor: c.soil,
-								alignItems: 'center',
-								justifyContent: 'center',
-							}}
-						>
-							<Plus size={36} strokeWidth={3} color={c.maize} />
+				{me?.write !== false && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Add a farmer"
+						onPress={() => go({ name: 'new' })}
+						style={({ pressed }) => ({
+							minHeight: 168,
+							borderRadius: 32,
+							backgroundColor: c.maize,
+							padding: 20,
+							flexDirection: 'row',
+							alignItems: 'center',
+							gap: 12,
+							transform: [{ scale: pressed ? 0.98 : 1 }],
+						})}
+					>
+						<View style={{ flex: 1, gap: 12 }}>
+							<View
+								style={{
+									width: 62,
+									height: 62,
+									borderRadius: 31,
+									backgroundColor: c.soil,
+									alignItems: 'center',
+									justifyContent: 'center',
+								}}
+							>
+								<Plus size={36} strokeWidth={3} color={c.maize} />
+							</View>
+							<Title size={27}>Add a farmer</Title>
 						</View>
-						<Title size={27}>Add a farmer</Title>
-					</View>
-					<Picture name="tray" size={104} />
-				</Pressable>
+						<Picture name="tray" size={104} />
+					</Pressable>
+				)}
 				{!!counts?.problems &&
 					card(
 						c.tomato,
@@ -112,7 +127,24 @@ export function Home({ go }: { go: Go }) {
 					'On this phone, also without network',
 					() => go({ name: 'farmers' }),
 				)}
-				{!!counts?.ask &&
+				{training &&
+					card(
+						training.length > 0 ? c.maizeSoft : c.water,
+						training.length > 0 ? c.soil : c.white,
+						<GraduationCap size={44} color={training.length > 0 ? c.soil : c.white} />,
+						training.length > 0 ? 'Training today' : 'Training',
+						training[0]
+							? [training[0].time, training[0].place].filter(Boolean).join(', ')
+							: 'Lessons, days and who came',
+						() =>
+							go(
+								training.length === 1 && training[0]
+									? { name: 'day', id: training[0].id }
+									: { name: 'training' },
+							),
+					)}
+				{me?.write !== false &&
+					!!counts?.ask &&
 					card(
 						c.beetroot,
 						c.white,

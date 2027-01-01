@@ -35,12 +35,25 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 						<h1 className="text-[28px] tracking-normal">{t('farmer.hello', { name })}</h1>
 						<p className="text-lg">{area}</p>
 					</div>
-					<SpeakButton pack={pack} say="farmer.soon" />
+					<SpeakButton
+						pack={pack}
+						say={modulesOn.includes('training') ? 'farmer.lessons.say' : 'farmer.soon'}
+					/>
 				</div>
-				<div className="my-6 flex flex-1 flex-col items-center justify-center gap-6 rounded-[32px] bg-white p-6 text-center">
-					<Picture name="tray" size={150} />
-					<p className="text-[25px] font-bold leading-snug">{t('farmer.soon')}</p>
-				</div>
+				{modulesOn.includes('training') ? (
+					<Link
+						href="/my/lessons"
+						className="my-6 flex flex-1 flex-col items-center justify-center gap-5 rounded-[32px] bg-white p-6 text-center text-[30px] font-bold leading-tight active:scale-[.98]"
+					>
+						<Picture name="star" size={170} />
+						{t('farmer.lessons')}
+					</Link>
+				) : (
+					<div className="my-6 flex flex-1 flex-col items-center justify-center gap-6 rounded-[32px] bg-white p-6 text-center">
+						<Picture name="tray" size={150} />
+						<p className="text-[25px] font-bold leading-snug">{t('farmer.soon')}</p>
+					</div>
+				)}
 				{modulesOn.includes('farmers') && (
 					<Link
 						href="/my/answers"

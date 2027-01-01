@@ -8,9 +8,17 @@ import { useField, useStored } from '@/state';
 import { Btn, Chip, Field, Head, Title, Txt } from '@/ui/parts';
 import { c } from '@/ui/theme';
 import { Frame, Sheet } from './Frame';
-import { factNames, factText, purposeNames } from './words';
+import { factNames, factText, purposeNames, when } from './words';
 
-const what = (work: WorkRow) =>
+const what = (work: WorkRow, lessons: Record<string, string>) => {
+	if (work.kind === 'training.add') return 'New training day';
+	if (work.kind === 'training.done') return 'Training finished';
+	if (work.kind === 'training.came')
+		return `${work.data.came ? 'Came to' : 'Did not come to'}: ${lessons[work.data.lesson] ?? 'training'}`;
+	if (work.kind === 'lesson.done') return `Answers: ${lessons[work.data.lesson] ?? 'lesson'}`;
+	return facts(work);
+};
+const facts = (work: Exclude<WorkRow, { kind: `training.${string}` | 'lesson.done' }>) =>
 	work.kind === 'farmer.add'
 		? 'New farmer'
 		: work.kind === 'farmer.answer'
@@ -57,7 +65,7 @@ function Conflict({ work, name }: { work: WorkRow; name: string }) {
 	);
 }
 
-function Refused({ work, name }: { work: WorkRow; name: string }) {
+function Refused({ work, name, text }: { work: WorkRow; name: string; text: string }) {
 	const { store, sync } = useField();
 	const add = work.kind === 'farmer.add' ? work : null;
 	const [number, setNumber] = useState(add?.data.id_number ?? '');
@@ -70,7 +78,7 @@ function Refused({ work, name }: { work: WorkRow; name: string }) {
 				<TriangleAlert size={28} color={c.tomato} />
 				<View style={{ flex: 1 }}>
 					<Title size={23}>{name}</Title>
-					<Txt>{what(work)}</Txt>
+					<Txt>{text}</Txt>
 				</View>
 			</View>
 			<Txt w="bold" size={20}>
@@ -126,9 +134,21 @@ export function Outbox({ go }: { go: Go }) {
 				),
 			) as Record<string, string>,
 	);
+	const lessons = useStored(
+		async (one) =>
+			Object.fromEntries(
+				((await one.news('lessons')) ?? []).map((row) => [row.id, row.title.en ?? '']),
+			) as Record<string, string>,
+	);
+	const days = useStored(
+		async (one) =>
+			Object.fromEntries(
+				(await one.days()).map((day) => [day.id, `${when(day.day)}, ${day.place}`]),
+			) as Record<string, string>,
+	);
 	if (!work || !photos || !names) return <Frame go={go}>{null}</Frame>;
 	const waiting = work.filter((one) => one.state === 'waiting');
-	const name = (id: string) => names[id] ?? 'A farmer';
+	const name = (id: string) => days?.[id] ?? names[id] ?? 'A farmer';
 	const nothing = work.length + photos.length === 0;
 	return (
 		<Frame go={go}>
@@ -157,7 +177,7 @@ export function Outbox({ go }: { go: Go }) {
 					one.state === 'conflict' ? (
 						<Conflict key={one.id} work={one} name={name(one.farmer)} />
 					) : one.state === 'refused' ? (
-						<Refused key={one.id} work={one} name={name(one.farmer)} />
+						<Refused key={one.id} work={one} name={name(one.farmer)} text={what(one, lessons ?? {})} />
 					) : null,
 				)}
 				{photos
@@ -175,7 +195,7 @@ export function Outbox({ go }: { go: Go }) {
 						</View>
 					))}
 				{[
-					...waiting.map((one) => ({ id: one.id, farmer: one.farmer, text: what(one) })),
+					...waiting.map((one) => ({ id: one.id, farmer: one.farmer, text: what(one, lessons ?? {}) })),
 					...photos
 						.filter((one) => one.state === 'waiting')
 						.map((one) => ({ id: one.id, farmer: one.farmer, text: 'Photo' })),

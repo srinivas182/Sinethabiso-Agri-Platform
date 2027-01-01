@@ -1,0 +1,843 @@
+{
+ "lessons": [
+  {
+   "key": "clean-harvest",
+   "picture": "hands",
+   "farms": [],
+   "months": [],
+   "minutes": 4,
+   "title": "Clean hands, clean food",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "hands",
+     "text": "Wash your hands with soap before you touch food."
+    },
+    {
+     "id": "s2",
+     "picture": "crate",
+     "text": "Use clean crates. Wash them with clean water and let them dry."
+    },
+    {
+     "id": "s3",
+     "picture": "shade",
+     "text": "Put the harvest in the shade at once. The sun makes it soft."
+    },
+    {
+     "id": "s4",
+     "picture": "dirty",
+     "text": "Keep food away from animals, rubbish and sprays."
+    },
+    {
+     "id": "s5",
+     "picture": "call",
+     "text": "Are you sick? Then somebody else picks today. Call your field officer."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "What do you do first?",
+     "options": [
+      {
+       "picture": "hands",
+       "text": "Wash my hands"
+      },
+      {
+       "picture": "crate",
+       "text": "Fill the crate"
+      },
+      {
+       "picture": "truck",
+       "text": "Call the truck"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q2",
+     "text": "Where does the harvest wait?",
+     "options": [
+      {
+       "picture": "sun",
+       "text": "In the sun"
+      },
+      {
+       "picture": "shade",
+       "text": "In the shade"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q3",
+     "text": "Which crate do you use?",
+     "options": [
+      {
+       "picture": "dirty",
+       "text": "The dirty one"
+      },
+      {
+       "picture": "crate",
+       "text": "The clean one"
+      }
+     ],
+     "right": 1
+    }
+   ]
+  },
+  {
+   "key": "plant-seedlings",
+   "picture": "tray",
+   "farms": [
+    "vegetables",
+    "seedlings"
+   ],
+   "months": [
+    2,
+    3,
+    4,
+    8,
+    9,
+    10
+   ],
+   "minutes": 5,
+   "title": "Plant your seedlings well",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "can",
+     "text": "Give the tray water one hour before you plant."
+    },
+    {
+     "id": "s2",
+     "picture": "morning",
+     "text": "Plant when it is cool: early in the morning or late in the afternoon."
+    },
+    {
+     "id": "s3",
+     "picture": "seed",
+     "text": "Make the hole as deep as the roots. Do not bend the roots."
+    },
+    {
+     "id": "s4",
+     "picture": "tray",
+     "text": "Press the soil softly around the plant. Give water at once."
+    },
+    {
+     "id": "s5",
+     "picture": "mulch",
+     "text": "Put dry grass around the plant. It must not touch the stem."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "When do you plant?",
+     "options": [
+      {
+       "picture": "sun",
+       "text": "At noon, in the heat"
+      },
+      {
+       "picture": "morning",
+       "text": "When it is cool"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q2",
+     "text": "What do you do straight after planting?",
+     "options": [
+      {
+       "picture": "can",
+       "text": "Give water"
+      },
+      {
+       "picture": "money",
+       "text": "Sell"
+      },
+      {
+       "picture": "scissors",
+       "text": "Cut the leaves"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q3",
+     "text": "What keeps the soil wet for longer?",
+     "options": [
+      {
+       "picture": "mulch",
+       "text": "Dry grass"
+      },
+      {
+       "picture": "dirty",
+       "text": "Rubbish"
+      }
+     ],
+     "right": 0
+    }
+   ]
+  },
+  {
+   "key": "water-well",
+   "picture": "can",
+   "farms": [
+    "vegetables",
+    "fruit"
+   ],
+   "months": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    1,
+    2
+   ],
+   "minutes": 4,
+   "title": "Water at the right time",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "seed",
+     "text": "Push a finger into the soil. Is it dry deep down? Then give water."
+    },
+    {
+     "id": "s2",
+     "picture": "morning",
+     "text": "Give water early in the morning. At noon the sun takes it away."
+    },
+    {
+     "id": "s3",
+     "picture": "can",
+     "text": "Water the soil and not the leaves. Wet leaves get sick."
+    },
+    {
+     "id": "s4",
+     "picture": "rain",
+     "text": "After good rain, wait. Feel the soil first."
+    },
+    {
+     "id": "s5",
+     "picture": "mulch",
+     "text": "Dry grass on the soil keeps the water in."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "What is the best time to water?",
+     "options": [
+      {
+       "picture": "morning",
+       "text": "Early in the morning"
+      },
+      {
+       "picture": "sun",
+       "text": "At noon"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q2",
+     "text": "It rained well last night. What now?",
+     "options": [
+      {
+       "picture": "can",
+       "text": "Water anyway"
+      },
+      {
+       "picture": "seed",
+       "text": "Feel the soil first"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q3",
+     "text": "Where does the water go?",
+     "options": [
+      {
+       "picture": "spinach",
+       "text": "On the leaves"
+      },
+      {
+       "picture": "seed",
+       "text": "On the soil"
+      }
+     ],
+     "right": 1
+    }
+   ]
+  },
+  {
+   "key": "maize-start",
+   "picture": "maize",
+   "farms": [
+    "grain"
+   ],
+   "months": [
+    10,
+    11,
+    12,
+    1
+   ],
+   "minutes": 5,
+   "title": "Strong maize from the start",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "rain",
+     "text": "Wait for good rain. The soil must be wet deep down."
+    },
+    {
+     "id": "s2",
+     "picture": "seed",
+     "text": "Put the seed as deep as your finger is long to the middle joint."
+    },
+    {
+     "id": "s3",
+     "picture": "spinach",
+     "text": "Take out the weeds early. They eat the food of the maize."
+    },
+    {
+     "id": "s4",
+     "picture": "worm",
+     "text": "Look inside the leaves two times a week. Look for worms and small holes."
+    },
+    {
+     "id": "s5",
+     "picture": "call",
+     "text": "Do you see worms? Call your field officer before you spray."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "When do you plant maize?",
+     "options": [
+      {
+       "picture": "sun",
+       "text": "When the soil is dry"
+      },
+      {
+       "picture": "rain",
+       "text": "After good rain"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q2",
+     "text": "What do you look for in the leaves?",
+     "options": [
+      {
+       "picture": "worm",
+       "text": "Worms and holes"
+      },
+      {
+       "picture": "egg",
+       "text": "Eggs to eat"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q3",
+     "text": "You see worms. What first?",
+     "options": [
+      {
+       "picture": "call",
+       "text": "Call the field officer"
+      },
+      {
+       "picture": "truck",
+       "text": "Wait for the harvest"
+      }
+     ],
+     "right": 0
+    }
+   ]
+  },
+  {
+   "key": "good-eggs",
+   "picture": "egg",
+   "farms": [
+    "eggs"
+   ],
+   "months": [],
+   "minutes": 4,
+   "title": "Clean eggs sell better",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "egg",
+     "text": "Fetch the eggs two times a day, or more when it is hot."
+    },
+    {
+     "id": "s2",
+     "picture": "house",
+     "text": "Put clean, dry grass in the nests every week."
+    },
+    {
+     "id": "s3",
+     "picture": "hands",
+     "text": "Wash your hands before and after."
+    },
+    {
+     "id": "s4",
+     "picture": "dirty",
+     "text": "Keep dirty and broken eggs apart. Do not sell them."
+    },
+    {
+     "id": "s5",
+     "picture": "shade",
+     "text": "Keep the eggs in a cool place, out of the sun."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "How often do you fetch eggs?",
+     "options": [
+      {
+       "picture": "egg",
+       "text": "Two times a day"
+      },
+      {
+       "picture": "truck",
+       "text": "When the truck comes"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q2",
+     "text": "An egg is broken. What do you do?",
+     "options": [
+      {
+       "picture": "money",
+       "text": "Sell it"
+      },
+      {
+       "picture": "dirty",
+       "text": "Keep it apart"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q3",
+     "text": "Where do you keep eggs?",
+     "options": [
+      {
+       "picture": "shade",
+       "text": "In a cool place"
+      },
+      {
+       "picture": "sun",
+       "text": "In the sun"
+      }
+     ],
+     "right": 0
+    }
+   ]
+  },
+  {
+   "key": "healthy-hens",
+   "picture": "hen",
+   "farms": [
+    "chickens",
+    "eggs"
+   ],
+   "months": [],
+   "minutes": 5,
+   "title": "Healthy chickens",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "can",
+     "text": "Give clean water every day. Wash the drinker too."
+    },
+    {
+     "id": "s2",
+     "picture": "feed",
+     "text": "Keep the feed dry. Wet feed makes them sick."
+    },
+    {
+     "id": "s3",
+     "picture": "house",
+     "text": "The house needs fresh air and a dry floor."
+    },
+    {
+     "id": "s4",
+     "picture": "sick",
+     "text": "Put a sick chicken alone, away from the others."
+    },
+    {
+     "id": "s5",
+     "picture": "call",
+     "text": "Do many get sick or die? Call at once. Do not sell them."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "One chicken is sick. What do you do?",
+     "options": [
+      {
+       "picture": "sick",
+       "text": "Put it alone"
+      },
+      {
+       "picture": "hen",
+       "text": "Leave it with the others"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q2",
+     "text": "Many chickens die. What now?",
+     "options": [
+      {
+       "picture": "money",
+       "text": "Sell the rest fast"
+      },
+      {
+       "picture": "call",
+       "text": "Call at once"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q3",
+     "text": "How must the feed be?",
+     "options": [
+      {
+       "picture": "feed",
+       "text": "Dry"
+      },
+      {
+       "picture": "rain",
+       "text": "Wet"
+      }
+     ],
+     "right": 0
+    }
+   ]
+  },
+  {
+   "key": "fish-pond",
+   "picture": "fish",
+   "farms": [
+    "fish"
+   ],
+   "months": [],
+   "minutes": 4,
+   "title": "Good water, good fish",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "morning",
+     "text": "Look at the fish every morning. Do they breathe at the top? The water is bad."
+    },
+    {
+     "id": "s2",
+     "picture": "feed",
+     "text": "Feed at the same times every day."
+    },
+    {
+     "id": "s3",
+     "picture": "fish",
+     "text": "Give only what they eat at once. Old feed spoils the water."
+    },
+    {
+     "id": "s4",
+     "picture": "can",
+     "text": "Fish at the top? Stop the feed and let fresh water in."
+    },
+    {
+     "id": "s5",
+     "picture": "call",
+     "text": "Do fish die? Call your field officer the same day."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "The fish breathe at the top. What is wrong?",
+     "options": [
+      {
+       "picture": "feed",
+       "text": "They want more feed"
+      },
+      {
+       "picture": "can",
+       "text": "The water is bad"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q2",
+     "text": "How much feed do you give?",
+     "options": [
+      {
+       "picture": "fish",
+       "text": "What they eat at once"
+      },
+      {
+       "picture": "feed",
+       "text": "The whole bag"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q3",
+     "text": "Fish die. Who do you call?",
+     "options": [
+      {
+       "picture": "call",
+       "text": "My field officer"
+      },
+      {
+       "picture": "money",
+       "text": "Nobody"
+      }
+     ],
+     "right": 0
+    }
+   ]
+  },
+  {
+   "key": "fruit-trees",
+   "picture": "peach",
+   "farms": [
+    "fruit"
+   ],
+   "months": [
+    6,
+    7,
+    8
+   ],
+   "minutes": 5,
+   "title": "Care for your fruit trees",
+   "steps": [
+    {
+     "id": "s1",
+     "picture": "scissors",
+     "text": "Cut the trees in winter, when the leaves are gone."
+    },
+    {
+     "id": "s2",
+     "picture": "hands",
+     "text": "Clean the blade before each tree. Dirty blades carry sickness."
+    },
+    {
+     "id": "s3",
+     "picture": "sun",
+     "text": "Open the middle of the tree, so that the sun comes in."
+    },
+    {
+     "id": "s4",
+     "picture": "dirty",
+     "text": "Pick up old fruit under the tree. Flies live in it."
+    },
+    {
+     "id": "s5",
+     "picture": "crate",
+     "text": "Pick softly and put the fruit down. Never throw it."
+    }
+   ],
+   "questions": [
+    {
+     "id": "q1",
+     "text": "When do you cut peach trees?",
+     "options": [
+      {
+       "picture": "scissors",
+       "text": "In winter"
+      },
+      {
+       "picture": "peach",
+       "text": "With fruit on the tree"
+      }
+     ],
+     "right": 0
+    },
+    {
+     "id": "q2",
+     "text": "What do you do with old fruit on the ground?",
+     "options": [
+      {
+       "picture": "peach",
+       "text": "Leave it"
+      },
+      {
+       "picture": "dirty",
+       "text": "Pick it up"
+      }
+     ],
+     "right": 1
+    },
+    {
+     "id": "q3",
+     "text": "How do you put fruit in the crate?",
+     "options": [
+      {
+       "picture": "crate",
+       "text": "Softly"
+      },
+      {
+       "picture": "truck",
+       "text": "I throw it"
+      }
+     ],
+     "right": 0
+    }
+   ]
+  }
+ ],
+ "advice": [
+  {
+   "key": "heat-vegetables",
+   "picture": "mulch",
+   "farms": [
+    "vegetables"
+   ],
+   "months": [
+    11,
+    12,
+    1,
+    2
+   ],
+   "text": "It is hot now. Water early and put dry grass around your plants.",
+   "lesson": "water-well"
+  },
+  {
+   "key": "plant-maize",
+   "picture": "rain",
+   "farms": [
+    "grain"
+   ],
+   "months": [
+    10,
+    11
+   ],
+   "text": "Is the soil wet deep down after good rain? Then plant your maize now.",
+   "lesson": "maize-start"
+  },
+  {
+   "key": "maize-worms",
+   "picture": "worm",
+   "farms": [
+    "grain"
+   ],
+   "months": [
+    12,
+    1,
+    2
+   ],
+   "text": "Look inside your maize two times this week. Look for worms.",
+   "lesson": "maize-start"
+  },
+  {
+   "key": "heat-hens",
+   "picture": "can",
+   "farms": [
+    "chickens",
+    "eggs"
+   ],
+   "months": [
+    11,
+    12,
+    1,
+    2
+   ],
+   "text": "Chickens suffer in the heat. Give cool, clean water and shade.",
+   "lesson": "healthy-hens"
+  },
+  {
+   "key": "cold-hens",
+   "picture": "house",
+   "farms": [
+    "chickens",
+    "eggs"
+   ],
+   "months": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "text": "The nights are cold. Keep the chicken house dry and close it against the wind.",
+   "lesson": "healthy-hens"
+  },
+  {
+   "key": "cold-fish",
+   "picture": "fish",
+   "farms": [
+    "fish"
+   ],
+   "months": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "text": "Cold fish eat little. Give less feed and keep the water clean.",
+   "lesson": "fish-pond"
+  },
+  {
+   "key": "cut-trees",
+   "picture": "scissors",
+   "farms": [
+    "fruit"
+   ],
+   "months": [
+    6,
+    7
+   ],
+   "text": "This is the time to cut your peach trees.",
+   "lesson": "fruit-trees"
+  },
+  {
+   "key": "pick-fruit",
+   "picture": "crate",
+   "farms": [
+    "fruit"
+   ],
+   "months": [
+    11,
+    12,
+    1
+   ],
+   "text": "Pick in the cool morning and put the fruit in the shade.",
+   "lesson": "clean-harvest"
+  },
+  {
+   "key": "plant-vegetables",
+   "picture": "tray",
+   "farms": [
+    "vegetables",
+    "seedlings"
+   ],
+   "months": [
+    2,
+    3,
+    8,
+    9
+   ],
+   "text": "Good days for planting are here. Is your soil ready?",
+   "lesson": "plant-seedlings"
+  }
+ ]
+}

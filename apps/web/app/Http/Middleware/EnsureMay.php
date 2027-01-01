@@ -7,14 +7,15 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** "may:people.see": the person may do this somewhere. Where exactly, the page itself checks. */
+/** "may:people.see": the person may do this somewhere. With more than one, any of them is enough. Where exactly, the page itself checks. */
 class EnsureMay
 {
     public function __construct(private readonly Access $access) {}
 
-    public function handle(Request $request, Closure $next, string $ability): Response
+    public function handle(Request $request, Closure $next, string ...$abilities): Response
     {
-        abort_unless($request->user() !== null && $this->access->may($request->user(), $ability), 403);
+        $person = $request->user();
+        abort_unless($person !== null && array_filter($abilities, fn (string $one) => $this->access->may($person, $one)) !== [], 403);
 
         return $next($request);
     }

@@ -1,14 +1,15 @@
 {
     "key": "training",
     "name": "Training and advice",
-    "description": "Lessons with pictures and sound, and who was there.",
+    "description": "Lessons with pictures and sound, training days, and advice for the season.",
     "product": "field",
     "icon": "graduation-cap",
     "needs": [
         "farmers"
     ],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 6,
-    "order": 11
+    "order": 11,
+    "provider": "Modules\\Training\\TrainingServiceProvider"
 }

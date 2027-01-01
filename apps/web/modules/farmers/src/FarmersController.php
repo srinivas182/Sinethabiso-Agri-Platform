@@ -3,6 +3,7 @@
 namespace Modules\Farmers;
 
 use App\Models\User;
+use App\Platform\Field\FieldParts;
 use App\Platform\History\HistoryEntry;
 use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
@@ -159,6 +160,8 @@ class FarmersController
                 'id' => $one->id, 'purpose' => $one->purpose->value, 'answer' => $one->answer, 'words' => $one->words, 'by' => $one->asked_by_name, 'at' => $one->answered_at->toIso8601String(),
             ]),
             'documents' => $farmer->documents()->latest()->get()->map(fn (Document $one) => ['id' => $one->id, 'kind' => Document::KINDS[$one->kind] ?? $one->kind, 'picture' => $one->type === 'image/jpeg', 'at' => $one->created_at->toIso8601String()]),
+            // What other modules know about this farmer, by the name of the module.
+            'parts' => (object) app(FieldParts::class)->cardsOf($farmer->id),
             'documentKinds' => Document::KINDS,
             'pack' => $this->languages->pack($farmer->language, 'farmer'),
             'canWrite' => $write,

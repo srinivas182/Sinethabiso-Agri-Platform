@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import {
 	ArrowLeft,
+	Award,
 	Camera,
 	FileText,
 	IdCard,
@@ -14,6 +15,7 @@ import {
 	UserRoundX,
 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+import type { PictureName } from '@/art/art';
 import { ConsentQuestion } from '@/field/Consent';
 import { Office } from '@/layouts/Office';
 import { kindNames, kindPictures, purposeNames, type SmallFarmer } from '@/lib/farmers';
@@ -43,6 +45,7 @@ interface Props {
 		since: string;
 		left: string | null;
 	};
+	parts: { lessons?: { id: string; name: string; picture: PictureName; passed: boolean }[] };
 	answers: Record<string, boolean>;
 	purposes: string[];
 	consents: { id: string; purpose: string; answer: boolean; words: string; by: string; at: string }[];
@@ -260,6 +263,7 @@ export default function Show(props: Props) {
 	const {
 		farmer,
 		answers,
+		parts,
 		purposes,
 		consents,
 		documents,
@@ -534,6 +538,38 @@ export default function Show(props: Props) {
 					</ul>
 				</section>
 
+				{parts.lessons && (
+					<section>
+						<h2 className="mb-3 text-2xl">Lessons</h2>
+						{parts.lessons.length === 0 && (
+							<p className="rounded-2xl bg-mist p-5 text-lg">{farmer.name} did not hear a lesson yet.</p>
+						)}
+						<ul className="grid gap-2">
+							{parts.lessons.map((one) => (
+								<li
+									key={one.id}
+									className="flex flex-wrap items-center gap-3.5 rounded-2xl border-2 border-line p-3"
+								>
+									<Picture name={one.picture} size={46} />
+									<span className="min-w-0 flex-1 basis-36 text-lg font-semibold leading-tight">
+										{one.name}
+									</span>
+									{one.passed ? (
+										<Link
+											href={`${at}/certificates/${one.id}`}
+											className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-beetroot px-4 font-semibold text-white"
+										>
+											<Award size={20} aria-hidden="true" />
+											Certificate
+										</Link>
+									) : (
+										<Status kind="good">Heard it</Status>
+									)}
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
 				{canWrite && (
 					<section>
 						<div className="mb-3 flex items-center justify-between gap-3">

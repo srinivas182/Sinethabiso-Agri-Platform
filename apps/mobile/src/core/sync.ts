@@ -52,7 +52,7 @@ export class Sync {
 			if (mine.length === 0) throw new Offline();
 		}
 		for (let more = true; more; ) {
-			const page = await this.api.fetch(await this.store.meta('since'));
+			const page = await this.api.fetch(await this.store.meta('since'), await this.store.marks());
 			await this.store.receive(page);
 			more = page.more;
 		}

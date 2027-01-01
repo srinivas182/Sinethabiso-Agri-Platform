@@ -1,5 +1,6 @@
 import {
 	CircleCheck,
+	GraduationCap,
 	House,
 	Lock,
 	LogOut,
@@ -94,6 +95,7 @@ export function Frame({
 	const { lock, signOut } = useField();
 	const counts = useStored((store) => store.counts());
 	const [open, setOpen] = useState(false);
+	const training = useStored(async (store) => (await store.news('lessons')) !== null);
 	const [leaving, setLeaving] = useState(false);
 	const waiting = (counts?.waiting ?? 0) + (counts?.problems ?? 0);
 	const item = (
@@ -213,8 +215,9 @@ export function Frame({
 					</View>
 					{item(House, 'Home', () => go({ name: 'home' }), c.maize, c.soil)}
 					{item(Users, 'Farmers', () => go({ name: 'farmers' }), c.spinach)}
+					{training && item(GraduationCap, 'Training', () => go({ name: 'training' }), c.beetroot)}
 					{item(Send, 'Waiting to send', () => go({ name: 'outbox' }), c.water)}
-					{item(Lock, 'Lock the app', lock, c.beetroot)}
+					{item(Lock, 'Lock the app', lock, c.soilSoft)}
 					{item(LogOut, 'Sign out', () => setLeaving(true), c.tomato)}
 				</ScrollView>
 			</Modal>
