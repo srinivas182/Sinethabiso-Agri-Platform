@@ -141,7 +141,8 @@ it('compares wards in parts of a hundred, and says why', function (): void {
         ->and(Measures::judge(['farmers' => 10, 'visited' => 8, 'asked' => 10, 'alarms' => 1])[0])->toBe('bad')
         ->and(Measures::judge(['farmers' => 10, 'visited' => 1, 'asked' => 10])[0])->toBe('watch')
         ->and(Measures::why(['farmers' => 10, 'visited' => 5, 'asked' => 1]))->toBe(['consent', 'visits'])
-        ->and(Measures::of(['farmers' => 10])['visits']['value'])->toBeNull();
+        ->and(Measures::of(['farmers' => 10])['visits']['value'])->toBeNull()
+        ->and(Measures::of(['jobs_due' => 1, 'jobs_in_time' => 0])['jobs']['value'])->toBeNull();
 
     $all = ['photo' => false, 'place' => false, 'messages' => true, 'share' => false];
     foreach (range(1, 5) as $n) {
@@ -156,7 +157,7 @@ it('compares wards in parts of a hundred, and says why', function (): void {
         ->where('wards.0.name', 'Ward 31')->where('wards.0.state', 'bad')->where('wards.0.why', ['visits', 'training', 'consent'])->where('wards.0.manager', null)
         ->where('wards.1.measures.visits', [100, 'good'])->where('wards.1.change', fn ($change) => $change > 0)->where('wards.1.manager.name', 'Naledi')->where('jobs', true));
     $this->get('/hq/wards?by=visits&search=12')->assertInertia(fn (Page $page) => $page->has('wards', 1)->where('by', 'visits'));
-    $this->actingAs(person('national-executive'))->get('/hq/wards')->assertInertia(fn (Page $page) => $page->has('wards', 3)->where('wards.2.state', 'none')->where('jobs', false));
+    $this->actingAs(person('national-executive'))->get('/hq/wards')->assertInertia(fn (Page $page) => $page->has('wards', 3)->where('wards.2.state', 'none')->where('jobs', true));
 });
 
 it('draws only the farms of who said yes to the place', function (): void {

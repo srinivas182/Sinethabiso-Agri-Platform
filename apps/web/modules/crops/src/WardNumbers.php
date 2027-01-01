@@ -49,4 +49,15 @@ class WardNumbers
     {
         return DB::table('crop_problems')->where('crop_problems.area_path', 'like', $ward->path.'%')->whereNull('closed_at')->whereNull('answered_at');
     }
+
+    /** @return array<string, array<string, float>> Product => week => kg, from next week on */
+    public function comes(string $path, Carbon $to): array
+    {
+        $all = [];
+        foreach (DB::table('ward_harvest')->where('area_path', 'like', $path.'%')->where('week', '>', today()->toDateString())->where('week', '<=', $to->toDateString())->groupBy('crop_id', 'week')->orderBy('week')->selectRaw('crop_id, week, sum(kg) AS kg')->get() as $one) {
+            $all["crop:{$one->crop_id}"][$one->week] = (float) $one->kg;
+        }
+
+        return $all;
+    }
 }

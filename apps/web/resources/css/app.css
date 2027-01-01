@@ -91,3 +91,15 @@ dialog::backdrop {
 		transform: translateX(7px);
 	}
 }
+
+/* The page to print is one sheet of A4. */
+@page {
+	size: A4;
+	margin: 12mm;
+}
+@media print {
+	.sheet {
+		zoom: 0.8;
+		print-color-adjust: exact;
+	}
+}

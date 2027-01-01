@@ -42,6 +42,7 @@ class CropsServiceProvider extends ServiceProvider
         });
         $wards->number('crops', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
         $wards->waits('crops', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
+        $wards->comes('crops', fn (string $path, Carbon $to): array => $this->app->make(WardNumbers::class)->comes($path, $to));
         $wards->call('crops', fn (Area $ward): array => $this->app->make(WardNumbers::class)->calls($ward));
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Farm::class)->move($one->double, $one->keep));
 

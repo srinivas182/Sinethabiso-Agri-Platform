@@ -74,8 +74,13 @@ export function Round({ go }: { go: Go }) {
 									I was there
 								</Btn>
 							) : (
-								<Btn small icon={Check} label={`Done: ${jobTitle(one)}`} onPress={() => setDone(one)}>
-									Done
+								<Btn
+									small
+									icon={Check}
+									label={`${one.kind === 'question' ? 'Answer' : 'Done'}: ${jobTitle(one)}`}
+									onPress={() => setDone(one)}
+								>
+									{one.kind === 'question' ? 'Answer' : 'Done'}
 								</Btn>
 							)}
 							{one.farmer?.phone && (
@@ -169,6 +174,7 @@ export function Round({ go }: { go: Go }) {
 				{done && (
 					<Done
 						key={done.id}
+						question={done.kind === 'question'}
 						onDone={(answer) => {
 							setDone(null);
 							void store
@@ -194,13 +200,23 @@ export function Round({ go }: { go: Go }) {
 	);
 }
 
-function Done({ onDone }: { onDone: (answer: string | null) => void }) {
+function Done({ question, onDone }: { question: boolean; onDone: (answer: string | null) => void }) {
 	const [answer, setAnswer] = useState('');
+	const [empty, setEmpty] = useState(false);
 	return (
 		<>
-			<Field label="How did it go? If you want" value={answer} maxLength={300} onChangeText={setAnswer} />
-			<Btn icon={Check} onPress={() => onDone(answer.trim() || null)}>
-				It is done
+			<Field
+				label={question ? 'Your answer' : 'How did it go? If you want'}
+				value={answer}
+				maxLength={300}
+				onChangeText={setAnswer}
+				error={empty ? 'Write the answer.' : null}
+			/>
+			<Btn
+				icon={Check}
+				onPress={() => (question && !answer.trim() ? setEmpty(true) : onDone(answer.trim() || null))}
+			>
+				{question ? 'Send the answer' : 'It is done'}
 			</Btn>
 		</>
 	);

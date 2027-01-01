@@ -52,4 +52,18 @@ class WardNumbers
     {
         return DB::table('animal_problems')->where('animal_problems.area_path', 'like', $ward->path.'%')->whereNull('closed_at')->whereNull('answered_at');
     }
+
+    /** @return array<string, array<string, float>> Product => week => eggs or kg, from next week on */
+    public function comes(string $path, Carbon $to): array
+    {
+        $all = [];
+        $rows = DB::table('ward_animals')->join('animal_kinds', 'animal_kinds.id', '=', 'ward_animals.kind_id')->where('ward_animals.area_path', 'like', $path.'%')->where('week', '>', today()->toDateString())->where('week', '<=', $to->toDateString())
+            ->groupBy('kind_id', 'type', 'week')->orderBy('week')->selectRaw('kind_id, type, week, sum(amount) AS amount, sum(kg) AS kg')->get();
+        foreach ($rows as $one) {
+            $eggs = $one->type === 'eggs';
+            $all[($eggs ? 'eggs:' : 'meat:').$one->kind_id][$one->week] = (float) ($eggs ? $one->amount : $one->kg);
+        }
+
+        return $all;
+    }
 }

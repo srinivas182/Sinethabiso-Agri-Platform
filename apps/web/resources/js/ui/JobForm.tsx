@@ -27,11 +27,15 @@ export function JobForm({
 	wards,
 	farmer: known,
 	kind: start = 'visit',
+	title,
+	words: asked = '',
 	onClose,
 }: {
 	wards: { id: string; name: string }[];
 	farmer?: Small;
 	kind?: string;
+	title?: string;
+	words?: string;
 	onClose: () => void;
 }) {
 	const { errors, busy, send } = useSend(onClose);
@@ -41,8 +45,9 @@ export function JobForm({
 	const [worker, setWorker] = useState('');
 	const [farmer, setFarmer] = useState<Small | null>(known ?? null);
 	const [search, setSearch] = useState('');
+	const [names, setNames] = useState(true);
 	const [found, setFound] = useState<Small[]>([]);
-	const [words, setWords] = useState('');
+	const [words, setWords] = useState(asked);
 	const [due, setDue] = useState(dayIn(1));
 	useEffect(() => {
 		let here = true;
@@ -52,7 +57,10 @@ export function JobForm({
 					headers: { Accept: 'application/json' },
 				}).catch(() => null);
 				if (!here || !answer?.ok) return;
-				const data = (await answer.json()) as { team: Worker[]; farmers: Small[] };
+				const data = (await answer.json()) as { team: Worker[]; farmers: Small[]; farmers_too: boolean };
+				setNames(data.farmers_too);
+				// One person leads a region: then there is nobody to choose.
+				if (data.team.length === 1) setWorker(data.team[0]?.id ?? '');
 				setTeam(data.team);
 				setFound(data.farmers);
 			},
@@ -65,7 +73,7 @@ export function JobForm({
 	}, [ward, search]);
 	const needs = jobKinds[kind]?.farmer;
 	return (
-		<Panel title={known ? `Who goes to ${known.name}?` : 'New job'} onClose={onClose}>
+		<Panel title={title ?? (known ? `Who goes to ${known.name}?` : 'New job')} onClose={onClose}>
 			<form
 				className="grid gap-5"
 				aria-busy={team === null}
@@ -98,12 +106,14 @@ export function JobForm({
 					</label>
 				)}
 				<div className="grid grid-cols-3 gap-2">
-					{Object.entries(jobKinds).map(([key, one]) => (
-						<Choice key={key} on={kind === key} onClick={() => setKind(key)}>
-							<Picture name={one.picture} size={44} />
-							{one.name}
-						</Choice>
-					))}
+					{Object.entries(jobKinds)
+						.filter(([, one]) => names || !one.farmer)
+						.map(([key, one]) => (
+							<Choice key={key} on={kind === key} onClick={() => setKind(key)}>
+								<Picture name={one.picture} size={44} />
+								{one.name}
+							</Choice>
+						))}
 				</div>
 				{needs && !known && (
 					<div className="grid gap-2">
@@ -134,7 +144,13 @@ export function JobForm({
 					</div>
 				)}
 				<Field
-					label={needs && kind !== 'bring' ? 'In a few words, if you want' : 'What should be done?'}
+					label={
+						kind === 'question'
+							? 'What do you want to know?'
+							: needs && kind !== 'bring'
+								? 'In a few words, if you want'
+								: 'What should be done?'
+					}
 					value={words}
 					maxLength={200}
 					onChange={(event) => setWords(event.target.value)}
@@ -160,7 +176,9 @@ export function JobForm({
 							</button>
 						))}
 						{team?.length === 0 && (
-							<p className="rounded-2xl bg-mist p-4 text-lg">Nobody works in this ward yet.</p>
+							<p className="rounded-2xl bg-mist p-4 text-lg">
+								Nobody works here yet. Give somebody a role in this area first.
+							</p>
 						)}
 					</div>
 					{errors.for && (
@@ -200,8 +218,8 @@ export function JobForm({
 						error={errors.due}
 					/>
 				</fieldset>
-				<Button type="submit" large icon={Check} busy={busy}>
-					Give the job
+				<Button type="submit" large icon={Check} busy={busy} disabled={team === null}>
+					{kind === 'question' ? 'Send the question' : 'Give the job'}
 				</Button>
 			</form>
 		</Panel>

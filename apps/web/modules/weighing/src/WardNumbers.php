@@ -4,6 +4,7 @@ namespace Modules\Weighing;
 
 use App\Models\User;
 use App\Platform\People\Area;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /** What the pages for managers hear about the scale. */
@@ -31,5 +32,12 @@ class WardNumbers
         $old = Weighing::query()->where('area_path', 'like', $ward->path.'%')->whereNull('grade')->whereNull('cancelled_at')->where('weighed_on', '<', today()->subDay()->toDateString())->where('weighed_on', '>=', today()->subDays(Scale::LOT_DAYS)->toDateString())->count();
 
         return [...array_values($changes), ...($old === 0 ? [] : [['key' => 'grades', 'picture' => 'scale', 'tone' => 'wait', 'title' => $old === 1 ? 'Food waits two days for a grade' : "{$old} slips wait two days for a grade", 'text' => 'Call the quality checker', 'href' => '/hq/weighing/slips?show=waiting']])];
+    }
+
+    /** @return array<string, float> Product => what was weighed and not refused, in whole months */
+    public function came(string $path, Carbon $from, Carbon $to): array
+    {
+        return DB::table('ward_month_weights')->where('area_path', 'like', $path.'%')->whereBetween('month', [$from->copy()->startOfMonth()->toDateString(), $to->toDateString()])
+            ->groupBy('product')->selectRaw('product, sum(amount) AS amount')->pluck('amount', 'product')->map(fn ($one): float => (float) $one)->all();
     }
 }

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use Closure;
+use Illuminate\Support\Carbon;
 
 /**
  * What each module knows about a ward: numbers, and what waits for a decision.
@@ -21,6 +22,12 @@ class WardParts
 
     /** @var list<array{string, Closure(Area): array<string, string>}> */
     private array $calls = [];
+
+    /** @var list<array{string, Closure(string, Carbon, Carbon): array<string, float>}> */
+    private array $came = [];
+
+    /** @var list<array{string, Closure(string, Carbon): array<string, array<string, float>>}> */
+    private array $comes = [];
 
     /** @param Closure(Area): array<string, int|float> $count Two modules may give the same number. Then it is added up. */
     public function number(string $module, Closure $count): void
@@ -38,6 +45,44 @@ class WardParts
     public function call(string $module, Closure $calls): void
     {
         $this->calls[] = [$module, $calls];
+    }
+
+    /** @param Closure(string, Carbon, Carbon): array<string, float> $came Path of an area, from a month to a month => product => what was brought. */
+    public function came(string $module, Closure $came): void
+    {
+        $this->came[] = [$module, $came];
+    }
+
+    /** @param Closure(string, Carbon): array<string, array<string, float>> $comes Path of an area, until a day => product => week => what we expect, from next week on. */
+    public function comes(string $module, Closure $comes): void
+    {
+        $this->comes[] = [$module, $comes];
+    }
+
+    /** @return array<string, float> */
+    public function cameTo(string $path, Carbon $from, Carbon $to): array
+    {
+        $all = [];
+        foreach ($this->came as [$module, $came]) {
+            if ($this->isOn($module)) {
+                $all += $came($path, $from, $to);
+            }
+        }
+
+        return $all;
+    }
+
+    /** @return array<string, array<string, float>> */
+    public function comesTo(string $path, Carbon $to): array
+    {
+        $all = [];
+        foreach ($this->comes as [$module, $comes]) {
+            if ($this->isOn($module)) {
+                $all += $comes($path, $to);
+            }
+        }
+
+        return $all;
     }
 
     /** @return array<string, int|float> */

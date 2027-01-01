@@ -151,7 +151,7 @@ export default function Home({ roles, words, pack }: Props) {
 			<div className="mb-6 grid gap-4 empty:hidden sm:grid-cols-2">
 				{modulesOn.includes('dashboards') && may.includes('reports.see') && (
 					<Door
-						href="/hq/wards"
+						href="/hq/today"
 						picture="sun"
 						look="bg-maize"
 						title="Today"
