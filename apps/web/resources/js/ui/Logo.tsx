@@ -1,3 +1,5 @@
+import { usePage } from '@inertiajs/react';
+
 type Look = 'colour' | 'white' | 'soil';
 
 const looks: Record<Look, { furrow: string; seed: string; text: string }> = {
@@ -25,14 +27,29 @@ export function Mark({ look = 'colour', width = 48 }: { look?: Look; width?: num
 	);
 }
 
+/** The name of the customer, with their own logo when they have one. */
 export function Logo({ look = 'colour', size = 26 }: { look?: Look; size?: number }) {
+	const brand = usePage<{ brand?: { name: string; logo: string | null } }>().props.brand;
+	const name = brand?.name ?? 'Tshala';
+	if (brand?.logo) {
+		return (
+			<span className="inline-block rounded-xl bg-white p-1.5">
+				<img
+					src={`/brand/${brand.logo}`}
+					alt={name}
+					style={{ height: size * 1.25 }}
+					className="max-w-44 object-contain"
+				/>
+			</span>
+		);
+	}
 	return (
 		<span
-			className="inline-flex items-center gap-[0.38em] font-extrabold leading-none tracking-[-0.03em]"
+			className="inline-flex min-w-0 items-center gap-[0.38em] font-extrabold leading-none tracking-[-0.03em]"
 			style={{ fontSize: size, color: looks[look].text }}
 		>
 			<Mark look={look} width={size * 1.65} />
-			Tshala
+			<span className="truncate py-[0.1em]">{name}</span>
 		</span>
 	);
 }

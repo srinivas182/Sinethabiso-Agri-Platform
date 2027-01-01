@@ -30,7 +30,8 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/",
-            "Modules\\ChangeHistory\\": "modules/change-history/src/"
+            "Modules\\ChangeHistory\\": "modules/change-history/src/",
+            "Modules\\Landing\\": "modules/landing/src/"
         }
     },
     "autoload-dev": {

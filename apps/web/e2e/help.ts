@@ -27,10 +27,24 @@ export async function expectEasyPage(page: Page) {
 	);
 	expect(wide, 'the page can be moved sideways').toBeLessThanOrEqual(0);
 
+	// Also when the page cuts it off, so that nobody can move it: words must end before the edge.
+	const cut = await page.evaluate(() =>
+		[...document.querySelectorAll<HTMLElement>('h1, h2, h3, p, a, button, input, label, li, img')]
+			.filter((element) => {
+				const box = element.getBoundingClientRect();
+				if (box.width < 2 || element.closest('[aria-hidden="true"], svg')) return false;
+				return box.right > document.documentElement.clientWidth + 1 || (box.left < -1 && box.right > 0);
+			})
+			.map((element) => element.outerHTML.slice(0, 120)),
+	);
+	expect(cut, 'cut off at the edge').toEqual([]);
+
 	const small = await page.evaluate(() =>
 		[...document.querySelectorAll<HTMLElement>('a, button, input')]
 			.filter((element) => {
-				const box = element.getBoundingClientRect();
+				if (element.closest('[aria-hidden="true"]')) return false;
+				// Inside a label, the whole label can be touched.
+				const box = (element.closest('label') ?? element).getBoundingClientRect();
 				return box.width > 1 && box.height > 1 && (box.height < 40 || box.width < 40);
 			})
 			.map((element) => element.outerHTML.slice(0, 120)),

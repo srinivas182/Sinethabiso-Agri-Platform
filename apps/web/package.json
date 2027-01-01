@@ -34,11 +34,9 @@
         "@fontsource-variable/bricolage-grotesque": "^6.0.3",
         "@fontsource/andika": "^6.0.2",
         "@inertiajs/react": "^3.12.0",
-        "i18next": "^27.2.17",
         "lucide-react": "^1.98.0",
         "react": "^19.3.1",
-        "react-dom": "^19.3.1",
-        "react-i18next": "^18.0.5"
+        "react-dom": "^19.3.1"
     },
     "name": "tshala-web"
 }

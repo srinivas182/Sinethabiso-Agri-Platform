@@ -26,7 +26,15 @@ export default function SignIn() {
 					className="absolute inset-0 size-full"
 				>
 					{[640, 540, 440, 340, 240].map((r) => (
-						<circle key={r} cx="400" cy="1010" r={r} fill="none" stroke="#12804A" strokeWidth="58" />
+						<circle
+							key={r}
+							cx="400"
+							cy="1010"
+							r={r}
+							fill="none"
+							stroke="var(--color-main)"
+							strokeWidth="58"
+						/>
 					))}
 				</svg>
 				<div className="relative m-3 w-fit rounded-2xl bg-maize px-3 py-2.5 lg:m-8">

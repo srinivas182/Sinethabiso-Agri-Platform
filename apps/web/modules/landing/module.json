@@ -5,8 +5,9 @@
     "product": "shared",
     "icon": "globe",
     "needs": [],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 2,
-    "order": 2
+    "order": 2,
+    "provider": "Modules\\Landing\\LandingServiceProvider"
 }
