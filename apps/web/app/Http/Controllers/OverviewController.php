@@ -7,18 +7,22 @@ use App\Platform\Integrations\Catalog;
 use App\Platform\Integrations\Connection;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\Modules\ModuleRegistry;
+use App\Platform\Start\Setup;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class OverviewController
 {
-    public function __invoke(ModuleRegistry $registry, ModuleManager $modules, Catalog $catalog, Health $health): Response
+    public function __invoke(ModuleRegistry $registry, ModuleManager $modules, Catalog $catalog, Health $health, Setup $setup): Response
     {
         $checks = $health->checks();
         $broken = array_values(array_filter($checks, fn (array $check) => ! $check['ok']));
         $connections = Connection::query()->pluck('status', 'provider');
 
+        $needs = $setup->needs();
+
         return Inertia::render('hq/Overview', [
+            'start' => ['next' => $setup->next(), 'steps' => count(Setup::STEPS), 'passed' => count($setup->passed()), 'done' => count(array_filter($needs, fn (array $one): bool => $one['done'])), 'needs' => count($needs)],
             'version' => config('tshala.version'),
             'health' => ['ok' => $broken === [], 'broken' => array_column($broken, 'name'), 'total' => count($checks)],
             'modules' => array_values(array_map(fn ($module) => [

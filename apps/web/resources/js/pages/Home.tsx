@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Check, ChevronRight, LogOut, Mic, ShieldCheck } from 'lucide-react';
+import { Check, ChevronRight, LifeBuoy, LockKeyhole, LogOut, Mic, ShieldCheck } from 'lucide-react';
 import type { PictureName } from '@/art/art';
 import { SpeakButton } from '@/field/parts';
 import { Office } from '@/layouts/Office';
@@ -119,6 +119,24 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 							<Picture name="slip" size={52} />
 						</span>
 						{t('farmer.slips')}
+					</Link>
+				)}
+				{modulesOn.includes('privacy') && (
+					<Link
+						href="/my/data"
+						className="mb-3 flex min-h-18 items-center justify-center gap-3 rounded-3xl bg-water text-xl font-bold text-white"
+					>
+						<LockKeyhole size={29} aria-hidden="true" />
+						{t('farmer.data')}
+					</Link>
+				)}
+				{modulesOn.includes('support') && (
+					<Link
+						href="/help"
+						className="mb-3 flex min-h-18 items-center justify-center gap-3 rounded-3xl bg-spinach text-xl font-bold text-white"
+					>
+						<LifeBuoy size={29} aria-hidden="true" />
+						{t('farmer.help')}
 					</Link>
 				)}
 				{modulesOn.includes('farmers') && (

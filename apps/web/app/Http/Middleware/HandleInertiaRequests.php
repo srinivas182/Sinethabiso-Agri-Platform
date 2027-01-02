@@ -27,6 +27,8 @@ class HandleInertiaRequests extends Middleware
                 array_keys(app(ModuleRegistry::class)->all()),
                 fn (string $key) => app(ModuleManager::class)->isOn($key),
             )),
+            // Doors that are open without signing in.
+            'doors' => fn () => ['help' => app(ModuleManager::class)->isOn('support'), 'privacy' => app(ModuleManager::class)->isOn('privacy')],
             'notice' => fn () => $request->session()->get('notice'),
         ];
     }

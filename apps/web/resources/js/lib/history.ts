@@ -651,6 +651,102 @@ export const happenings: Record<
 	'contract.ended': { icon: FileText, look: 'bg-mist text-soil', text: (s) => `ended the contract ${s}` },
 	'offer.gift': { icon: Store, look: 'bg-water text-white', text: (s) => `gave to a charity: ${s}` },
 	'order.paid': { icon: Banknote, look: 'bg-spinach text-white', text: (s) => `paid the order ${s}` },
+	'privacy.asked': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `asked about the own data, number ${s}`,
+	},
+	'privacy.opened': {
+		icon: ShieldCheck,
+		look: 'bg-mist text-soil',
+		text: (s) => `opened the privacy request ${s}`,
+	},
+	'privacy.agreed': {
+		icon: ShieldCheck,
+		look: 'bg-tomato text-white',
+		text: (s) => `agreed to erase, request ${s}`,
+	},
+	'privacy.erased': {
+		icon: ShieldCheck,
+		look: 'bg-tomato text-white',
+		text: (s) => `erased a farmer, request ${s}`,
+	},
+	'privacy.done': {
+		icon: ShieldCheck,
+		look: 'bg-spinach text-white',
+		text: (s) => `answered the privacy request ${s}`,
+	},
+	'privacy.refused': {
+		icon: ShieldCheck,
+		look: 'bg-tomato text-white',
+		text: (s) => `said no to the privacy request ${s}`,
+	},
+	'privacy.taken': {
+		icon: ShieldCheck,
+		look: 'bg-mist text-soil',
+		text: (s) => `closed the privacy request ${s}, the farmer took it back`,
+	},
+	'privacy.officer': {
+		icon: ShieldCheck,
+		look: 'bg-water text-white',
+		text: (s) => `wrote down the privacy officer ${s}`,
+	},
+	'privacy.words': {
+		icon: ShieldCheck,
+		look: 'bg-spinach text-white',
+		text: (s) => `wrote down that ${s} checked the words about privacy`,
+	},
+	'breach.added': {
+		icon: ShieldCheck,
+		look: 'bg-tomato text-white',
+		text: (s) => `wrote down the leak ${s}`,
+	},
+	'breach.step': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `did the next step for the leak ${s}`,
+	},
+	'support.looked': {
+		icon: ShieldCheck,
+		look: 'bg-beetroot text-white',
+		text: (s) => `helped ${s} and looked why it does not work`,
+	},
+	'support.wrong': {
+		icon: ShieldCheck,
+		look: 'bg-mist text-soil',
+		text: (s) => `got a wrong answer for ${s} and saw nothing`,
+	},
+	'support.done': {
+		icon: ShieldCheck,
+		look: 'bg-spinach text-white',
+		text: (s) => `helped with the call ${s}`,
+	},
+	'support.signed-out': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `signed ${s} out everywhere`,
+	},
+	'funders.added': {
+		icon: ShieldCheck,
+		look: 'bg-spinach text-white',
+		text: (s) => `added the programme ${s}`,
+	},
+	'funders.changed': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `changed the programme ${s}`,
+	},
+	'funders.link': {
+		icon: ShieldCheck,
+		look: 'bg-water text-white',
+		text: (s) => `made a link to the results of ${s}`,
+	},
+	'funders.stopped': {
+		icon: ShieldCheck,
+		look: 'bg-mist text-soil',
+		text: (s) => `stopped a link to the results of ${s}`,
+	},
+	'languages.wanted': { icon: ShieldCheck, look: 'bg-water text-white', text: () => `chose the languages` },
 	'question.replied': {
 		icon: Mic,
 		look: 'bg-beetroot text-white',

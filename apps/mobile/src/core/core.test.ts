@@ -21,6 +21,7 @@ import { cleanId, cleanPhone } from './id-number';
 import { applyPay, bankNames, wrongWay } from './money';
 import { applyNursery, batchCode, jobsOf, type Nursery, toCheck } from './nursery';
 import { easyPin, Pin } from './pin';
+import { rightProblem } from './rights';
 import { inOrder, nextFor } from './round';
 import { alike, Store } from './store';
 import { Sync } from './sync';
@@ -1459,5 +1460,15 @@ describe('costs', () => {
 	it('shows a cost once, also when the server tells about it again', () => {
 		const once = applyCost(news, cost);
 		expect(applyCost(once, cost).mine).toHaveLength(1);
+	});
+});
+
+describe('what a farmer may ask about the own data', () => {
+	it('wants words for a mistake and for a stop, and none for the rest', () => {
+		expect(rightProblem('see', '')).toBeNull();
+		expect(rightProblem('erase', ' ')).toBeNull();
+		expect(rightProblem('correct', ' ')).toBe('Write what is wrong.');
+		expect(rightProblem('stop', '')).toBe('Write what we must stop.');
+		expect(rightProblem('stop', 'The SMS')).toBeNull();
 	});
 });

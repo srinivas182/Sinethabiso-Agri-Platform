@@ -14,6 +14,7 @@ use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\SecondStepController;
 use App\Http\Controllers\SignInController;
+use App\Http\Controllers\StartController;
 use App\Http\Controllers\WelcomeController;
 use App\Platform\FrontPage;
 use Illuminate\Http\Request;
@@ -50,6 +51,8 @@ Route::middleware('auth')->group(function (): void {
 Route::middleware('auth')->prefix('hq')->group(function (): void {
     Route::middleware('may:modules.manage')->group(function (): void {
         Route::get('/', OverviewController::class);
+        Route::get('/start', [StartController::class, 'show']);
+        Route::post('/start/{step}', [StartController::class, 'save']);
         Route::get('/modules', [ModulesController::class, 'index']);
         Route::put('/modules/{key}', [ModulesController::class, 'update']);
     });

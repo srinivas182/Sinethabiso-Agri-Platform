@@ -52,7 +52,10 @@
             "Modules\\Approvals\\": "modules/approvals/src/",
             "Modules\\Market\\": "modules/market/src/",
             "Modules\\Partners\\": "modules/partners/src/",
-            "Modules\\AiHelper\\": "modules/ai-helper/src/"
+            "Modules\\AiHelper\\": "modules/ai-helper/src/",
+            "Modules\\Privacy\\": "modules/privacy/src/",
+            "Modules\\Support\\": "modules/support/src/",
+            "Modules\\Funders\\": "modules/funders/src/"
         }
     },
     "autoload-dev": {

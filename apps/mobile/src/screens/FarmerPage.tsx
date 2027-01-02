@@ -1,5 +1,5 @@
 import type { PictureName } from '@art';
-import { Camera, ChevronRight, CircleCheck, Pencil, Phone } from 'lucide-react-native';
+import { Camera, ChevronRight, CircleCheck, LockKeyhole, Pencil, Phone } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import type { Go } from '@/App';
@@ -125,6 +125,7 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 	);
 	const kinds = useStored(async (one) => (await one.news('animals'))?.kinds ?? null);
 	const canPay = useStored(async (one) => (await one.news('money')) === true);
+	const hasRights = useStored(async (one) => (await one.news('rights')) === true);
 	const canWish = useStored(async (one) => (await one.news('things')) !== null);
 	const scale = useStored(async (one) => await one.news('weighing'));
 	const hasRound = useStored(async (one) => (await one.news('round')) !== null);
@@ -233,6 +234,11 @@ export function FarmerPage({ go, id, fresh }: { go: Go; id: string; fresh?: bool
 								}}
 							>
 								Photo
+							</Btn>
+						)}
+						{hasRights && (
+							<Btn small tone="quiet" icon={LockKeyhole} onPress={() => go({ name: 'rights', id })}>
+								Privacy
 							</Btn>
 						)}
 					</View>

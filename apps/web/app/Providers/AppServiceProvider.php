@@ -20,7 +20,9 @@ use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
 use App\Platform\People\PersonPhones;
 use App\Platform\People\Roles;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Settings\Settings;
+use App\Platform\Start\StartParts;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -46,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(LotFacts::class);
         $this->app->singleton(OwnFacts::class);
         $this->app->singleton(Numbers::class);
+        $this->app->singleton(PersonData::class);
+        $this->app->singleton(StartParts::class);
         $this->app->singleton(Audiences::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);

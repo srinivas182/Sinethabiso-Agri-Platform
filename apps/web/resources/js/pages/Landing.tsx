@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Check, CirclePlay, Globe, Pause, Play, TriangleAlert, WifiOff } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import type { PictureName } from '@/art/art';
@@ -282,6 +282,7 @@ function DemoForm({ t, sizes, sent }: { t: T; sizes: string[]; sent: boolean }) 
 }
 
 export default function Landing({ site, farmer, choices, sizes, sent }: Props) {
+	const { doors } = usePage<{ doors: { privacy: boolean } }>().props;
 	const t = texts(site);
 	const [playing, setPlaying] = useState(false);
 	const [step, setStep] = useState(0);
@@ -493,6 +494,11 @@ export default function Landing({ site, farmer, choices, sizes, sent }: Props) {
 					<Link href="/sign-in" className="flex min-h-11 items-center px-3 font-semibold">
 						{t('site.sign-in')}
 					</Link>
+					{doors.privacy && (
+						<Link href="/privacy" className="flex min-h-11 items-center px-3 font-semibold">
+							{t('site.privacy')}
+						</Link>
+					)}
 				</div>
 			</footer>
 		</div>

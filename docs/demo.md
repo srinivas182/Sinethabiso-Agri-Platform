@@ -102,6 +102,18 @@ Use Chrome or an Android phone, and try the microphone once before.
 | Regional manager | Ask: How many farmers are in Ward 12? | Plain words, one number, and only of the own area |
 | Internal auditor | The AI helper | Every question with what was said, and what it costs |
 
+## Trust, in five minutes
+
+| Who | Show | Say |
+|---|---|---|
+| Farmer, `farmer@example.com` | My data: open two pictures, Take it along, then Forget me and No, I stay | Everything we know, at once, in plain words |
+| Field officer, `082 000 0090` in the field app with the network off | A farmer, Privacy, Something is wrong | Also a farmer without a phone can ask |
+| Privacy officer, `privacy-officer@example.com` | Privacy: the days that are left. Then a farmer who wants to be forgotten, and Leaks | The law has a clock, and so do we |
+| Anybody | `/help`, and Please call me | Pictures first, then a person |
+| Support agent, `support-agent@example.com` | Find `082 000 0102`, the year is 1968, and the yes | A helper sees why it does not work, and never money |
+| Funder, `funder@example.com` | The results, then Print | Numbers for the board, and never a name |
+| Owner | Start: one question on a page, and what is still missing | This is how the next customer begins |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.

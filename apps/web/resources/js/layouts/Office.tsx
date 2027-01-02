@@ -13,6 +13,7 @@ import {
 	Footprints,
 	Gauge,
 	GraduationCap,
+	HandCoins,
 	HandHeart,
 	History,
 	House,
@@ -21,7 +22,9 @@ import {
 	Landmark,
 	Languages,
 	LayoutDashboard,
+	LifeBuoy,
 	ListChecks,
+	LockKeyhole,
 	LogOut,
 	type LucideIcon,
 	MapPinned,
@@ -32,6 +35,7 @@ import {
 	Palette,
 	Plug,
 	ReceiptText,
+	Rocket,
 	Scale,
 	ScanEye,
 	ScanSearch,
@@ -141,6 +145,22 @@ const groups: { name: string; items: Item[] }[] = [
 				may: 'goals.manage',
 			},
 			{
+				href: '/hq/funders',
+				name: 'Funders',
+				icon: HandCoins,
+				tile: 'bg-beetroot text-white',
+				module: 'funders',
+				may: 'goals.manage',
+			},
+			{
+				href: '/results',
+				name: 'Results',
+				icon: HandCoins,
+				tile: 'bg-water text-white',
+				module: 'funders',
+				may: 'results.see',
+			},
+			{
 				href: '/hq/demo-requests',
 				name: 'Demo requests',
 				icon: Inbox,
@@ -232,6 +252,14 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-spinach text-white',
 				module: 'crops',
 				may: 'crops.manage',
+			},
+			{
+				href: '/hq/support',
+				name: 'Help people',
+				icon: LifeBuoy,
+				tile: 'bg-beetroot text-white',
+				module: 'support',
+				may: 'support.help',
 			},
 			{
 				href: '/hq/photo-ai',
@@ -408,6 +436,7 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: 'Set up',
 		items: [
+			{ href: '/hq/start', name: 'Start', icon: Rocket, tile: 'bg-maize text-soil', may: 'modules.manage' },
 			{
 				href: '/hq/modules',
 				name: 'Modules',
@@ -443,6 +472,14 @@ const groups: { name: string; items: Item[] }[] = [
 		name: 'Control',
 		items: [
 			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white', may: 'health.see' },
+			{
+				href: '/hq/privacy',
+				name: 'Privacy',
+				icon: LockKeyhole,
+				tile: 'bg-water text-white',
+				module: 'privacy',
+				may: ['privacy.manage', 'farmers.write'],
+			},
 			{
 				href: '/hq/audit',
 				name: 'Audit',

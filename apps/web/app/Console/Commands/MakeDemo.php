@@ -10,6 +10,7 @@ use App\Platform\History\Seals;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use App\Platform\People\Assignment;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Settings\Settings;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Console\Command;
@@ -27,11 +28,14 @@ use Modules\Dashboards;
 use Modules\Distribution;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
+use Modules\Funders;
 use Modules\Livestock;
 use Modules\Market;
 use Modules\Messages;
 use Modules\Nursery;
 use Modules\Payments;
+use Modules\Privacy;
+use Modules\Support;
 use Modules\Training\Advice;
 use Modules\Training\Lesson;
 use Modules\Training\Needs;
@@ -204,12 +208,64 @@ class MakeDemo extends Command
             app(Settings::class)->put('helper.example', true);
         }
         $this->helper($places['ward']);
+        foreach (['privacy', 'support', 'funders'] as $module) {
+            if (! $modules->isOn($module)) {
+                $modules->switch($module, true);
+            }
+        }
+        $this->trust($places['nation'], $places['ward']);
         $this->audit($places['region'], $places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    /** Requests about the own data, a leak, people who wait for a call, and the programme of a funder. */
+    private function trust(Area $nation, Area $ward): void
+    {
+        if (Privacy\Ask::query()->exists()) {
+            return;
+        }
+        app(Settings::class)->put('privacy.officer', ['name' => 'Nomvula', 'contact' => '082 000 0021', 'registered' => null]);
+        $lindiwe = User::firstOrCreate(['email' => 'tenth-officer@example.com'], ['name' => 'Lindiwe', 'phone' => '+27820000090', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $lindiwe->id, 'role' => 'field-officer', 'area_id' => $ward->id]);
+        // Somebody who was asked for the year of birth can prove on the phone who is calling.
+        DB::statement("UPDATE farmers SET born = 1960 + abs(hashtext(number)) % 45, sex = CASE WHEN abs(hashtext(id::text)) % 10 < 6 THEN 'woman' ELSE 'man' END WHERE born IS NULL");
+        Farmer::where('name', 'Bheki Mthembu')->update(['born' => 1968, 'sex' => 'man']);
+        $rights = app(Privacy\Rights::class);
+        $sipho = User::where('email', 'field-officer@example.com')->sole();
+        $nomvula = User::where('email', 'privacy-officer@example.com')->sole();
+        $find = fn (string $name): Farmer => Farmer::where('name', $name)->sole();
+        $old = function (Privacy\Ask $ask, int $days): Privacy\Ask {
+            DB::table('privacy_requests')->where('id', $ask->id)->update(['created_at' => now()->subDays($days), 'due_on' => today()->addDays(Privacy\Rights::DAYS - $days)]);
+
+            return $ask->refresh();
+        };
+        $done = $old($rights->ask($sipho, $find('Gogo Maseko'), 'see', null, 'app'), 34);
+        $rights->done($nomvula, $done, 'Sipho brought the paper and read it with the farmer.');
+        $old($rights->ask($sipho, $find('Bheki Mthembu'), 'correct', 'My pond is 400 square metres, and not 40', 'app'), 24);
+        $old($rights->ask($sipho, $find('Jabu Ndlovu'), 'stop', 'Do not show my peaches on the wall', 'office'), 6);
+        foreach (Farmer::query()->here()->whereNotIn('name', ['Thandi', 'Nomsa Dlamini', 'Bheki Mthembu', 'Zanele Khumalo', 'Jabu Ndlovu', 'Gogo Maseko'])->orderBy('name')->limit(60)->get()->filter(fn (Farmer $one): bool => app(PersonData::class)->reasonsToWait($one->id) === [])->take(6)->values() as $n => $farmer) {
+            $old($rights->ask($sipho, $farmer, 'erase', $n === 0 ? 'I moved to the city' : null, 'office'), 3 + $n);
+        }
+        Privacy\Breach::create(['number' => Privacy\Rights::number('B'), 'title' => 'A phone with the field app was stolen', 'what' => 'The phone lay in the car. It was locked with the 4 numbers.', 'data' => ['names', 'phones', 'places'], 'people' => 'About 60', 'found_at' => now()->subHours(20), 'stopped' => 'We erased the phone from far, and nobody had opened it.', 'stopped_at' => now()->subHours(18), 'made_by' => $nomvula->name]);
+
+        $desk = app(Support\Desk::class);
+        foreach ([['Mama Zondi', '+27820000701', 'sign-in', 'The six numbers do not come', 40], ['Petrus', '+27820000702', 'money', null, 190], ['Busi', '+27820000703', 'phone', 'My old phone is broken', 300], ['Kamo', '+27820000704', 'other', null, 400]] as [$name, $phone, $about, $words, $minutes]) {
+            $call = $desk->ask(null, ['name' => $name, 'phone' => $phone, 'about' => $about, 'words' => $words]);
+            DB::table('support_calls')->where('id', $call->id)->update(['created_at' => now()->subMinutes($minutes)]);
+        }
+
+        // The months before, so that the picture of a season shows.
+        foreach ([2 => 0.8, 3 => 0.55, 4 => 0.35, 5 => 0.6, 6 => 0.45, 7 => 0.2] as $back => $part) {
+            DB::insert('INSERT INTO ward_month_weights (area_id, month, area_path, product, amount) SELECT area_id, ?::date, area_path, product, round(amount * ?) FROM ward_month_weights WHERE month = ? ON CONFLICT DO NOTHING', [today()->startOfMonth()->subMonths($back)->toDateString(), $part, today()->startOfMonth()->subMonth()->toDateString()]);
+        }
+        $programme = Funders\Programme::create(['name' => 'Food from every ward', 'funder' => 'Green Valley Fund (invented)', 'about' => 'New farmers get plants, lessons and a fair buyer.', 'from_on' => today()->startOfMonth()->subMonths(7), 'to_on' => today()->addMonths(16)->endOfMonth(), 'goals' => ['farmers' => 60, 'women' => 50, 'young' => 30, 'trained' => 80, 'kg' => 90000]]);
+        $programme->areas()->sync([$nation->id]);
+        $programme->people()->sync([User::where('email', 'funder@example.com')->value('id')]);
+        app(Funders\Count::class)->programme($programme);
     }
 
     /** Farmers asked, the helper found some answers, and two wait for a person. */

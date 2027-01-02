@@ -1,0 +1,13 @@
+{
+    "key": "privacy",
+    "name": "Privacy and rights",
+    "description": "People see, correct and erase what we know, and we answer in time.",
+    "product": "control",
+    "icon": "lock-keyhole",
+    "needs": ["farmers"],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 21,
+    "order": 52,
+    "provider": "Modules\\Privacy\\PrivacyServiceProvider"
+}

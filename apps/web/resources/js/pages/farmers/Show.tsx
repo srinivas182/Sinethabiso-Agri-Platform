@@ -1,4 +1,4 @@
-import { Link, router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
 	ArrowLeft,
 	Award,
@@ -7,6 +7,7 @@ import {
 	FileText,
 	Footprints,
 	IdCard,
+	LockKeyhole,
 	MapPin,
 	Pencil,
 	Phone,
@@ -305,6 +306,7 @@ export default function Show(props: Props) {
 	const [problem, setProblem] = useState('');
 	const [proof, setProof] = useState(false);
 	const at = `/hq/farmers/${farmer.id}`;
+	const { modulesOn } = usePage<{ modulesOn: string[] }>().props;
 	const left = purposes.filter((purpose) => answers[purpose] === undefined);
 	const fail = (errors: Record<string, string>) => setProblem(Object.values(errors)[0] ?? '');
 	const answer = (purpose: string, yes: boolean) =>
@@ -424,6 +426,15 @@ export default function Show(props: Props) {
 					<Printer size={20} aria-hidden="true" />
 					Farmer card
 				</Link>
+				{canWrite && modulesOn.includes('privacy') && (
+					<Link
+						href={`${at}/rights`}
+						className="inline-flex min-h-13 items-center gap-2.5 rounded-xl border-2 border-soil px-5 font-semibold hover:bg-mist"
+					>
+						<LockKeyhole size={20} aria-hidden="true" />
+						Privacy
+					</Link>
+				)}
 				{canWrite && !farmer.left && (
 					<Button icon={UserRoundX} tone="quiet" className="min-h-13" onClick={() => setOpen('leave')}>
 						Left the programme

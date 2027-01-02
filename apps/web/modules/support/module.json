@@ -1,0 +1,13 @@
+{
+    "key": "support",
+    "name": "Help and support",
+    "description": "Help in plain words with pictures, and a person who calls back.",
+    "product": "shared",
+    "icon": "life-buoy",
+    "needs": [],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 21,
+    "order": 62,
+    "provider": "Modules\\Support\\SupportServiceProvider"
+}

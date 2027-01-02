@@ -1,0 +1,222 @@
+{
+	"about": "Help in plain words. Three steps for each question, and never a word that only an office knows.",
+	"topics": [
+		{
+			"key": "sign-in",
+			"for": "all",
+			"title": "I cannot sign in",
+			"picture": "phone",
+			"words": "code sms login password number sign",
+			"steps": [
+				{
+					"picture": "phone",
+					"text": "Write your phone number, the one that your officer wrote down."
+				},
+				{
+					"picture": "pin",
+					"text": "Wait for the SMS with six numbers. It can take two minutes."
+				},
+				{
+					"picture": "call",
+					"text": "No SMS? Ask for a call at the end of this page."
+				}
+			]
+		},
+		{
+			"key": "new-phone",
+			"for": "all",
+			"title": "I have a new phone",
+			"picture": "new-phone",
+			"words": "new phone change sim number",
+			"steps": [
+				{
+					"picture": "phone",
+					"text": "Same number? Sign in with it on the new phone."
+				},
+				{
+					"picture": "boots",
+					"text": "New number? Your field officer writes it down first. Show your farmer card."
+				},
+				{
+					"picture": "lost",
+					"text": "Tell us if the old phone is lost, so that it erases itself."
+				}
+			]
+		},
+		{
+			"key": "lost",
+			"for": "all",
+			"title": "My phone is lost",
+			"picture": "lost",
+			"words": "lost stolen phone theft",
+			"steps": [
+				{
+					"picture": "call",
+					"text": "Ask for a call at once. We close the phone from here."
+				},
+				{
+					"picture": "bank",
+					"text": "Call your bank too, if your bank app was on it."
+				},
+				{
+					"picture": "glad",
+					"text": "Your work is safe. It comes back when you sign in again."
+				}
+			]
+		},
+		{
+			"key": "no-network",
+			"for": "app",
+			"title": "There is no network",
+			"picture": "no-net",
+			"words": "offline network signal internet data airtime",
+			"steps": [
+				{
+					"picture": "no-net",
+					"text": "Go on working. Everything stays safe on the phone."
+				},
+				{
+					"picture": "slip",
+					"text": "The yellow line on top says what waits."
+				},
+				{
+					"picture": "glad",
+					"text": "It goes out by itself when the network is back."
+				}
+			],
+			"module": "field-app"
+		},
+		{
+			"key": "pin",
+			"for": "app",
+			"title": "I forgot my PIN",
+			"picture": "pin",
+			"words": "pin four numbers locked forgot",
+			"steps": [
+				{
+					"picture": "pin",
+					"text": "Press: I forgot my PIN."
+				},
+				{
+					"picture": "slip",
+					"text": "Sign in again with your phone number."
+				},
+				{
+					"picture": "call",
+					"text": "Did something wait to be sent? Ask for a call first, or it is gone."
+				}
+			],
+			"module": "field-app"
+		},
+		{
+			"key": "slip-wrong",
+			"for": "farmer",
+			"title": "My slip is not right",
+			"picture": "slip",
+			"words": "slip weight kilos wrong scale",
+			"steps": [
+				{
+					"picture": "slip",
+					"text": "Open My slips, and touch the slip."
+				},
+				{
+					"picture": "sad",
+					"text": "Press: This is not right."
+				},
+				{
+					"picture": "boots",
+					"text": "The ward manager calls you. The weight changes only when two people agree."
+				}
+			],
+			"module": "weighing"
+		},
+		{
+			"key": "money-where",
+			"for": "farmer",
+			"title": "Where is my money?",
+			"picture": "money",
+			"words": "money paid payment bank late",
+			"steps": [
+				{
+					"picture": "money",
+					"text": "Open My money. The three pictures show how far it is."
+				},
+				{
+					"picture": "bank",
+					"text": "Is the bank account right? You can change it there."
+				},
+				{
+					"picture": "call",
+					"text": "Still not there? Ask for a call."
+				}
+			],
+			"module": "payments"
+		},
+		{
+			"key": "bank-change",
+			"for": "farmer",
+			"title": "My bank account changed",
+			"picture": "bank",
+			"words": "bank account change number",
+			"steps": [
+				{
+					"picture": "bank",
+					"text": "Open My money, and write the new account."
+				},
+				{
+					"picture": "stamp",
+					"text": "A second person looks at it, and it waits three days."
+				},
+				{
+					"picture": "call",
+					"text": "Was it not you? Press: This was not me."
+				}
+			],
+			"module": "payments"
+		},
+		{
+			"key": "sick",
+			"for": "farmer",
+			"title": "My plants or animals are sick",
+			"picture": "sick",
+			"words": "sick plant animal worm spots medicine",
+			"steps": [
+				{
+					"picture": "mic",
+					"text": "Press Ask, and say what you see."
+				},
+				{
+					"picture": "boots",
+					"text": "Your officer answers, and comes when needed."
+				},
+				{
+					"picture": "medicine",
+					"text": "Use no medicine before somebody said which one."
+				}
+			],
+			"module": "ai-helper"
+		},
+		{
+			"key": "my-data",
+			"for": "all",
+			"title": "What do you know about me?",
+			"picture": "lens",
+			"words": "data privacy erase delete forget information",
+			"steps": [
+				{
+					"picture": "lens",
+					"text": "Open My data. Everything is there, in plain words."
+				},
+				{
+					"picture": "slip",
+					"text": "Take it along, or say what is wrong."
+				},
+				{
+					"picture": "glad",
+					"text": "You can also ask us to forget you. It costs nothing."
+				}
+			],
+			"module": "privacy"
+		}
+	]
+}

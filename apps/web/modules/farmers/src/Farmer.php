@@ -47,6 +47,9 @@ class Farmer extends Model
 
     public const FACES = 8;
 
+    /** In place of the name of somebody who wanted to be forgotten. */
+    public const FORGOTTEN = 'Forgotten farmer';
+
     protected $guarded = ['id'];
 
     protected $hidden = ['id_number', 'id_hash', 'latitude', 'longitude', 'photo_path'];
