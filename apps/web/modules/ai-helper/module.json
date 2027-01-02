@@ -1,12 +1,13 @@
 {
     "key": "ai-helper",
     "name": "AI helper",
-    "description": "Ask by voice and get an answer with its source.",
+    "description": "Ask by voice. The answer is always a sentence that an expert checked, or a person answers.",
     "product": "shared",
     "icon": "sparkles",
-    "needs": [],
-    "ready": false,
+    "needs": ["training"],
+    "ready": true,
     "onByDefault": false,
     "sprint": 20,
-    "order": 61
+    "order": 61,
+    "provider": "Modules\\AiHelper\\AiHelperServiceProvider"
 }

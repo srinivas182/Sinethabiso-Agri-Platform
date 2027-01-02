@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\Audiences;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\OwnFacts;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +22,9 @@ class DistributionServiceProvider extends ServiceProvider
         $this->app->scoped(Things::class);
     }
 
-    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, OwnFacts $own): void
     {
+        $own->tell('distribution', 'plants', '/my/seedlings', fn (string $farmer, string $language): array => $this->app->make(PhoneGiving::class)->told($farmer, $language));
         $phone = fn (): PhoneGiving => $this->app->make(PhoneGiving::class);
         foreach (['trip.load' => 'load', 'trip.give' => 'give', 'trip.stop' => 'stop', 'wish.add' => 'wish', 'wish.gone' => 'unwish', 'plants.planted' => 'planted', 'plants.died' => 'died'] as $kind => $about) {
             $parts->work('distribution', $kind, fn ($me, $data, $at) => $phone()->do($about, $me, $data, $at));

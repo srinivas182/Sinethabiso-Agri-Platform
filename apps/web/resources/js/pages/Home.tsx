@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Check, ChevronRight, LogOut, ShieldCheck } from 'lucide-react';
+import { Check, ChevronRight, LogOut, Mic, ShieldCheck } from 'lucide-react';
 import type { PictureName } from '@/art/art';
 import { SpeakButton } from '@/field/parts';
 import { Office } from '@/layouts/Office';
@@ -41,6 +41,17 @@ function FarmerHome({ name, area, pack }: { name: string; area: string; pack: Pa
 						say={modulesOn.includes('training') ? 'farmer.lessons.say' : 'farmer.soon'}
 					/>
 				</div>
+				{modulesOn.includes('ai-helper') && (
+					<Link
+						href="/my/ask"
+						className="mt-6 flex min-h-28 items-center gap-5 rounded-[32px] bg-beetroot px-5 text-[30px] font-bold text-white active:scale-[.98]"
+					>
+						<span className="grid size-20 flex-none place-items-center rounded-full bg-white text-beetroot">
+							<Mic size={50} strokeWidth={2.3} aria-hidden="true" />
+						</span>
+						{t('farmer.ask')}
+					</Link>
+				)}
 				{modulesOn.includes('training') ? (
 					<Link
 						href="/my/lessons"
@@ -145,9 +156,12 @@ const Door = ({
 	title: string;
 	text: string;
 }) => (
-	<Link href={href} className={`flex min-h-28 items-center gap-5 rounded-[28px] p-5 ${look}`}>
+	<Link
+		href={href}
+		className={`flex min-h-28 items-center gap-4 rounded-[28px] p-5 min-[380px]:gap-5 ${look}`}
+	>
 		<Picture name={picture} size={72} />
-		<span className="flex-1 leading-tight">
+		<span className="min-w-0 flex-1 leading-tight">
 			<strong className="block text-[28px]">{title}</strong>
 			<span className="text-lg">{text}</span>
 		</span>
@@ -174,7 +188,7 @@ export default function Home({ roles, words, pack }: Props) {
 					<p className="mt-2 text-lg">Ask your manager or the programme administrator to give you one.</p>
 				</div>
 			)}
-			<div className="mb-6 grid gap-4 empty:hidden sm:grid-cols-2">
+			<div className="mb-6 grid grid-cols-1 gap-4 empty:hidden sm:grid-cols-2">
 				{!!yes && (
 					<Door
 						href="/hq/yes"
@@ -193,6 +207,16 @@ export default function Home({ roles, words, pack }: Props) {
 						text="What waits, and whom to visit"
 					/>
 				)}
+				{modulesOn.includes('ai-helper') &&
+					may.some((one) => ['farmers.write', 'lessons.manage'].includes(one)) && (
+						<Door
+							href="/hq/questions"
+							picture="mic"
+							look="bg-beetroot-soft"
+							title="Questions"
+							text="What farmers ask you"
+						/>
+					)}
 				{modulesOn.includes('visits') && roles.length > 0 && (
 					<Door
 						href="/hq/jobs"

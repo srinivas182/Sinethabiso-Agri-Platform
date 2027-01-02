@@ -651,6 +651,36 @@ export const happenings: Record<
 	'contract.ended': { icon: FileText, look: 'bg-mist text-soil', text: (s) => `ended the contract ${s}` },
 	'offer.gift': { icon: Store, look: 'bg-water text-white', text: (s) => `gave to a charity: ${s}` },
 	'order.paid': { icon: Banknote, look: 'bg-spinach text-white', text: (s) => `paid the order ${s}` },
+	'question.replied': {
+		icon: Mic,
+		look: 'bg-beetroot text-white',
+		text: (s) => `answered a question in ${s}`,
+	},
+	'question.passed': {
+		icon: Mic,
+		look: 'bg-mist text-soil',
+		text: (s) => `asked an expert about a question in ${s}`,
+	},
+	'answer.proposed': {
+		icon: Mic,
+		look: 'bg-maize text-soil',
+		text: () => 'thinks that an answer is good for everybody',
+	},
+	'answer.opened': {
+		icon: Mic,
+		look: 'bg-spinach text-white',
+		text: (s) => `opened the answer to “${s}” for farmers`,
+	},
+	'answer.closed': {
+		icon: Mic,
+		look: 'bg-mist text-soil',
+		text: (s) => `keeps the answer to “${s}” away from farmers`,
+	},
+	'helper.set': {
+		icon: Mic,
+		look: 'bg-water text-white',
+		text: () => 'changed the settings of the AI helper',
+	},
 	'partner.added': {
 		icon: Plug,
 		look: 'bg-spinach text-white',

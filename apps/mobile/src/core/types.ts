@@ -1,3 +1,4 @@
+import type { AskWork, HelperNews, Questions } from './ask';
 import type { Bring, BringWork } from './bring';
 import type { CostNews, CostWork } from './costs';
 import type { FarmerPlants, PlantWork, Thing, Trip, TripWork } from './giving';
@@ -82,6 +83,7 @@ export type Work =
 	| BringWork
 	| PayWork
 	| CostWork
+	| AskWork
 	| YesWork
 	| PlantWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
@@ -410,6 +412,7 @@ export interface Lesson {
 	farms: string[];
 	months: number[];
 	minutes: number;
+	checkedBy?: string | null;
 	languages: string[];
 	files: LessonFile[];
 }
@@ -420,6 +423,7 @@ export interface Advice {
 	farms: string[];
 	months: number[];
 	lesson: string | null;
+	checkedBy?: string | null;
 	/** Null: every ward on this phone. */
 	wards: string[] | null;
 }
@@ -460,6 +464,9 @@ export interface News {
 	bring: Bring[];
 	things: Thing[];
 	costs: CostNews;
+	/** What the helper needs to answer without network. */
+	helper: HelperNews;
+	questions: Questions;
 	/** What waits for a yes of this person. */
 	yes: YesCard[];
 	/** This phone may ask about money. */

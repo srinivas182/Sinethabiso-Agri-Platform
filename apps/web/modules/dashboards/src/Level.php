@@ -46,6 +46,18 @@ class Level
         ];
     }
 
+    /** @return array<string, int|float> Only the kept counts, for one question */
+    public function numbers(Area $area): array
+    {
+        return $this->add($area)[$area->id] ?? [];
+    }
+
+    /** @return list<array<string, mixed>> The areas right below that need help, the worst first */
+    public function needHelp(Area $area): array
+    {
+        return array_values(array_filter($this->children($area), fn (array $one): bool => $one['state'] === 'bad'));
+    }
+
     /**
      * The numbers of an area, or of each area right below it.
      *

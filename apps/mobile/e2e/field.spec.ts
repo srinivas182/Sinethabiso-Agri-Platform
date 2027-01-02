@@ -1213,3 +1213,72 @@ test('a manager says yes without network, and only after looking at the photo', 
 	expect(problems).toEqual([]);
 	await context.close();
 });
+
+test('an officer asks and answers by voice, without network', async ({ browser }, info) => {
+	test.setTimeout(120_000);
+	const at = info.project.name;
+	const problems: string[] = [];
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	// A phone with ears. The test decides what was said.
+	await context.addInitScript(() => {
+		class Ears extends EventTarget {
+			lang = '';
+			start() {
+				setTimeout(() => this.dispatchEvent(new Event('start')), 20);
+				setTimeout(() => {
+					const one = Object.assign([{ transcript: 'How do I keep eggs clean?', confidence: 0.9 }], {
+						isFinal: true,
+					});
+					this.dispatchEvent(Object.assign(new Event('result'), { results: [one], resultIndex: 0 }));
+					setTimeout(() => this.dispatchEvent(new Event('end')), 1200);
+				}, 200);
+			}
+			stop() {}
+			abort() {}
+		}
+		Object.assign(window, { SpeechRecognition: Ears, webkitSpeechRecognition: Ears });
+	});
+	const page = await context.newPage();
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0049');
+	await expect(page.getByRole('button', { name: /questions? for you/ })).toBeVisible();
+	await easy(page, 'ask-home', at);
+	await context.setOffline(true);
+	await press(page, /questions? for you/);
+	await easy(page, 'ask', at);
+
+	await press(page, 'Press and speak');
+	await expect(page.getByText('We keep no recording.')).toBeVisible();
+	await easy(page, 'ask-may', at);
+	await press(page, 'Yes, listen');
+	await expect(page.getByText('Keep the eggs in a cool place, out of the sun.')).toBeVisible();
+	await expect(page.getByText('From: Clean eggs sell better. Checked by Demo.')).toBeVisible();
+	await easy(page, 'ask-answer', at);
+
+	await press(page, 'Write it');
+	await page.getByLabel('Your question').fill(`Which medicine for a goat? ${at}`);
+	await press(page, 'Ask this');
+	await expect(page.getByText('Nobody may guess about this. An expert gets your question.')).toBeVisible();
+	await expect(page.getByText('Nobody may guess about this. An expert gets your question.')).toBeInViewport();
+	await expect(page.getByText('On its way')).toBeVisible();
+	await easy(page, 'ask-person', at);
+
+	const open = page.getByRole('button', { name: / asks: / });
+	const before = await open.count();
+	await open.first().click();
+	await press(page, 'Answer');
+	await expect(page.getByText('Write your answer.')).toBeVisible();
+	await page.getByLabel('Your answer').fill('I come on Friday and look with you.');
+	await easy(page, 'ask-reply', at);
+	await press(page, 'Answer');
+	await expect(open).toHaveCount(before - 1);
+
+	await context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+	await press(page, 'Back');
+	await press(page, /^Ask|questions? for you/);
+	await expect(page.getByText('An expert has it').first()).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+	await context.close();
+});

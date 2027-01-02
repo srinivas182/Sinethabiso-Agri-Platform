@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\AiHelper;
 use Modules\Alerts;
 use Modules\Approvals;
 use Modules\Budgets;
@@ -198,12 +199,52 @@ class MakeDemo extends Command
         if (! $modules->isOn('approvals')) {
             $modules->switch('approvals', true);
         }
+        if (! $modules->isOn('ai-helper')) {
+            $modules->switch('ai-helper', true);
+            app(Settings::class)->put('helper.example', true);
+        }
+        $this->helper($places['ward']);
         $this->audit($places['region'], $places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    /** Farmers asked, the helper found some answers, and two wait for a person. */
+    private function helper(Area $ward): void
+    {
+        if (AiHelper\Question::query()->exists()) {
+            return;
+        }
+        $helper = app(AiHelper\Helper::class);
+        $sipho = User::where('email', 'field-officer@example.com')->sole();
+        $khanya = User::firstOrCreate(['email' => 'ninth-officer@example.com'], ['name' => 'Khanya', 'phone' => '+27820000049', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $khanya->id, 'role' => 'field-officer', 'area_id' => $ward->id]);
+        $ask = function (string $name, string $words, int $hours, bool $voice = true) use ($helper, $ward): AiHelper\Question {
+            $farmer = Farmer::with('user')->where('name', $name)->sole();
+            $who = $farmer->user ?? User::firstOrCreate(['email' => Str::slug($name).'@example.com'], ['name' => $name, 'password' => self::PASSWORD]);
+            $one = $helper->ask($who, $farmer, $ward, ['words' => $words, 'voice' => $voice, 'channel' => 'web']);
+            $helper->think($one, true);
+            DB::table('helper_questions')->where('id', $one->id)->update(['created_at' => now()->subHours($hours)]);
+
+            return AiHelper\Question::findOrFail($one->id);
+        };
+        foreach ([['Gogo Maseko', 'How do I keep eggs clean?', 50, true], ['Zanele Khumalo', 'How deep does the seed of maize go?', 47, true], ['Nomsa Dlamini', 'My birds pant in the sun', 30, true], ['Jabu Ndlovu', 'When can I plant spinach?', 28, null], ['Bheki Mthembu', 'Fish come to the top of the pond', 27, null], ['Gogo Maseko', 'How often must I fetch the eggs?', 26, true]] as [$name, $words, $hours, $good]) {
+            $one = $ask($name, $words, $hours);
+            if ($good !== null) {
+                $helper->helped($one, $good);
+            }
+        }
+        $goats = $ask('Jabu Ndlovu', 'What do goats eat in winter?', 46);
+        $helper->reply($sipho, $goats, 'Hay, dry leaves and branches. Give clean water, and keep the feed dry.');
+        $ducks = $ask('Nomsa Dlamini', 'May ducks and hens live together?', 44);
+        $helper->reply($sipho, $ducks, 'Better not. Ducks make the floor wet, and a wet floor makes hens sick.');
+        AiHelper\Answer::create(['question' => ['en' => 'May ducks and hens live together?'], 'text' => ['en' => 'Better not. Ducks make the floor wet, and hens need a dry floor.'], 'picture' => 'duck', 'from_question' => $ducks->id, 'made_by' => $sipho->name, 'made_by_id' => $sipho->id, 'area_id' => Area::nation()->id, 'area_path' => Area::nation()->path, 'published_at' => now(), 'checked_by' => 'Demo']);
+        AiHelper\Answer::create(['question' => ['en' => 'What do goats eat in winter?'], 'text' => ['en' => 'Hay, dry leaves and branches. Give clean water, and keep the feed dry.'], 'picture' => 'goat', 'from_question' => $goats->id, 'made_by' => $sipho->name, 'made_by_id' => $sipho->id, 'area_id' => Area::nation()->id, 'area_path' => Area::nation()->path]);
+        $ask('Zanele Khumalo', 'My chickens are sick. Which medicine must I give?', 5);
+        $ask('Bheki Mthembu', 'Can I keep bees next to the pond?', 3, false);
     }
 
     /** Five buyers, food from two regions, cars, bills, and some months before. */

@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Modules\Crops\Crop;
 use Modules\Farmers\Farmer;
 
 /** What the field app sends and gets: the day of a driver, and the plants of a farmer. */
@@ -163,6 +164,26 @@ class PhoneGiving
         }
 
         return $all;
+    }
+
+    /**
+     * What a farmer hears who asks about seedlings: what comes, when and where.
+     *
+     * @return list<array{picture: string, key: string, blanks: array<string, string>}>
+     */
+    public function told(string $farmer, string $language): array
+    {
+        $names = Crop::query()->pluck('name', 'id');
+        $lines = [];
+        foreach ($this->of([$farmer])[$farmer]['plants'] ?? [] as $one) {
+            if ($one['state'] === 'set' && ! $one['stopped'] && count($lines) < 2) {
+                $name = $names[substr($one['thing'], 5)][$language] ?? $one['name'];
+                $day = $one['day'] === null ? null : Carbon::parse($one['day'])->locale($language)->isoFormat('dddd D MMMM').($one['time'] === null ? '' : ", {$one['time']}");
+                $lines[] = ['picture' => $one['picture'], 'key' => $day === null ? 'farmer.ask.plants-wait' : 'farmer.ask.plants-come', 'blanks' => ['n' => (string) $one['amount'], 'name' => $name, 'day' => (string) $day, 'place' => (string) $one['place']]];
+            }
+        }
+
+        return $lines;
     }
 
     /** @return array<string, mixed> */
