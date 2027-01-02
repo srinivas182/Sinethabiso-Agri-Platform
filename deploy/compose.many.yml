@@ -31,9 +31,9 @@ services:
     <<: *app
     command: worker
     stop_grace_period: 60s
-    healthcheck: { disable: true } # It opens no page. The page Health sees if it works
+    healthcheck: { test: ["CMD-SHELL", "grep -q artisan /proc/1/cmdline"], interval: 10s, timeout: 5s, retries: 3 } # It opens no page. The page Health sees if it works
     deploy: { replicas: 2 }
-  clock: { <<: *app, command: clock, healthcheck: { disable: true } }
+  clock: { <<: *app, command: clock, healthcheck: { test: ["CMD-SHELL", "grep -q artisan /proc/1/cmdline"], interval: 10s, timeout: 5s, retries: 3 } }
   db:
     image: postgres:18-alpine
     restart: unless-stopped

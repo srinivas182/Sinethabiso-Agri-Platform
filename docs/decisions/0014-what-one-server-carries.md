@@ -4,9 +4,27 @@
 
 **Measured, and where.** One computer with two processors held the web server, the database and the visitors at the same time. A million invented farmers, two thousand wards, a million weighings. So these numbers are low for a real server, and they say nothing about a network.
 
-MEASURED
+| | Built new for each page | In memory |
+|---|---|---|
+| Calls in a second, 64 visitors without a pause | 36 | 74 |
+| The same with 16, and with 200 | | 72 and 76 |
+| One visitor alone: pages of a farmer | 19 to 33 ms | 6 to 12 ms |
+| One visitor alone: a phone sends five weighings | 51 ms | 31 to 33 ms |
+| One visitor alone: a phone asks what is new | 46 ms | 25 ms |
+| One visitor alone: the nation with a million farmers | | 31 ms |
+| Memory of the web server | 154 to 189 MB | 199 to 291 MB |
 
-**Worked out, and not measured.** WORKED
+With 200 visitors who never pause, a page took 2.6 seconds in the middle, and no call failed. All jobs of the night for a million farmers took 45 seconds.
+
+**Worked out, and not measured.** One call costs about 27 thousandths of a second of one processor, with the database and the visitors in it. We say that somebody who uses the platform asks for something every 30 seconds, and that a server should be busy for 60 percent at most.
+
+| People at the same time | What it needs |
+|---|---|
+| 1,300 | The small test server, 2 processors |
+| 5,000 | One server with 8 processors |
+| 100,000 | 3,300 calls in a second, about 150 processors together: for example twelve web servers with 8 processors, a database with 32 and two copies, and workers of their own |
+
+If people ask every ten seconds, it is three times as much. If a million farmers look at their money in the same hour, that is about 1,000 calls in a second, when each opens three or four pages. Only a test with a real network, real servers and as many visitors proves it, and the database is the place to look at first. Before a customer that large starts, that test is a must.
 
 **Several web servers.** They keep nothing, so three stand behind a front that leaves out who does not answer. Sign-in and cache are in Redis, photos in storage that speaks S3. The checks on GitHub play it with real containers: one dies, a new version comes, a broken one goes back, and four visitors look at pages the whole time.
 

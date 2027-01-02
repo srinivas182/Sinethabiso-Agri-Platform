@@ -22,7 +22,11 @@ export default function Health({ checks, places, version, build }: Props) {
 
 	return (
 		<Office
-			title={broken.length === 0 ? 'All parts work' : `${broken.length} of ${checks.length} need help`}
+			title={
+				broken.length === 0
+					? 'All parts work'
+					: `${broken.length} of ${checks.length} ${broken.length === 1 ? 'needs' : 'need'} help`
+			}
 			lead="We looked just now. Every ten minutes the platform looks by itself, and writes to the owner when something stays wrong."
 		>
 			<ul aria-label="Parts" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -61,12 +65,12 @@ export default function Health({ checks, places, version, build }: Props) {
 			{(places.faults.length > 0 || places.slow.length > 0) && (
 				<section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
 					{places.faults.length > 0 && (
-						<div>
+						<div className="min-w-0">
 							<h2 className="mb-3 text-2xl">Where faults happened</h2>
-							<ul aria-label="Faults" className="grid gap-2">
+							<ul aria-label="Faults" className="grid grid-cols-1 gap-2">
 								{places.faults.map((one) => (
 									<li key={one.place} className="rounded-2xl bg-mist p-4 text-lg leading-snug">
-										<strong className="block break-words">{one.place}</strong>
+										<strong className="block [overflow-wrap:anywhere]">{one.place}</strong>
 										{`${one.n} ${one.n === 1 ? 'time' : 'times'}, last ${ago(one.at)}`}
 									</li>
 								))}
@@ -74,12 +78,12 @@ export default function Health({ checks, places, version, build }: Props) {
 						</div>
 					)}
 					{places.slow.length > 0 && (
-						<div>
+						<div className="min-w-0">
 							<h2 className="mb-3 text-2xl">Slow pages</h2>
-							<ul aria-label="Slow pages" className="grid gap-2">
+							<ul aria-label="Slow pages" className="grid grid-cols-1 gap-2">
 								{places.slow.map((one) => (
 									<li key={one.place} className="rounded-2xl bg-mist p-4 text-lg leading-snug">
-										<strong className="block break-words">{one.place}</strong>
+										<strong className="block [overflow-wrap:anywhere]">{one.place}</strong>
 										{`${one.n} ${one.n === 1 ? 'time' : 'times'}, up to ${(one.ms / 1000).toFixed(1)} seconds`}
 									</li>
 								))}
