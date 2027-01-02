@@ -15,10 +15,10 @@ class PartnersServiceProvider extends ServiceProvider
 {
     public function boot(AlertParts $alerts): void
     {
-        $on = fn (): bool => $this->app->make(ModuleManager::class)->isOn('partners');
+        $on = fn (): bool => app(ModuleManager::class)->isOn('partners');
         Event::listen(Moved::class, function (Moved $one) use ($on): void {
             if ($on()) {
-                $this->app->make(Outbox::class)->write($one);
+                app(Outbox::class)->write($one);
             }
         });
         $alerts->find('partners', function (): iterable {
@@ -27,9 +27,9 @@ class PartnersServiceProvider extends ServiceProvider
             }
         });
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) use ($on): void {
-            $schedule->call(fn () => $this->app->make(Outbox::class)->due())->name('partner-sends')->everyMinute()->when($on)->onOneServer()->withoutOverlapping();
-            $schedule->call(fn () => $this->app->make(Outbox::class)->eraseOld())->name('partner-old')->dailyAt('02:10')->onOneServer();
-            $schedule->call(fn () => $this->app->make(MonthParts::class)->prepare('partner_calls'))->name('partner-call-parts')->daily()->onOneServer();
+            $schedule->call(fn () => app(Outbox::class)->due())->name('partner-sends')->everyMinute()->when($on)->onOneServer()->withoutOverlapping();
+            $schedule->call(fn () => app(Outbox::class)->eraseOld())->name('partner-old')->dailyAt('02:10')->onOneServer();
+            $schedule->call(fn () => app(MonthParts::class)->prepare('partner_calls'))->name('partner-call-parts')->daily()->onOneServer();
         });
     }
 }

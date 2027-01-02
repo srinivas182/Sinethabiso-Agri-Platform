@@ -31,7 +31,7 @@ class DashboardsServiceProvider extends ServiceProvider
             return $open === 0 ? [] : [['key' => 'consent', 'picture' => 'mic', 'tone' => 'good', 'title' => $open === 1 ? 'One farmer was not asked everything' : "{$open} farmers were not asked everything", 'text' => 'Photo, place, messages and sharing', 'href' => "/hq/farmers?show=ask&area={$ward->id}"]];
         });
 
-        $alerts->find('dashboards', fn (): iterable => $this->app->make(FindWrong::class)->all());
+        $alerts->find('dashboards', fn (): iterable => app(FindWrong::class)->all());
 
         // Every ward once an hour. Who looks at one ward gets it counted at that moment.
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->job(new CountWard)->hourlyAt(25)->onOneServer());

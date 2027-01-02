@@ -785,6 +785,16 @@ export const happenings: Record<
 		look: 'bg-water text-white',
 		text: (s) => `changed who gets version ${s}`,
 	},
+	'person.new-browser': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `signed in from a new computer or phone, ${s}`,
+	},
+	'person.tries': {
+		icon: ShieldCheck,
+		look: 'bg-tomato text-white',
+		text: (s) => `somebody typed a wrong password for ${s} many times`,
+	},
 	'question.replied': {
 		icon: Mic,
 		look: 'bg-beetroot text-white',

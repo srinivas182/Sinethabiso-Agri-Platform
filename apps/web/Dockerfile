@@ -27,7 +27,7 @@ RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/fra
 	&& chown -R tshala:tshala storage bootstrap/cache /data/caddy /config/caddy \
 	&& setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp
 ARG APP_BUILD=local
-ENV APP_BUILD=$APP_BUILD
+ENV APP_BUILD=$APP_BUILD OCTANE_SERVER=frankenphp MAX_REQUESTS=1000
 USER tshala
 ENTRYPOINT ["/app/docker/start.sh"]
 CMD ["web"]

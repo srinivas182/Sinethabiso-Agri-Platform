@@ -14,7 +14,7 @@ say "Three packages: two good ones, and one without its front door"
 docker run -d --name registry -p 5000:5000 registry:2 >/dev/null
 cd "$work"
 printf 'FROM tshala:check\nENV APP_BUILD=two\n' > two
-printf 'FROM tshala:check\nENV APP_BUILD=three\nUSER root\nRUN rm /app/public/index.php\nUSER tshala\n' > three
+printf 'FROM tshala:check\nENV APP_BUILD=three\nUSER root\nRUN rm /app/public/frankenphp-worker.php\nUSER tshala\n' > three
 docker tag tshala:check localhost:5000/tshala:check
 for n in two three; do docker buildx build --builder default -q -t "localhost:5000/tshala:$n" -f $n . >/dev/null; done
 declare -A image

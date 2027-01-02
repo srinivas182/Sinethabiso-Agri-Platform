@@ -6,6 +6,7 @@ use App\Platform\Brand\Brand;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\Modules\ModuleRegistry;
 use App\Platform\People\Access;
+use App\Platform\Screens\Badges;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Inertia\Middleware;
@@ -18,6 +19,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            ...app(Badges::class)->all(),
             'customer' => config('tshala.customer'),
             'brand' => fn () => Arr::only(app(Brand::class)->get(), ['name', 'logo']),
             'me' => fn () => $request->user()?->only(['name', 'email', 'is_owner', 'language']),

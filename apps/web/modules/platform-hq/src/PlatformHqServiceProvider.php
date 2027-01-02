@@ -14,8 +14,8 @@ class PlatformHqServiceProvider extends ServiceProvider
     {
         $this->commands([HqCommand::class]);
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->call(function (): void {
-            if ($this->app->make(ModuleManager::class)->isOn('platform-hq')) {
-                $this->app->make(Customers::class)->watch($this->app->make(Mail::class), $this->app->make(Brand::class));
+            if (app(ModuleManager::class)->isOn('platform-hq')) {
+                app(Customers::class)->watch(app(Mail::class), app(Brand::class));
             }
         })->name('platform-watch')->everyTenMinutes()->onOneServer());
     }

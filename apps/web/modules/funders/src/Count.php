@@ -2,10 +2,10 @@
 
 namespace Modules\Funders;
 
+use App\Platform\Database\Copy;
 use App\Platform\Field\Produce;
 use App\Platform\Modules\ModuleManager;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /** Adds up a programme, and hides every group that is so small that somebody could guess who it is. */
 class Count
@@ -30,7 +30,7 @@ class Count
     {
         [$in, $with] = $this->in($paths);
         $learned = $this->modules->isOn('training') ? 'EXISTS (SELECT 1 FROM farmer_lessons l WHERE l.farmer_id = f.id AND coalesce(l.came_at, l.passed_at) IS NOT NULL)' : 'false';
-        $rows = DB::select("SELECT split_part(f.area_path, '/', 4) AS region, count(*) AS farmers, count(f.sex) AS sexes, count(*) FILTER (WHERE f.sex = 'woman') AS women, count(f.born) AS ages, count(*) FILTER (WHERE f.born > ?) AS young,
+        $rows = Copy::db()->select("SELECT split_part(f.area_path, '/', 4) AS region, count(*) AS farmers, count(f.sex) AS sexes, count(*) FILTER (WHERE f.sex = 'woman') AS women, count(f.born) AS ages, count(*) FILTER (WHERE f.born > ?) AS young,
             count(*) FILTER (WHERE {$learned}) AS trained, sum(1 + greatest(coalesce(f.adults, 1) - 1, 0) + coalesce(f.children, 0)) AS people
             FROM farmers f WHERE {$in} AND f.left_at IS NULL AND f.merged_into IS NULL AND f.created_at < ? GROUP BY 1", [today()->year - 35, ...$with, $until->copy()->addDay()]);
         $all = ['farmers' => 0, 'sexes' => 0, 'women' => 0, 'ages' => 0, 'young' => 0, 'trained' => 0, 'people' => 0];
@@ -41,7 +41,7 @@ class Count
             }
             $regions[$row->region] = (int) $row->farmers;
         }
-        $names = DB::table('areas')->whereIn('id', array_filter(array_keys($regions)))->pluck('name', 'id');
+        $names = Copy::db()->table('areas')->whereIn('id', array_filter(array_keys($regions)))->pluck('name', 'id');
         $shown = self::hide($regions);
 
         return [
@@ -102,7 +102,7 @@ class Count
         // Eggs are pieces, and pieces are no kilos.
         $kilos = array_values(array_map(fn (array $one): string => $one['key'], array_filter($this->produce->all(), fn (array $one): bool => $one['unit'] === 'kg')));
         [$in, $with] = $this->in($paths, 'w');
-        $sums = collect(DB::select("SELECT to_char(month, 'YYYY-MM') AS month, sum(amount)::float AS kg FROM ward_month_weights w WHERE {$in} AND month >= ? AND month <= ? AND product = ANY(?) GROUP BY 1", [...$with, $from->copy()->startOfMonth()->toDateString(), $until->toDateString(), '{'.implode(',', array_map(fn (string $one): string => '"'.$one.'"', $kilos)).'}']))->pluck('kg', 'month');
+        $sums = collect(Copy::db()->select("SELECT to_char(month, 'YYYY-MM') AS month, sum(amount)::float AS kg FROM ward_month_weights w WHERE {$in} AND month >= ? AND month <= ? AND product = ANY(?) GROUP BY 1", [...$with, $from->copy()->startOfMonth()->toDateString(), $until->toDateString(), '{'.implode(',', array_map(fn (string $one): string => '"'.$one.'"', $kilos)).'}']))->pluck('kg', 'month');
         $months = [];
         for ($month = $from->copy()->startOfMonth(); $month->lte($until) && count($months) < 60; $month = $month->copy()->addMonth()) {
             $months[] = ['month' => $month->format('Y-m'), 'kg' => round((float) ($sums[$month->format('Y-m')] ?? 0))];
@@ -116,7 +116,7 @@ class Count
     {
         [$in, $with] = $this->in($paths, 'p');
 
-        return (int) round((int) DB::scalar("SELECT coalesce(sum(net), 0) FROM payments p WHERE {$in} AND state = 'paid' AND made_on >= ? AND made_on <= ?", [...$with, $from->toDateString(), $until->toDateString()]) / 100);
+        return (int) round((int) Copy::db()->scalar("SELECT coalesce(sum(net), 0) FROM payments p WHERE {$in} AND state = 'paid' AND made_on >= ? AND made_on <= ?", [...$with, $from->toDateString(), $until->toDateString()]) / 100);
     }
 
     /**

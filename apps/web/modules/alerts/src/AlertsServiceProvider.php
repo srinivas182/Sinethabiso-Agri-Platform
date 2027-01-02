@@ -4,19 +4,19 @@ namespace Modules\Alerts;
 
 use App\Platform\Field\AlertParts;
 use App\Platform\Modules\ModuleManager;
+use App\Platform\Screens\Badges;
 use App\Platform\Settings\Settings;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
 
 class AlertsServiceProvider extends ServiceProvider
 {
     public function boot(AlertParts $alerts): void
     {
         // The bell on every page of the office.
-        Inertia::share('bell', fn (): ?int => ($me = request()->user()) === null || ! $this->app->make(ModuleManager::class)->isOn('alerts') ? null : Alert::query()->openFor($me)->whereNull('seen_at')->count());
+        app(Badges::class)->add('bell', fn (): ?int => ($me = request()->user()) === null || ! app(ModuleManager::class)->isOn('alerts') ? null : Alert::query()->openFor($me)->whereNull('seen_at')->count());
 
         $alerts->find('alerts', fn (): iterable => $this->missing());
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
@@ -35,7 +35,7 @@ class AlertsServiceProvider extends ServiceProvider
      */
     private function missing(): iterable
     {
-        $since = $this->app->make(Settings::class)->get('reports.since');
+        $since = app(Settings::class)->get('reports.since');
         $week = Reports::week()->toDateString();
         $day = Reports::now()->dayOfWeekIso;
         if ($since === null || $week < $since || $day < 2) {

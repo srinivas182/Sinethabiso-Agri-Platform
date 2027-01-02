@@ -10,9 +10,9 @@ use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use App\Platform\People\Nearest;
 use App\Platform\People\StandIn;
+use App\Platform\Screens\Badges;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
 
 class ApprovalsServiceProvider extends ServiceProvider
 {
@@ -23,14 +23,14 @@ class ApprovalsServiceProvider extends ServiceProvider
         $odd->find('approvals', fn (): iterable => FindOdd::habits(Area::nation()->id));
         $alerts->find('approvals', fn (): iterable => $this->alerts());
         $parts->worker('approvals', 'costs.agree');
-        $parts->work('approvals', 'yes.say', fn ($me, $data) => $this->app->make(PhoneYes::class)->say($me, $data));
-        $parts->news('approvals', 'yes', fn ($me) => $this->app->make(PhoneYes::class)->news($me));
+        $parts->work('approvals', 'yes.say', fn ($me, $data) => app(PhoneYes::class)->say($me, $data));
+        $parts->news('approvals', 'yes', fn ($me) => app(PhoneYes::class)->news($me));
         // The number beside "Waits for you", on every page of the office.
-        Inertia::share('yes', function () {
+        app(Badges::class)->add('yes', function () {
             $me = request()->user();
 
-            return $me === null || ! $me->is_staff || ! $this->app->make(ModuleManager::class)->isOn('approvals') ? null
-                : array_sum($this->app->make(YesParts::class)->counts($me)) + Point::query()->where('to_id', $me->id)->where('state', 'asked')->count();
+            return $me === null || ! $me->is_staff || ! app(ModuleManager::class)->isOn('approvals') ? null
+                : array_sum(app(YesParts::class)->counts($me)) + Point::query()->where('to_id', $me->id)->where('state', 'asked')->count();
         });
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->job(new FindOdd)->dailyAt('02:40')->timezone((string) config('tshala.zone'))->onOneServer();
@@ -40,10 +40,10 @@ class ApprovalsServiceProvider extends ServiceProvider
     /** @return iterable<array<string, mixed>> */
     private function alerts(): iterable
     {
-        $hours = $this->app->make(Nearest::class)->hours();
+        $hours = app(Nearest::class)->hours();
         $nation = Area::nation()->id;
-        $names = array_column($this->app->make(YesParts::class)->names(), 'name', 'kind');
-        foreach ($this->app->make(YesParts::class)->on() as $kind => $one) {
+        $names = array_column(app(YesParts::class)->names(), 'name', 'kind');
+        foreach (app(YesParts::class)->on() as $kind => $one) {
             foreach ($one->late(now()->subHours($hours)) as $late) {
                 $what = $late['n'] === 1 ? 'One thing waits' : "{$late['n']} things wait";
                 yield ['key' => "late:{$kind}:{$late['area']}", 'kind' => 'yes', 'area' => $late['area'], 'tone' => 'bad', 'picture' => 'phone', 'title' => "{$what} too long for your yes: {$names[$kind]}.", 'text' => "Longer than {$hours} hours", 'href' => "/hq/yes?kind={$kind}", 'right' => $late['right']];

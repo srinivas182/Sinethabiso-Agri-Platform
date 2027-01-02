@@ -8,6 +8,7 @@ use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
 use App\Platform\People\Phone;
 use App\Platform\People\Roles;
+use App\Platform\Safety\SignInWatch;
 use App\Platform\SignIn\PhoneCodes;
 use App\Platform\SignIn\SecondStep;
 use App\Platform\SignIn\SendCode;
@@ -33,6 +34,7 @@ class SignInController
         private readonly SecondStep $second,
         private readonly Languages $languages,
         private readonly History $history,
+        private readonly SignInWatch $watch,
     ) {}
 
     public function show(Request $request): Response
@@ -137,6 +139,9 @@ class SignInController
             foreach ([...array_keys($own), $this->addressKey($request)] as $key) {
                 RateLimiter::hit($key, 300);
             }
+            if (RateLimiter::attempts('sign-in:'.sha1($email)) === 20) {
+                $this->watch->triedTooOften($person);
+            }
             throw ValidationException::withMessages(['email' => 'farmer.signin.password.problem']);
         }
         foreach (array_keys($own) as $key) {
@@ -196,6 +201,7 @@ class SignInController
         $request->session()->forget('sign-in');
         $request->session()->regenerate();
         $request->session()->put('signed_in_at', now()->getTimestamp());
+        $this->watch->entered($request, $person);
         $person->forceFill(['last_sign_in_at' => now()])->save();
         $this->history->record('person.signed-in', 'person', $person->id, $person->name);
 

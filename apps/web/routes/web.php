@@ -77,6 +77,7 @@ Route::middleware('auth')->prefix('hq')->group(function (): void {
         Route::delete('/languages/{language}/voice', [LanguagesController::class, 'erase']);
     });
     Route::get('/health', [HealthController::class, 'show'])->middleware('may:health.see');
+    Route::inertia('/bad-days', 'hq/BadDays')->middleware('may:health.see');
     Route::get('/care', [CareController::class, 'show'])->middleware('may:health.see');
     Route::post('/care', [CareController::class, 'want'])->middleware('may:modules.manage');
 

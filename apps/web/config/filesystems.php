@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Photos of farmers never have an address of their own. Each one goes through a page that asks who looks.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

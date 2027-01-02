@@ -60,17 +60,23 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: composer install --no-interaction --prefer-dist && npm ci --no-audit --no-fund && npm run build
       - run: cp .env.example .env && sed -i 's/TSHALA_SECOND_STEP=true/TSHALA_SECOND_STEP=false/' .env && php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
+      - name: The same kind of server as in the package, with the program in memory
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/frankenphp" https://github.com/php/frankenphp/releases/download/v1.14.3/frankenphp-linux-x86_64
+          echo "74436f675fa6fc8a1b9d509b5bb0433e4ab910e03f1c794a18da1b14dc9576cd  $RUNNER_TEMP/frankenphp" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/frankenphp"
+          printf 'APP_ROOT=%s\nCADDY_MORE=admin off\nPHP_INI_SCAN_DIR=%s/docker\nOCTANE_SERVER=frankenphp\nMAX_REQUESTS=1000\n' "$PWD" "$PWD" >> "$GITHUB_ENV"
       - name: A second installation for our own team
         run: |
           PGPASSWORD=tshala createdb -h 127.0.0.1 -U tshala tshala_hq
           php artisan migrate --force && php artisan tshala:hq demo
-          PHP_CLI_SERVER_WORKERS=2 nohup php artisan serve --host=127.0.0.1 --port=8011 --no-reload > serve-hq.log 2>&1 &
+          SERVER_NAME=http://127.0.0.1:8011 WORKERS="num 2" nohup "$RUNNER_TEMP/frankenphp" run --config docker/Caddyfile > serve-hq.log 2>&1 &
         env: { DB_DATABASE: tshala_hq, CACHE_PREFIX: hq-, REDIS_PREFIX: hq-, SESSION_COOKIE: hq_session, APP_URL: "http://127.0.0.1:8011", TSHALA_CUSTOMER: "Our own team" }
       - run: npx playwright install --with-deps chromium
       - name: Look at every page
         run: |
           mkdir -p shots
-          PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=127.0.0.1 --port=8010 --no-reload > serve.log 2>&1 &
+          SERVER_NAME=http://127.0.0.1:8010 WORKERS="num 4" "$RUNNER_TEMP/frankenphp" run --config docker/Caddyfile > serve.log 2>&1 &
           php artisan queue:work --quiet > queue.log 2>&1 &
           sleep 3
           SHOTS=shots E2E_URL=http://127.0.0.1:8010 npx playwright test
@@ -82,10 +88,15 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: No key in any file, today or ever
+        run: python3 .github/no-keys.py
+        working-directory: .
       - run: shellcheck -S warning deploy/*.sh deploy/tshala apps/web/modules/platform-hq/install.sh
         working-directory: .
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - id: built
+        uses: docker/build-push-action@v6
         with: { context: apps/web, load: true, tags: "tshala:check", build-args: "APP_BUILD=check", cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: The finished package answers, like on a real server
         working-directory: deploy
@@ -106,6 +117,10 @@ jobs:
         working-directory: deploy
         env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }
         run: sudo apt-get install -yq age rclone jq >/dev/null && bash check.sh
+      - name: Three web servers, one dies, and a new version without a stop
+        if: always() && steps.built.outcome == 'success'
+        working-directory: deploy
+        run: bash check-many.sh
       - if: failure()
         working-directory: deploy
         env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }

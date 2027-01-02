@@ -1,0 +1,68 @@
+# Many servers, here on one machine so that it can be tried. For a large customer each block stands on machines of its own,
+# and the databases, the memory and the files are services of the provider. See docs/decisions/0014-what-one-server-carries.md
+# The settings stand in .env.many. Start:  docker compose -f compose.many.yml --env-file .env.many up -d --wait
+# A new version without a stop:  bash roll.sh IMAGE
+name: tshala-many
+x-app: &app
+  image: ${TSHALA_IMAGE:?}
+  restart: unless-stopped
+  env_file: .env.many
+  depends_on:
+    db: { condition: service_healthy }
+    memory: { condition: service_healthy }
+    files: { condition: service_healthy }
+x-web: &web
+  <<: *app
+  command: web
+  stop_grace_period: 30s
+  healthcheck: { test: ["CMD", "curl", "-fsS", "-m", "4", "http://localhost/status"], interval: 3s, timeout: 5s, retries: 20, start_period: 30s }
+services:
+  # Shares the visitors between the web servers, and leaves out who does not answer.
+  front:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["${HTTP_PORT:-80}:80", "${HTTPS_PORT:-443}:443"]
+    environment: { PUBLIC_NAME: "${PUBLIC_NAME:-localhost}" }
+    volumes: [./front.Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
+  web-a: { <<: *web }
+  web-b: { <<: *web }
+  web-c: { <<: *web }
+  worker:
+    <<: *app
+    command: worker
+    stop_grace_period: 60s
+    deploy: { replicas: 2 }
+  clock: { <<: *app, command: clock }
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_DB: tshala, POSTGRES_USER: tshala, POSTGRES_PASSWORD: "${DB_PASSWORD:?}", COPY_PASSWORD: "${COPY_PASSWORD:?}" }
+    command: ["postgres", "-c", "wal_level=replica", "-c", "max_wal_senders=5", "-c", "max_slot_wal_keep_size=4GB"]
+    volumes: [database:/var/lib/postgresql, ./copy-start.sh:/docker-entrypoint-initdb.d/copy.sh:ro]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U tshala -h 127.0.0.1"], interval: 5s, timeout: 3s, retries: 20 }
+  # Follows the first database. Only sums of a region or a nation are read here.
+  db-copy:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    user: postgres
+    environment: { PGPASSWORD: "${COPY_PASSWORD:?}" }
+    depends_on: { db: { condition: service_healthy } }
+    command: ["sh", "-c", "d=/var/lib/postgresql/copy; [ -s $$d/PG_VERSION ] || { rm -rf $$d; pg_basebackup -h db -U copy -D $$d -R -S one -X stream; } && exec postgres -D $$d"]
+    volumes: [copy:/var/lib/postgresql]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U tshala -h 127.0.0.1"], interval: 5s, timeout: 3s, retries: 30 }
+  memory:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?}", "--maxmemory-policy", "noeviction"]
+    environment: { REDIS_PASSWORD: "${REDIS_PASSWORD:?}" }
+    volumes: [memory:/data]
+    healthcheck: { test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"], interval: 5s, timeout: 3s, retries: 20 }
+  # Photos and papers for all web servers. Speaks the language of S3, like DigitalOcean Spaces.
+  files:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: ["server", "/data"]
+    environment: { MINIO_ROOT_USER: tshala, MINIO_ROOT_PASSWORD: "${FILES_PASSWORD:?}" }
+    volumes: [files:/data]
+    healthcheck: { test: ["CMD-SHELL", "mc ready local || curl -fsS http://localhost:9000/minio/health/live"], interval: 5s, timeout: 3s, retries: 20 }
+volumes: { certificates: {}, database: {}, copy: {}, memory: {}, files: {} }

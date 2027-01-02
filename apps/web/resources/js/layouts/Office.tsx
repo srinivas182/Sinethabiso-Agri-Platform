@@ -512,7 +512,14 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-spinach text-white',
 				may: 'health.see',
 			},
-			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white', may: 'health.see' },
+			{
+				href: '/hq/health',
+				also: '/hq/bad-days',
+				name: 'Health',
+				icon: Activity,
+				tile: 'bg-tomato text-white',
+				may: 'health.see',
+			},
 			{
 				href: '/hq/privacy',
 				name: 'Privacy',

@@ -56,13 +56,16 @@ class Bank
     /** All of it or nothing. Afterwards the file goes, because it holds the numbers of accounts. */
     public function read(BankFile $file): void
     {
-        $path = Storage::path((string) $file->path);
+        // The file may lie in a storage far away, and the reader needs it here.
+        $path = (string) tempnam(sys_get_temp_dir(), 'bank');
+        file_put_contents($path, Storage::readStream((string) $file->path) ?: '');
         try {
             DB::transaction(fn () => $this->take($file, $path));
             $this->fit($file->refresh());
         } catch (Wrong $wrong) {
             $file->update(['state' => 'failed', 'message' => $wrong->getMessage()]);
         } finally {
+            @unlink($path);
             Storage::delete((string) $file->path);
             $file->update(['path' => null]);
         }

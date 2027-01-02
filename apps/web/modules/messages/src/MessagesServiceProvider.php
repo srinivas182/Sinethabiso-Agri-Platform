@@ -18,7 +18,7 @@ class MessagesServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, AlertParts $alerts, YesParts $yes): void
     {
-        MyData::add($this->app->make(PersonData::class));
+        MyData::add(app(PersonData::class));
         $yes->add('messages', 'message', 'SMS to farmers', 'Another person who writes messages, in the area or above', AskMessages::class);
         $alerts->find('messages', function (): iterable {
             foreach (Message::query()->where('state', 'asks')->with('area')->limit(500)->get() as $one) {
@@ -31,7 +31,7 @@ class MessagesServiceProvider extends ServiceProvider
         // The page of a farmer, and the phone of an officer: what was she told?
         $parts->card('messages', 'heard', fn (string $farmer): array => $this->heard($farmer));
         $parts->news('messages', 'told', function ($me): array {
-            $paths = $this->app->make(Access::class)->where($me, 'farmers.write');
+            $paths = app(Access::class)->where($me, 'farmers.write');
             $list = $paths === [] ? [] : Message::query()->whereIn('state', ['sending', 'done'])->where('day', '>', now()->subDays(30)->toDateString())
                 // Also what went to the whole region or nation of this ward.
                 ->where(function ($query) use ($paths): void {
@@ -49,7 +49,7 @@ class MessagesServiceProvider extends ServiceProvider
             DB::table('message_replies')->where('farmer_id', $one->double->id)->update(['farmer_id' => $one->keep->id]);
         });
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->call(fn () => $this->app->make(MonthParts::class)->prepare('message_lines'))->name('message-parts')->daily()->onOneServer();
+            $schedule->call(fn () => app(MonthParts::class)->prepare('message_lines'))->name('message-parts')->daily()->onOneServer();
             $schedule->job(new RemindTraining)->dailyAt('10:00')->timezone((string) config('tshala.zone'))->onOneServer();
             // A job can be lost with a server. Whatever should go and does not move is woken up. Two jobs of one message do no harm.
             $schedule->call(function (): void {

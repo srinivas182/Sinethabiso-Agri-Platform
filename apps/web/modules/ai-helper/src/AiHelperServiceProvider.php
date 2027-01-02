@@ -28,13 +28,13 @@ class AiHelperServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, OwnFacts $own): void
     {
-        MyData::add($this->app->make(PersonData::class));
+        MyData::add(app(PersonData::class));
         $own->tell('ai-helper', 'officer', '/my/ask', function (string $farmer): array {
-            $one = $this->app->make(Helper::class)->officer((string) DB::table('farmers')->where('id', $farmer)->value('area_id'));
+            $one = app(Helper::class)->officer((string) DB::table('farmers')->where('id', $farmer)->value('area_id'));
 
             return $one === null ? [] : [['picture' => 'boots', 'key' => $one['phone'] === null ? 'farmer.ask.officer-name' : 'farmer.ask.officer-is', 'blanks' => ['name' => $one['name'], 'phone' => (string) $one['phone']]]];
         });
-        $phone = fn (): PhoneHelp => $this->app->make(PhoneHelp::class);
+        $phone = fn (): PhoneHelp => app(PhoneHelp::class);
         foreach (['ask.send' => 'send', 'ask.reply' => 'reply', 'ask.pass' => 'pass', 'ask.helped' => 'helped'] as $kind => $about) {
             $parts->work('ai-helper', $kind, fn ($me, $data) => $phone()->do($about, $me, $data));
         }
@@ -58,7 +58,7 @@ class AiHelperServiceProvider extends ServiceProvider
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => DB::table('helper_questions')->where('farmer_id', $one->double->id)->update(['farmer_id' => $one->keep->id]));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->call(fn () => $this->app->make(MonthParts::class)->prepare('helper_questions'))->name('helper-parts')->daily()->onOneServer();
+            $schedule->call(fn () => app(MonthParts::class)->prepare('helper_questions'))->name('helper-parts')->daily()->onOneServer();
             $schedule->call(fn () => self::forget())->name('helper-forget')->monthlyOn(2, '02:10')->onOneServer();
         });
     }

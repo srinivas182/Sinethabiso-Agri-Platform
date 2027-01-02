@@ -2,4 +2,5 @@
 .idea
 .vscode
 deploy/.env
+deploy/.env.many
 deploy/extensions

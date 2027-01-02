@@ -11,7 +11,7 @@ class LandingServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->app->make(FrontPage::class)->offer('landing', fn (Request $request) => $this->app->make(LandingController::class)->show($request));
+        app(FrontPage::class)->offer('landing', fn (Request $request) => app(LandingController::class)->show($request));
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(fn () => DemoRequest::eraseOld())->name('demo-requests-old')->daily()->onOneServer();
         });

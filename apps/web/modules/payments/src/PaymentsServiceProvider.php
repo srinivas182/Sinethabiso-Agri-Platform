@@ -38,9 +38,9 @@ class PaymentsServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks, YesParts $yes, ProofParts $proofs, OddParts $odd, OwnFacts $own, Numbers $asked): void
     {
-        $this->app->make(StartParts::class)->need('payments', 'prices', 'Prices for farmers', 'Two people agree to each price', '/hq/money/prices', 'you', fn (): bool => DB::table('prices')->where('state', 'agreed')->exists());
-        MyData::add($this->app->make(PersonData::class));
-        $own->tell('payments', 'money', '/my/money', fn (string $farmer, string $language): array => $this->app->make(Money::class)->told($farmer, $language));
+        app(StartParts::class)->need('payments', 'prices', 'Prices for farmers', 'Two people agree to each price', '/hq/money/prices', 'you', fn (): bool => DB::table('prices')->where('state', 'agreed')->exists());
+        MyData::add(app(PersonData::class));
+        $own->tell('payments', 'money', '/my/money', fn (string $farmer, string $language): array => app(Money::class)->told($farmer, $language));
         foreach (['owed' => ['Money for farmers, not paid yet', 'owe owed unpaid waiting', 'is for farmers in {area} and not paid yet.'], 'paid' => ['Paid this month', 'paid pay payments spent', 'was paid to farmers in {area} this month.']] as $key => [$name, $words, $says]) {
             $asked->add('payments', $key, $name, $words, 'payments.see', 'money', function (Area $area) use ($key, $says): array {
                 $cents = DB::table('ward_money')->where('area_path', 'like', $area->path.'%')->sum($key === 'owed' ? 'owed' : 'month');
@@ -53,34 +53,34 @@ class PaymentsServiceProvider extends ServiceProvider
         $yes->add('payments', 'price', 'Prices', 'The payment approver', AskPrices::class);
         $yes->add('payments', 'way', 'Bank details', 'The manager of the area, or the finance manager', AskWays::class);
         PaymentProof::add($proofs);
-        $odd->find('payments', fn (): iterable => $this->app->make(Odd::class)->find());
+        $odd->find('payments', fn (): iterable => app(Odd::class)->find());
         foreach (['pay.way' => 'way', 'pay.say' => 'say', 'pay.question' => 'question'] as $kind => $about) {
-            $parts->work('payments', $kind, fn ($me, $data) => $this->app->make(PhoneMoney::class)->do($about, $me, $data));
+            $parts->work('payments', $kind, fn ($me, $data) => app(PhoneMoney::class)->do($about, $me, $data));
         }
-        $parts->facts('payments', 'money', fn (array $farmers) => $this->app->make(Money::class)->of($farmers), Money::HELPERS);
-        $parts->card('payments', 'money', fn (string $farmer) => $this->app->make(Money::class)->of([$farmer])[$farmer] ?? null, Money::HELPERS);
+        $parts->facts('payments', 'money', fn (array $farmers) => app(Money::class)->of($farmers), Money::HELPERS);
+        $parts->card('payments', 'money', fn (string $farmer) => app(Money::class)->of([$farmer])[$farmer] ?? null, Money::HELPERS);
         // Tells the phone of an officer that it can ask about money.
         $parts->news('payments', 'money', function (User $me): array {
-            $on = $this->app->make(Access::class)->where($me, 'farmers.write') !== [] ? true : null;
+            $on = app(Access::class)->where($me, 'farmers.write') !== [] ? true : null;
 
             return [$on === true ? 'on' : 'no', fn () => $on];
         });
-        $produce->prices('payments', fn (): array => $this->app->make(Prices::class)->today());
+        $produce->prices('payments', fn (): array => app(Prices::class)->today());
         // The weight that somebody is paid for stays as it is.
         $locks->add('payments', function (Weighing $slip): ?string {
             return DB::table('paid_slips')->where('slip', $slip->number)->where('weighed_on', $slip->weighed_on->toDateString())->exists() ? 'The money for this slip is on its way or paid. Ask the finance manager.' : null;
         });
         $audiences->add('payments', 'payrun', fn ($query, string $id) => $query->whereIn('farmers.id', DB::table('payments')->where('run_id', $id)->where('state', 'paid')->select('farmer_id')));
         $audiences->add('payments', 'payway', fn ($query, string $id) => $query->whereIn('farmers.id', DB::table('pay_ways')->where('id', $id)->select('farmer_id')));
-        $wards->waits('payments', fn (User $me, Area $ward): array => $this->app->make(Warnings::class)->ward($me, $ward));
-        $alerts->find('payments', fn (): iterable => $this->app->make(Warnings::class)->find());
+        $wards->waits('payments', fn (User $me, Area $ward): array => app(Warnings::class)->ward($me, $ward));
+        $alerts->find('payments', fn (): iterable => app(Warnings::class)->find());
         Event::listen(Weighed::class, fn (Weighed $one) => CountMoney::dispatch($one->ward)->delay(30));
-        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Ways::class)->merge($one->double, $one->keep));
+        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => app(Ways::class)->merge($one->double, $one->keep));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(function (): void {
                 foreach (['payments', 'paid_slips'] as $table) {
-                    $this->app->make(MonthParts::class)->prepare($table);
+                    app(MonthParts::class)->prepare($table);
                 }
             })->name('payments-parts')->daily()->onOneServer();
             // A month or a price may have started.
