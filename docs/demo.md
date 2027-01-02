@@ -114,6 +114,17 @@ Use Chrome or an Android phone, and try the microphone once before.
 | Funder, `funder@example.com` | The results, then Print | Numbers for the board, and never a name |
 | Owner | Start: one question on a page, and what is still missing | This is how the next customer begins |
 
+## Many customers, in five minutes
+
+This is for our own team, and not for a customer. It is a second installation: make a database `tshala_hq`, and start the program with `DB_DATABASE=tshala_hq` and `CACHE_PREFIX=hq-` on another port. Then `php artisan migrate && php artisan tshala:hq demo`.
+
+| Who | Show | Say |
+|---|---|---|
+| Owner of HQ | Customers: three need us. Limpopo Fruit Programme | We see that a backup is old, and no farmer |
+| The same | New customer: a name, an address, and the line to paste | Minutes, and not weeks |
+| The same | Releases: test, a few, all | Nothing goes to everybody before others tried it |
+| Owner of a customer, `asha@example.com` in the first installation | Updates and backups: the practice, then Wait a week | Our backup was opened three days ago. And the customer chooses the hour |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.

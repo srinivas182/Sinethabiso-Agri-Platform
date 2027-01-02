@@ -34,7 +34,7 @@ One machine with two processors, one million farmers and 200,000 requests. Count
 ## Limits
 - **A lawyer has not read any of this.** The days, the years, the words of the notice and the four questions are our reading of the rules.
 - The privacy officer must be registered with the Information Regulator by the customer. We only keep the number.
-- Forgetting does not reach old backups. They end by themselves. How long we keep them is decided with the server.
+- Forgetting does not reach old backups. Since sprint 22 they end after eight weeks, and a restore forgets the same people again.
 - Outside services that already got something, like an SMS, are not told to erase it.
 - The question of a helper is not strong proof: somebody in the family may know the year of birth or the card.
 - Help pages are not in isiZulu yet. The words for "My data" are a draft in isiZulu.

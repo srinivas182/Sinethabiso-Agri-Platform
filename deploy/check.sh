@@ -3,9 +3,9 @@
 set -euo pipefail
 here="$(pwd)" work="$(mktemp -d)" green=/tmp/green
 say() { echo; echo "######## $*"; }
-hq() { docker compose exec -T web php artisan "$@"; }
+hq() { docker compose exec -T -e XDG_CONFIG_HOME=/tmp web php artisan "$@"; }
 care() { sudo env TSHALA_HOME=$green $green/tshala "$@"; }
-at() { sudo env TSHALA_IMAGE="$(sudo cat $green/current)" COMPOSE_PROJECT_NAME=green HTTP_PORT=28080 HTTPS_PORT=28443 docker compose --project-directory $green -f $green/compose.yml --env-file $green/.env exec -T web php artisan "$@"; }
+at() { sudo env TSHALA_IMAGE="$(sudo cat $green/current)" COMPOSE_PROJECT_NAME=green HTTP_PORT=28080 HTTPS_PORT=28443 docker compose --project-directory $green -f $green/compose.yml --env-file $green/.env exec -T -e XDG_CONFIG_HOME=/tmp web php artisan "$@"; }
 is() { [ "$1" = "$2" ] || { echo "WRONG, $3: \"$1\" and not \"$2\""; exit 1; }; echo "ok: $3"; }
 build() { curl -fsSk --resolve green.localhost:28443:127.0.0.1 https://green.localhost:28443/status | jq -r .build; }
 last() { sudo jq -r "$1" $green/state/last.json; }
