@@ -69,10 +69,14 @@ is "$(at tinker --execute 'echo Storage::get("photo.txt");' | tail -1 | tr -d '\
 
 say "A stolen main key"
 before="$(sudo grep '^APP_KEY=' $green/.env)"
-care new-key --yes
+# Something must be locked and sealed, or this proves nothing.
+at tinker --execute '$f = Modules\Farmers\Farmer::where("name", "Jabu")->sole(); $f->update(["id_number" => "8001015009087", "id_hash" => Modules\Farmers\IdNumber::hash("8001015009087")]); $s = app(App\Platform\History\Seals::class); $s->close(now()); $s->add();'
+care new-key --yes | tee "$work/moved"
+grep -q '^farmers: 1$' "$work/moved" && grep -qE '^history_seals: [1-9]' "$work/moved" || { echo "WRONG: nothing was locked again"; exit 1; }
 [ "$before" != "$(sudo grep '^APP_KEY=' $green/.env)" ] || { echo "WRONG: the key is the same"; exit 1; }
 is "$(sudo grep -c '^APP_PREVIOUS_KEYS=.' $green/.env || true)" 0 "the old key is gone"
 is "$(at tshala:proof | tail -1 | tr -d '\r' | jq -r '"\(.ok) \(.broken)"')" "true 0" "the history is whole with the new key"
+is "$(at tinker --execute 'echo Modules\Farmers\Farmer::where("id_hash", Modules\Farmers\IdNumber::hash("8001015009087"))->sole()->id_number;' | tail -1 | tr -d '\r')" 8001015009087 "the ID number is found and read with the new key"
 is "$(build)" two "the pages answer"
 
 say "The regular round finds nothing to do, and says hello"

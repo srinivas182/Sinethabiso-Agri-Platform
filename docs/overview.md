@@ -21,7 +21,7 @@
 ## Measured
 | What | Result |
 |---|---|
-| Server tests | 497 tests, each page with its lock, on PostgreSQL |
+| Server tests | 496 tests, each page with its lock, on PostgreSQL |
 | Browser tests | More than 300 runs on computer, tablet and a phone of 320 px, each with a look at contrast, size and words for people who cannot see |
 | One million invented farmers | All jobs of the night in 45 seconds, pages of a farmer in 6 to 12 ms on one machine |
 | One small computer | 74 calls in a second |
