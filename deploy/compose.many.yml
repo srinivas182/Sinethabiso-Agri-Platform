@@ -31,8 +31,9 @@ services:
     <<: *app
     command: worker
     stop_grace_period: 60s
+    healthcheck: { disable: true } # It opens no page. The page Health sees if it works
     deploy: { replicas: 2 }
-  clock: { <<: *app, command: clock }
+  clock: { <<: *app, command: clock, healthcheck: { disable: true } }
   db:
     image: postgres:18-alpine
     restart: unless-stopped
@@ -59,10 +60,10 @@ services:
     healthcheck: { test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"], interval: 5s, timeout: 3s, retries: 20 }
   # Photos and papers for all web servers. Speaks the language of S3, like DigitalOcean Spaces.
   files:
-    image: minio/minio:latest
+    image: versity/versitygw:v1.3.0
     restart: unless-stopped
-    command: ["server", "/data"]
-    environment: { MINIO_ROOT_USER: tshala, MINIO_ROOT_PASSWORD: "${FILES_PASSWORD:?}" }
+    command: ["--port", ":7070", "--health", "/health", "posix", "/data"]
+    environment: { ROOT_ACCESS_KEY: tshala, ROOT_SECRET_KEY: "${FILES_PASSWORD:?}" }
     volumes: [files:/data]
-    healthcheck: { test: ["CMD-SHELL", "mc ready local || curl -fsS http://localhost:9000/minio/health/live"], interval: 5s, timeout: 3s, retries: 20 }
+    healthcheck: { test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:7070/health"], interval: 5s, timeout: 3s, retries: 20 }
 volumes: { certificates: {}, database: {}, copy: {}, memory: {}, files: {} }

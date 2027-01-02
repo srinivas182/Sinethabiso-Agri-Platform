@@ -38,7 +38,7 @@ AWS_ACCESS_KEY_ID=tshala
 AWS_SECRET_ACCESS_KEY=check-files
 AWS_DEFAULT_REGION=us-east-1
 AWS_BUCKET=tshala
-AWS_ENDPOINT=http://files:9000
+AWS_ENDPOINT=http://files:7070
 AWS_USE_PATH_STYLE_ENDPOINT=true
 X
 end() {
@@ -51,7 +51,7 @@ trap end EXIT
 
 say "Start: front, three web servers, two workers, the clock, the database, its copy, the memory, the files"
 dc up -d --wait db memory files
-dc exec -T files sh -c 'mc alias set own http://localhost:9000 tshala check-files >/dev/null && mc mb -p own/tshala'
+dc exec -T files mkdir -p /data/tshala
 dc run --rm -T --no-deps web-a migrate --force >/dev/null
 dc up -d --wait
 for _ in $(seq 1 30); do curl -fsSk "$site/status" >/dev/null 2>&1 && break; sleep 1; done

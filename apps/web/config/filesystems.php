@@ -57,6 +57,8 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            // The whole place is closed. No file has a door of its own, so nobody must ask for it.
+            'retain_visibility' => false,
             'throw' => false,
             'report' => false,
         ],

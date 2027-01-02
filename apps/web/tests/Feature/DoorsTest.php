@@ -93,10 +93,12 @@ it('gives nobody the things of another ward', function (): void {
                     $query->where('area_path', $ward->path);
                 } elseif ($model instanceof Area) {
                     $query->whereKey($ward->id);
+                } elseif ($model instanceof User) {
+                    $query->whereIn('id', Assignment::where('area_id', $ward->id)->select('user_id'));
                 } elseif (Schema::hasColumn($table, 'farmer_id')) {
                     $query->whereIn('farmer_id', Farmer::where('area_id', $ward->id)->select('id'));
                 }
-                $things[$one->getName()] = $query->first();
+                $things[$one->getName()] = $query->orderBy($model->getKeyName())->first();
             }
         }
         // Without something of Ward 12 there is nothing to try. Words and numbers in an address are tried by the tests of their module.
