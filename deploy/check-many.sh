@@ -41,7 +41,13 @@ AWS_BUCKET=tshala
 AWS_ENDPOINT=http://files:9000
 AWS_USE_PATH_STYLE_ENDPOINT=true
 X
-trap 'code=$?; [ $code = 0 ] || { dc ps -a; dc logs --tail=40; }; dc down -v >/dev/null 2>&1; exit $code' EXIT
+end() {
+	local code=$?
+	[ "$code" = 0 ] || { dc ps -a; dc logs --tail=40; }
+	dc down -v >/dev/null 2>&1
+	exit "$code"
+}
+trap end EXIT
 
 say "Start: front, three web servers, two workers, the clock, the database, its copy, the memory, the files"
 dc up -d --wait db memory files
