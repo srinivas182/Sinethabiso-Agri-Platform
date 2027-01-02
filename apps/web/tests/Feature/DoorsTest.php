@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Modules\Farmers\Farmer;
 
 /** @return list<Door> */
@@ -70,6 +71,7 @@ it('gives nobody the things of another ward', function (): void {
 
     // Words that most forms take, so that the door says no and not the form.
     $form = ['yes' => true, 'why' => 'A reason', 'words' => 'Some words', 'reason' => 'A reason', 'answer' => 'An answer', 'note' => 'A note', 'name' => 'A name', 'kind' => 'other', 'day' => today()->toDateString(), 'what' => 'done', 'amount' => 1, 'number' => 1, 'code' => '123456', 'text' => 'Text'];
+    $people = Farmer::where('area_id', $ward->id)->pluck('name')->all();
     $tried = 0;
     $wrong = [];
     foreach (doors() as $door) {
@@ -82,6 +84,7 @@ it('gives nobody the things of another ward', function (): void {
         }
         [$class, $method] = explode('@', $action);
         $things = [];
+        $open = true;
         foreach ((new ReflectionMethod($class, $method))->getParameters() as $one) {
             $type = $one->getType();
             if ($type instanceof ReflectionNamedType && in_array($one->getName(), $door->parameterNames(), true) && is_subclass_of($type->getName(), Model::class)) {
@@ -98,6 +101,7 @@ it('gives nobody the things of another ward', function (): void {
                 } elseif (Schema::hasColumn($table, 'farmer_id')) {
                     $query->whereIn('farmer_id', Farmer::where('area_id', $ward->id)->select('id'));
                 }
+                $open = $open && ! $model instanceof Area && ! $model instanceof User && ! Schema::hasColumn($table, 'area_path') && ! Schema::hasColumn($table, 'farmer_id');
                 $things[$one->getName()] = $query->orderBy($model->getKeyName())->first();
             }
         }
@@ -124,6 +128,10 @@ it('gives nobody the things of another ward', function (): void {
                 $status = $answer->getStatusCode();
                 DB::rollBack();
                 $tried++;
+                // A lesson or a crop belongs to everybody and may be read, but nobody of Ward 12 may stand on that page.
+                if ($verb === 'GET' && $status === 200 && $open && ! Str::contains((string) $answer->getContent(), ['Ward 12', ...$people])) {
+                    continue;
+                }
                 // 422 is the "no" of a rule deeper inside. Anything below 400 would be a way in.
                 if (! in_array($status, [403, 404, 422], true)) {
                     $wrong[] = "{$who->name} {$verb} {$door->uri()}: {$status}";
