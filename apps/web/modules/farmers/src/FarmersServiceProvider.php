@@ -13,6 +13,7 @@ class FarmersServiceProvider extends ServiceProvider
     public function boot(PersonData $data): void
     {
         MyData::add($data);
+        $this->commands([ForgottenCommand::class]);
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->call(fn () => self::forgetLists())->name('farmers-lists')->dailyAt('02:20')->onOneServer());
     }
 

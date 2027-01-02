@@ -35,9 +35,16 @@ it('opens again at once when it is switched on', function () {
 });
 
 it('does not switch on what is still being built', function () {
-    $this->actingAs(owner())->put('/hq/modules/platform-hq', ['on' => true])->assertSessionHasErrors('module');
+    $folder = sys_get_temp_dir().'/ext-'.Str::random(6);
+    mkdir($folder.'/soon', recursive: true);
+    file_put_contents($folder.'/soon/module.json', (string) json_encode(['key' => 'soon', 'name' => 'Soon', 'description' => 'Later', 'product' => 'shared', 'ready' => false]));
+    config(['tshala.extensions_path' => $folder]);
+    app()->forgetInstance(ModuleRegistry::class);
+    app()->forgetScopedInstances();
 
-    expect(app(ModuleManager::class)->isOn('platform-hq'))->toBeFalse();
+    $this->actingAs(owner())->put('/hq/modules/soon', ['on' => true])->assertSessionHasErrors('module');
+
+    expect(app(ModuleManager::class)->isOn('soon'))->toBeFalse();
 });
 
 it('writes nothing when nothing changes', function () {

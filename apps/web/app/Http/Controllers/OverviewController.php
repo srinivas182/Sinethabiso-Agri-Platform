@@ -8,13 +8,18 @@ use App\Platform\Integrations\Connection;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\Modules\ModuleRegistry;
 use App\Platform\Start\Setup;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class OverviewController
 {
-    public function __invoke(ModuleRegistry $registry, ModuleManager $modules, Catalog $catalog, Health $health, Setup $setup): Response
+    public function __invoke(ModuleRegistry $registry, ModuleManager $modules, Catalog $catalog, Health $health, Setup $setup): Response|RedirectResponse
     {
+        // The place of our own team begins with its customers.
+        if ($modules->isOn('platform-hq')) {
+            return redirect('/hq/customers');
+        }
         $checks = $health->checks();
         $broken = array_values(array_filter($checks, fn (array $check) => ! $check['ok']));
         $connections = Connection::query()->pluck('status', 'provider');

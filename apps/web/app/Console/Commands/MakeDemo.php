@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Platform\Care\Care;
 use App\Platform\Field\WardParts;
 use App\Platform\Health\Health;
 use App\Platform\Health\WorkerBeat;
@@ -214,6 +215,13 @@ class MakeDemo extends Command
             }
         }
         $this->trust($places['nation'], $places['ward']);
+        // What a caretaker would write down. There is none in the demo, so nothing is really saved.
+        app(Care::class)->note([
+            'backup' => ['at' => now()->subHours(5)->toIso8601String(), 'mb' => 312, 'elsewhere' => true], 'free_gb' => 61, 'hq_at' => now()->subMinutes(4)->toIso8601String(),
+            'practice' => ['at' => now()->subDays(3)->toIso8601String(), 'backup' => 'example', 'from' => 'elsewhere', 'ok' => true, 'seconds' => 46, 'proof' => ['tables' => 207]],
+            'last' => ['number' => 21000, 'result' => 'done', 'why' => null, 'at' => now()->subDays(12)->toIso8601String()],
+            'news' => ['version' => '0.22.1', 'urgent' => false, 'notes' => ['The list of jobs opens faster.', 'A backup is tried every week.']],
+        ]);
         $this->audit($places['region'], $places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
