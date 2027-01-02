@@ -7,6 +7,7 @@ import { rand } from '@/lib/money';
 import { between, number, shortDay } from '@/lib/nursery';
 import { exact } from '@/lib/weighing';
 import { Button } from '@/ui/Button';
+import { selectLook } from '@/ui/Choose';
 import { Field } from '@/ui/Field';
 import { GradeMark } from '@/ui/GradeMark';
 import { FoodPhoto, MarketTabs, Problem } from '@/ui/MarketParts';
@@ -26,6 +27,7 @@ export default function Stock({
 	today,
 	most,
 	can,
+	charities,
 }: {
 	offers: Offer[];
 	next: string | null;
@@ -35,10 +37,13 @@ export default function Stock({
 	today: string;
 	most: number;
 	can: boolean;
+	charities: { id: string; name: string; area: string }[];
 }) {
 	const [about, setAbout] = useState<{ one: Offer; what: 'off' | 'close' } | null>(null);
 	const [how, setHow] = useState<'given' | 'thrown'>('given');
 	const [why, setWhy] = useState('');
+	const [charity, setCharity] = useState('');
+	const [day, setDay] = useState(today);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const close = () => {
 		setAbout(null);
@@ -200,7 +205,8 @@ export default function Stock({
 						className="grid gap-5"
 						onSubmit={(event) => {
 							event.preventDefault();
-							send('close', { how, why });
+							if (how === 'given' && charity) send('gift', { charity, day });
+							else send('close', { how, why });
 						}}
 					>
 						<div className="grid grid-cols-2 gap-2.5">
@@ -222,12 +228,40 @@ export default function Stock({
 								</button>
 							))}
 						</div>
-						<Field
-							label={how === 'given' ? 'Who gets it?' : 'What happened?'}
-							value={why}
-							onChange={(event) => setWhy(event.target.value)}
-							error={errors.why ?? errors.work}
-						/>
+						{how === 'given' && charities.length > 0 && (
+							<label className="text-lg font-semibold">
+								Which charity?
+								<select
+									value={charity}
+									onChange={(event) => setCharity(event.target.value)}
+									className={`mt-1.5 ${selectLook}`}
+								>
+									<option value="">Somebody else</option>
+									{charities.map((one) => (
+										<option key={one.id} value={one.id}>{`${one.name}, ${one.area}`}</option>
+									))}
+								</select>
+							</label>
+						)}
+						{how === 'given' && charity ? (
+							<Field
+								label="On which day does the car bring it?"
+								type="date"
+								min={today}
+								max={about.one.until}
+								value={day}
+								onChange={(event) => setDay(event.target.value)}
+								error={errors.day ?? errors.work}
+								help="The driver gets a signature there. That is our proof."
+							/>
+						) : (
+							<Field
+								label={how === 'given' ? 'Who gets it?' : 'What happened?'}
+								value={why}
+								onChange={(event) => setWhy(event.target.value)}
+								error={errors.why ?? errors.work}
+							/>
+						)}
 						<Button type="submit" large tone={how === 'given' ? 'main' : 'danger'}>
 							{how === 'given' ? 'Give it away' : 'Throw it away'}
 						</Button>

@@ -5,6 +5,7 @@ namespace Modules\Market;
 use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\LotFacts;
 use App\Platform\Field\OddParts;
 use App\Platform\Field\ProofParts;
 use App\Platform\Field\YesParts;
@@ -23,11 +24,18 @@ class MarketServiceProvider extends ServiceProvider
         $this->app->singletonIf(Went::class);
     }
 
-    public function boot(FieldParts $parts, AlertParts $alerts, YesParts $yes, ProofParts $proofs, OddParts $odd, Went $went): void
+    public function boot(FieldParts $parts, AlertParts $alerts, YesParts $yes, ProofParts $proofs, OddParts $odd, Went $went, LotFacts $lots): void
     {
         $yes->add('market', 'sale-price', 'Prices for buyers', 'The payment approver', AskSalePrices::class);
         $yes->add('market', 'limit', 'What a buyer may owe', 'The payment approver', AskLimits::class);
+        $yes->add('market', 'contract', 'Contracts with buyers', 'The payment approver', AskContracts::class);
+        $yes->add('market', 'buyer', 'New buyers', 'The market manager', AskBuyers::class);
         $yes->add('market', 'claim', 'Food that was not good', 'The market manager', AskClaims::class);
+        $lots->tell('market', function (array $load): array {
+            $why = DB::table('market_offers')->where('number', $load['number'])->where('state', 'stopped')->value('why');
+
+            return $why === null ? [] : [['key' => 'stopped', 'picture' => 'rotten', 'title' => 'Do not eat this', 'text' => (string) $why, 'ok' => false]];
+        });
         $proofs->add('market', 'sale', 'Sales', 'shop', SaleProof::class);
         $odd->find('market', fn (): iterable => $this->app->make(Odd::class)->find());
         $alerts->find('market', fn (): iterable => $this->app->make(Warnings::class)->find());
@@ -46,8 +54,13 @@ class MarketServiceProvider extends ServiceProvider
             $zone = (string) config('tshala.zone');
             $on = fn (): bool => $this->app->make(ModuleManager::class)->isOn('market');
             $schedule->call(fn () => $this->app->make(Stock::class)->night())->name('market-night')->dailyAt('00:20')->timezone($zone)->when($on)->onOneServer();
+            $schedule->call(fn () => $this->app->make(Joining::class)->eraseOld())->name('market-old-buyers')->dailyAt('03:50')->timezone($zone)->when($on)->onOneServer();
             // A second time, when the first one was lost with a server. Nobody gets an order twice.
-            $schedule->call(fn () => $this->app->make(Orders::class)->weekly())->name('market-weekly')->twiceDaily(4, 7)->timezone($zone)->when($on)->onOneServer();
+            $schedule->call(function (): void {
+                // What was promised for months comes before what somebody only likes to have.
+                $this->app->make(Contracts::class)->orders();
+                $this->app->make(Orders::class)->weekly();
+            })->name('market-weekly')->twiceDaily(4, 7)->timezone($zone)->when($on)->onOneServer();
         });
     }
 

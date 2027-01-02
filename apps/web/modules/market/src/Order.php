@@ -25,6 +25,11 @@ use Modules\Budgets\Income;
  * @property bool $standing
  * @property string|null $drive_id
  * @property int $turn
+ * @property string|null $place_id
+ * @property bool $gift
+ * @property Carbon|null $paid_at
+ * @property string|null $buyer_ref
+ * @property-read Place|null $place
  * @property string|null $proof
  * @property string|null $taken_by
  * @property string|null $sign
@@ -47,17 +52,33 @@ class Order extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['state' => 'booked', 'due' => 0, 'note' => null, 'standing' => false, 'drive_id' => null, 'turn' => 0, 'proof' => null, 'taken_by' => null, 'sign' => null, 'done_at' => null, 'income_id' => null, 'pay_until' => null, 'by_id' => null];
+    protected $attributes = ['state' => 'booked', 'due' => 0, 'note' => null, 'standing' => false, 'drive_id' => null, 'turn' => 0, 'proof' => null, 'taken_by' => null, 'sign' => null, 'done_at' => null, 'income_id' => null, 'pay_until' => null, 'by_id' => null, 'place_id' => null, 'gift' => false, 'paid_at' => null, 'buyer_ref' => null];
 
     protected function casts(): array
     {
-        return ['day' => 'date', 'standing' => 'boolean', 'done_at' => 'datetime', 'pay_until' => 'date'];
+        return ['day' => 'date', 'standing' => 'boolean', 'done_at' => 'datetime', 'pay_until' => 'date', 'gift' => 'boolean', 'paid_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Buyer, $this> */
     public function buyer(): BelongsTo
     {
         return $this->belongsTo(Buyer::class);
+    }
+
+    /** @return BelongsTo<Place, $this> */
+    public function place(): BelongsTo
+    {
+        return $this->belongsTo(Place::class);
+    }
+
+    /**
+     * Where the car must go. Load buyer.area and place.area first.
+     *
+     * @return array{address: string, area: string}
+     */
+    public function door(): array
+    {
+        return ['address' => $this->place->address ?? $this->buyer->address, 'area' => $this->place->area->name ?? $this->buyer->area->name];
     }
 
     /** @return BelongsTo<Income, $this> */
@@ -83,7 +104,7 @@ class Order extends Model
     {
         return match (true) {
             $this->income === null => null,
-            $this->income->state !== 'open' => 'paid',
+            $this->income->state !== 'open' || $this->paid_at !== null => 'paid',
             $this->pay_until !== null && $this->pay_until->lt(today()) => 'late',
             default => 'open',
         };
@@ -93,7 +114,7 @@ class Order extends Model
     public function toPage(): array
     {
         return [
-            'id' => $this->id, 'number' => $this->number, 'day' => $this->day->toDateString(), 'state' => $this->state, 'cents' => $this->cents, 'due' => $this->due, 'note' => $this->note, 'standing' => $this->standing, 'bill' => $this->bill(), 'until' => $this->pay_until?->toDateString(),
+            'id' => $this->id, 'number' => $this->number, 'day' => $this->day->toDateString(), 'state' => $this->state, 'cents' => $this->cents, 'due' => $this->due, 'note' => $this->note, 'standing' => $this->standing, 'gift' => $this->gift, 'ref' => $this->buyer_ref, 'bill' => $this->bill(), 'until' => $this->pay_until?->toDateString(),
             'lines' => $this->lines->map(fn (Line $one): array => $one->toPage())->all(),
         ];
     }

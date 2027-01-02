@@ -1,5 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CalendarSync, LogOut, type LucideIcon, PackageCheck, ShoppingBasket, UserRound } from 'lucide-react';
+import {
+	CalendarSync,
+	LogOut,
+	type LucideIcon,
+	PackageCheck,
+	ShoppingBasket,
+	Store,
+	UserRound,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Logo } from '@/ui/Logo';
 
@@ -7,6 +15,7 @@ const places: [string, string, LucideIcon][] = [
 	['/shop', 'Buy', ShoppingBasket],
 	['/shop/orders', 'My orders', PackageCheck],
 	['/shop/weeks', 'Each week', CalendarSync],
+	['/shop/account', 'Account', Store],
 ];
 
 /** The market for buyers. Three places, always in the same spot: above on a computer, below on a phone. */
@@ -29,7 +38,10 @@ export function Shop({
 		return () => clearTimeout(timer);
 	}, [props.notice]);
 	const path = url.split('?')[0] ?? '';
-	const here = (href: string) => (href === '/shop' ? path === href : path.startsWith(href));
+	const here = (href: string) =>
+		href === '/shop'
+			? path === href
+			: path.startsWith(href) || (href === '/shop/weeks' && path.startsWith('/shop/contracts'));
 	return (
 		<div className="min-h-dvh bg-white pb-24 md:pb-10 print:pb-0">
 			<Head title={title} />
@@ -85,14 +97,14 @@ export function Shop({
 			</main>
 			<nav
 				aria-label="Market, below"
-				className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t-2 border-line bg-white md:hidden print:hidden"
+				className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t-2 border-line bg-white md:hidden print:hidden"
 			>
 				{places.map(([href, name, Icon]) => (
 					<Link
 						key={href}
 						href={href}
 						aria-current={here(href) ? 'page' : undefined}
-						className={`flex min-h-17 flex-col items-center justify-center gap-0.5 font-semibold ${here(href) ? 'bg-maize' : ''}`}
+						className={`flex min-h-17 flex-col items-center justify-center gap-0.5 text-center text-sm leading-tight font-semibold min-[380px]:text-base ${here(href) ? 'bg-maize' : ''}`}
 					>
 						<Icon size={26} aria-hidden="true" />
 						{name}

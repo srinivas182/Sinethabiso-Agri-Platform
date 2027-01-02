@@ -1,13 +1,14 @@
 import { router } from '@inertiajs/react';
-import { Check, RotateCcw, Search, ShoppingBasket } from 'lucide-react';
+import { Check, Download, RotateCcw, Search, ShoppingBasket, Upload } from 'lucide-react';
 import { useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { Shop } from '@/layouts/Shop';
-import { dayName, food, type Good } from '@/lib/market';
+import { dayName, food, type Good, readList } from '@/lib/market';
 import { rand } from '@/lib/money';
 import { number, shortDay } from '@/lib/nursery';
 import { exact } from '@/lib/weighing';
 import { Button } from '@/ui/Button';
+import { selectLook } from '@/ui/Choose';
 import { Field } from '@/ui/Field';
 import { GradeMark } from '@/ui/GradeMark';
 import { FoodPhoto, HowMuch, Problem } from '@/ui/MarketParts';
@@ -20,6 +21,7 @@ const looks = ['bg-spinach-soft', 'bg-maize-soft', 'bg-beetroot-soft', 'bg-water
 /** The market. What is there now, with one price. Plus and minus, and it is ordered. */
 export default function ShopPage({
 	buyer,
+	places,
 	day,
 	first,
 	last,
@@ -29,7 +31,8 @@ export default function ShopPage({
 	late,
 	warned,
 }: {
-	buyer: { name: string; free: number; limit: number; open: boolean; place: string };
+	buyer: { name: string; free: number; limit: number; open: boolean; place: string; new: boolean };
+	places: { id: string; name: string; address: string }[];
 	day: string;
 	first: string;
 	last: string;
@@ -45,6 +48,8 @@ export default function ShopPage({
 	const [find, setFind] = useState('');
 	const [open, setOpen] = useState(false);
 	const [note, setNote] = useState('');
+	const [place, setPlace] = useState('');
+	const [said, setSaid] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const today = new Date(Date.parse(`${first}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
@@ -75,6 +80,7 @@ export default function ShopPage({
 			{
 				day,
 				note: note || null,
+				place: place || null,
 				lines: chosen.map(({ product, grade, off, price, want }) => ({
 					product,
 					grade,
@@ -160,7 +166,17 @@ export default function ShopPage({
 					</span>
 				</a>
 			)}
-			{!buyer.open && <Problem text="You cannot order now. Call the market, they help you." />}
+			{buyer.new ? (
+				<div className="mb-6 flex items-center gap-4 rounded-3xl bg-spinach-soft p-5 text-lg leading-snug">
+					<Picture name="glad" size={64} />
+					<span>
+						<strong className="block text-xl">{`Welcome, ${buyer.name}.`}</strong>
+						We look at your shop now. Mostly it takes one day. Until then you can look around.
+					</span>
+				</div>
+			) : (
+				!buyer.open && <Problem text="You cannot order now. Call the market, they help you." />
+			)}
 			<Problem text={open ? undefined : errors.work} />
 			{goods.length > 0 && (
 				<div className="mb-6 flex flex-wrap gap-3">
@@ -179,12 +195,24 @@ export default function ShopPage({
 							className="min-h-14 w-full rounded-2xl border-2 border-soil-soft bg-white pr-4 pl-13 text-lg placeholder:text-soil-soft"
 						/>
 					</label>
+					<ListFile
+						goods={goods}
+						onRead={(basket, text) => {
+							setBasket(basket);
+							setSaid(text);
+						}}
+					/>
 					{usual && usual.length > 0 && (
 						<Button large tone="quiet" icon={RotateCcw} onClick={again}>
 							The same as last time
 						</Button>
 					)}
 				</div>
+			)}
+			{said && (
+				<p role="status" className="mb-5 rounded-2xl bg-maize-soft p-4 text-lg font-semibold">
+					{said}
+				</p>
 			)}
 			<ul aria-label="Food" className="grid grid-cols-1 gap-4 min-[520px]:grid-cols-2 lg:grid-cols-3">
 				{shown.map((one) => {
@@ -273,13 +301,28 @@ export default function ShopPage({
 							text={`This is more than your limit. Now you can order for ${rand(Math.max(0, buyer.free))}.`}
 						/>
 					)}
-					<div className="mb-5 grid gap-3">
+					<div className="mb-5 grid gap-4">
+						{places.length > 0 && (
+							<label className="text-lg font-semibold">
+								Where must the car go?
+								<select
+									value={place}
+									onChange={(event) => setPlace(event.target.value)}
+									className={`mt-1.5 ${selectLook}`}
+								>
+									<option value="">{buyer.place}</option>
+									{places.map((one) => (
+										<option key={one.id} value={one.id}>{`${one.name}, ${one.address}`}</option>
+									))}
+								</select>
+							</label>
+						)}
 						<Field
 							label="Something the driver must know?"
 							value={note}
 							maxLength={200}
 							onChange={(event) => setNote(event.target.value)}
-							help={`It comes to ${buyer.place}. You pay later, after you have it.`}
+							help={`${places.length > 0 ? '' : `It comes to ${buyer.place}. `}You pay later, after you have it.`}
 							error={errors.note}
 						/>
 					</div>
@@ -296,6 +339,51 @@ export default function ShopPage({
 				</Panel>
 			)}
 		</Shop>
+	);
+}
+
+/** For who works with lists: take the list, write how much, and give it back. It is read here and never leaves the phone. */
+function ListFile({
+	goods,
+	onRead,
+}: {
+	goods: Good[];
+	onRead: (basket: Record<string, number>, said: string) => void;
+}) {
+	const look =
+		'inline-flex min-h-14 cursor-pointer items-center gap-2 rounded-2xl bg-mist px-4 text-lg font-semibold has-focus-visible:outline-3 has-focus-visible:outline-water';
+	return (
+		<div className="hidden gap-2 md:flex">
+			<a href="/shop/list.csv" className={look}>
+				<Download size={22} aria-hidden="true" />
+				List
+			</a>
+			<label className={look}>
+				<Upload size={22} aria-hidden="true" />
+				List back
+				<input
+					type="file"
+					accept=".csv,text/csv"
+					className="sr-only"
+					onChange={async (event) => {
+						const file = event.target.files?.[0];
+						event.target.value = '';
+						if (!file) return;
+						const { basket, missing } = readList(
+							await file.text(),
+							goods.map((one) => ({ key: keyOf(one), amount: one.amount })),
+						);
+						const n = Object.keys(basket).length;
+						onRead(
+							basket,
+							n === 0
+								? 'There was no number in the last column.'
+								: `${n} ${n === 1 ? 'line is' : 'lines are'} in your basket.${missing > 0 ? ` ${missing} ${missing === 1 ? 'is' : 'are'} not there any more, or less.` : ''}`,
+						);
+					}}
+				/>
+			</label>
+		</div>
 	);
 }
 

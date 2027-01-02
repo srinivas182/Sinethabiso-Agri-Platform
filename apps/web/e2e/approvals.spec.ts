@@ -152,7 +152,7 @@ test('the auditor looks at the whole way, and asks', async ({ page }, info) => {
 	await shot('audit-trail');
 
 	await page.goto('/hq/audit/odd');
-	await expect(page.getByRole('heading', { name: /stands there 2 times on one day/ })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /stands there 2 times on one day/ }).first()).toBeVisible();
 	await expectEasyPage(page);
 	await shot('odd');
 });

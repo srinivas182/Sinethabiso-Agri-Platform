@@ -1,0 +1,13 @@
+{
+    "key": "partners",
+    "name": "Systems of partners",
+    "description": "A supermarket, a school kitchen or an accounting program reads the market and orders by itself, with its own key.",
+    "product": "market",
+    "icon": "plug",
+    "needs": ["market"],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 19,
+    "order": 31,
+    "provider": "Modules\\Partners\\PartnersServiceProvider"
+}

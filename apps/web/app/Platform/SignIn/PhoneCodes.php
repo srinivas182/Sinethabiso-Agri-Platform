@@ -39,6 +39,32 @@ class PhoneCodes
         return $code;
     }
 
+    /**
+     * For somebody who is not here yet. Every message costs money, so there are limits for one address and for the whole day.
+     *
+     * @return string|null Null when there were too many
+     */
+    public function sendNew(string $phone, string $address, int $aDay = 500): ?string
+    {
+        $limits = ['phone-new:'.hash('sha256', $address) => [20, 3600], 'phone-new-all' => [$aDay, 86400]];
+        foreach ($limits as $key => [$most, $seconds]) {
+            if (RateLimiter::tooManyAttempts($key, $most)) {
+                return null;
+            }
+        }
+        foreach ($limits as $key => [$most, $seconds]) {
+            RateLimiter::hit($key, $seconds);
+        }
+        RateLimiter::hit($this->key('send', $phone), 600);
+        RateLimiter::hit($this->key('send-day', $phone), 86400);
+        $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        Cache::put($this->key('code', $phone), $this->hash($phone, $code), self::MINUTES * 60);
+        RateLimiter::clear($this->key('tries', $phone));
+        SendCode::dispatch($phone, $code);
+
+        return $code;
+    }
+
     public function check(string $phone, string $code): bool
     {
         $tries = $this->key('tries', $phone);

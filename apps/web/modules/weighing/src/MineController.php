@@ -2,6 +2,7 @@
 
 namespace Modules\Weighing;
 
+use App\Platform\Field\LotFacts;
 use App\Platform\Languages\Languages;
 use App\Platform\Support\Code;
 use Illuminate\Http\RedirectResponse;
@@ -45,14 +46,16 @@ class MineController
         return back();
     }
 
-    public function check(string $number): Response
+    public function check(string $number, LotFacts $facts): Response
     {
         $number = strtoupper($number);
         $lot = str_starts_with($number, 'L') ? Lot::with('area')->find($number) : null;
         $slip = str_starts_with($number, 'L') ? null : Weighing::numbered($number);
 
+        $told = $lot === null ? [] : $facts->of(['number' => $lot->number, 'product' => $lot->product, 'slips' => array_values(Weighing::query()->where('lot', $lot->number)->get(['farmer_id', 'weighed_on'])->map(fn (Weighing $one): array => ['farmer' => $one->farmer_id, 'day' => $one->weighed_on->toDateString()])->all())]);
+
         return Inertia::render('weighing/Check', [
-            'number' => $number, 'load' => $lot !== null,
+            'facts' => $told, 'number' => $number, 'load' => $lot !== null,
             'found' => match (true) {
                 $lot !== null => ['name' => $lot->name['en'], 'picture' => $lot->picture, 'unit' => $lot->unit, 'net' => (float) $lot->net, 'grade' => $lot->grade, 'day' => $lot->created_at->toDateString(), 'ward' => $lot->area->name, 'state' => 'good', 'farms' => $lot->farms],
                 $slip !== null => ['name' => $slip->name['en'], 'picture' => $slip->picture, 'unit' => $slip->unit, 'net' => (float) $slip->net, 'grade' => $slip->grade, 'day' => $slip->weighed_on->toDateString(), 'ward' => $slip->area->name, 'state' => $slip->state(), 'farms' => null],

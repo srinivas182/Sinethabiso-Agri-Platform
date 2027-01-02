@@ -50,7 +50,8 @@
             "Modules\\Payments\\": "modules/payments/src/",
             "Modules\\Budgets\\": "modules/budgets/src/",
             "Modules\\Approvals\\": "modules/approvals/src/",
-            "Modules\\Market\\": "modules/market/src/"
+            "Modules\\Market\\": "modules/market/src/",
+            "Modules\\Partners\\": "modules/partners/src/"
         }
     },
     "autoload-dev": {

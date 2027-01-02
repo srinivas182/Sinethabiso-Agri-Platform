@@ -1,5 +1,14 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Camera, Check, MessageSquareWarning, Printer, Trash2 } from 'lucide-react';
+import {
+	ArrowLeft,
+	Camera,
+	Check,
+	CreditCard,
+	Download,
+	MessageSquareWarning,
+	Printer,
+	Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Shop } from '@/layouts/Shop';
 import { type ClaimData, dayName, type OrderData, type OrderLine } from '@/lib/market';
@@ -24,6 +33,7 @@ export default function OrderPage({
 	from,
 	claims,
 	can,
+	pays,
 }: {
 	order: OrderData;
 	buyer: { name: string; address: string };
@@ -43,6 +53,7 @@ export default function OrderPage({
 	}[];
 	claims: ClaimData[];
 	can: { cancel: boolean; claim: boolean };
+	pays: boolean;
 }) {
 	const [about, setAbout] = useState<OrderLine | null>(null);
 	const [sure, setSure] = useState(false);
@@ -177,7 +188,17 @@ export default function OrderPage({
 							<strong className="block text-2xl tabular-nums">{bill}</strong>
 						</p>
 					)}
-					<p>{`Order ${order.number}`}</p>
+					{pays && (order.bill === 'open' || order.bill === 'late') && order.due > 0 && (
+						<Button
+							large
+							icon={CreditCard}
+							busy={busy}
+							onClick={() => router.post(`/shop/orders/${order.id}/pay`, {}, options)}
+						>
+							Pay now
+						</Button>
+					)}
+					<p>{`Order ${order.number}${order.ref ? `, your number ${order.ref}` : ''}`}</p>
 					{taken && done && (
 						<div className="grid gap-2">
 							<p>{`${taken} took it on ${shortDay(done.slice(0, 10))}`}</p>
@@ -190,6 +211,13 @@ export default function OrderPage({
 							<Button tone="quiet" icon={Printer} className="print:hidden" onClick={() => window.print()}>
 								Print the bill
 							</Button>
+							<a
+								href="/shop/food-safety.csv"
+								className="inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4 print:hidden"
+							>
+								<Download size={20} aria-hidden="true" />
+								File for food safety
+							</a>
 							<p className="text-soil-soft">This is not a tax invoice.</p>
 						</>
 					)}

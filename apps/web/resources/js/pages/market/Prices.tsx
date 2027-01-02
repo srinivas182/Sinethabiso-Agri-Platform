@@ -22,6 +22,8 @@ interface Product {
 	unit: 'kg' | 'eggs';
 	now: Cents | null;
 	farm: Cents | null;
+	/** What another market pays, written down by a person. */
+	else: { place: string; cents: number; day: string } | null;
 	next: { from: string; asks: boolean; cents: Cents } | null;
 }
 
@@ -38,6 +40,7 @@ export default function Prices({
 	const [form, setForm] = useState<{ one: Product; A: string; B: string; C: string; from: string } | null>(
 		null,
 	);
+	const [other, setElse] = useState<{ one: Product; place: string; cents: string; day: string } | null>(null);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const text = (cents?: number) => (cents ? (cents / 100).toFixed(2).replace('.', ',') : '');
 	const asks = products.filter((one) => one.next?.asks).length;
@@ -114,6 +117,26 @@ export default function Prices({
 						) : (
 							<p className="text-lg">No price yet</p>
 						)}
+						{one.else ? (
+							<p className="text-lg leading-snug">
+								{`${one.else.place}: `}
+								<strong className="tabular-nums">{rand(one.else.cents)}</strong>
+								{`, ${shortDay(one.else.day)}`}
+							</p>
+						) : null}
+						{can && one.now && (
+							<button
+								type="button"
+								onClick={() => {
+									setErrors({});
+									setElse({ one, place: one.else?.place ?? '', cents: '', day: today });
+								}}
+								className="min-h-11 justify-self-start font-semibold underline underline-offset-4"
+								aria-label={`What others pay for ${one.name.toLowerCase()}`}
+							>
+								What do others pay?
+							</button>
+						)}
 						{one.next && (
 							<p className="flex flex-wrap items-center gap-2 text-lg leading-snug">
 								{one.next.asks && <Status kind="wait">Waits for a yes</Status>}
@@ -123,6 +146,50 @@ export default function Prices({
 					</li>
 				))}
 			</ul>
+			{other && (
+				<Panel
+					title={`What do others pay for ${other.one.name.toLowerCase()}?`}
+					onClose={() => setElse(null)}
+				>
+					<form
+						className="grid gap-4"
+						onSubmit={(event) => {
+							event.preventDefault();
+							router.post(
+								'/hq/market/elsewhere',
+								{ product: other.one.key, place: other.place, cents: toCents(other.cents), day: other.day },
+								{ preserveScroll: true, onError: setErrors, onSuccess: () => setElse(null) },
+							);
+						}}
+					>
+						<Field
+							label="Where did you see it?"
+							value={other.place}
+							onChange={(event) => setElse({ ...other, place: event.target.value })}
+							error={errors.place}
+							help="For example: the large market in the city."
+						/>
+						<Field
+							label={`Rand for one ${other.one.unit === 'eggs' ? 'egg' : 'kg'}`}
+							inputMode="decimal"
+							value={other.cents}
+							onChange={(event) => setElse({ ...other, cents: event.target.value })}
+							error={errors.cents}
+						/>
+						<Field
+							label="On which day?"
+							type="date"
+							max={today}
+							value={other.day}
+							onChange={(event) => setElse({ ...other, day: event.target.value })}
+							error={errors.day}
+						/>
+						<Button type="submit" large icon={Check}>
+							Write it down
+						</Button>
+					</form>
+				</Panel>
+			)}
 			{form && (
 				<Panel title={`What buyers pay for ${form.one.name.toLowerCase()}`} onClose={() => setForm(null)}>
 					<form

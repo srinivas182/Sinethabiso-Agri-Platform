@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $amount
  * @property int|null $got
  * @property string|null $why
+ * @property string|null $contract_id
  * @property-read Collection<int, Pick> $picks
  */
 class Line extends Model
@@ -35,7 +36,7 @@ class Line extends Model
 
     protected $guarded = [];
 
-    protected $attributes = ['off' => 0, 'got' => null, 'why' => null];
+    protected $attributes = ['contract_id' => null, 'off' => 0, 'got' => null, 'why' => null];
 
     /** @return HasMany<Pick, $this> */
     public function picks(): HasMany
@@ -46,6 +47,6 @@ class Line extends Model
     /** @return array<string, mixed> */
     public function toPage(): array
     {
-        return ['id' => $this->id, 'product' => $this->product, 'name' => $this->name, 'picture' => $this->picture, 'unit' => $this->unit, 'grade' => $this->grade, 'off' => $this->off, 'price' => $this->price, 'asked' => $this->asked, 'amount' => $this->amount, 'got' => $this->got, 'why' => $this->why];
+        return ['id' => $this->id, 'product' => $this->product, 'name' => $this->name, 'picture' => $this->picture, 'unit' => $this->unit, 'grade' => $this->grade, 'off' => $this->off, 'price' => $this->price, 'asked' => $this->asked, 'amount' => $this->amount, 'got' => $this->got, 'why' => $this->why, 'contract' => $this->contract_id !== null];
     }
 }
