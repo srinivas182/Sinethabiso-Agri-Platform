@@ -326,5 +326,22 @@
 	"farmer.data.asks": "Okucelile",
 	"farmer.data.who": "Ubani uthola ini?",
 	"farmer.data.more": "Kukhona okunye efayeleni",
-	"farmer.help": "Usizo"
+	"farmer.help": "Usizo",
+	"farmer.week": "Belinjani leli sonto?",
+	"farmer.week.say": "Belinjani leli sonto? Thinta ubuso.",
+	"farmer.week.easy": "Belilula",
+	"farmer.week.so": "Belingenzima kakhulu",
+	"farmer.week.hard": "Belinzima",
+	"farmer.week.what": "Yini ebingelula?",
+	"farmer.week.what.say": "Yini ebingelula? Thinta isithombe esisodwa noma ngaphezulu. Bese uthinta Thumela.",
+	"farmer.week.phone": "Ifoni",
+	"farmer.week.net": "Ayikho inethiwekhi",
+	"farmer.week.words": "Angiqondanga",
+	"farmer.week.scale": "Ukukala",
+	"farmer.week.money": "Imali",
+	"farmer.week.help": "Akekho osizile",
+	"farmer.week.send": "Thumela",
+	"farmer.week.thanks": "Siyabonga. Siyakufunda, futhi siyakulungisa.",
+	"farmer.week.nobody": "Akekho obona igama lakho.",
+	"farmer.home.all": "Thinta isithombe. Imali yami namaslip ami kuphezulu. Thinta Usizo uma udinga umuntu."
 }

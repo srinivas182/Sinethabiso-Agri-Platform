@@ -326,5 +326,22 @@
 	"farmer.data.asks": "What you asked for",
 	"farmer.data.who": "Who gets what?",
 	"farmer.data.more": "There is more in the file",
-	"farmer.help": "Help"
+	"farmer.help": "Help",
+	"farmer.week": "How was this week?",
+	"farmer.week.say": "How was this week? Touch a face.",
+	"farmer.week.easy": "Easy",
+	"farmer.week.so": "Not too hard",
+	"farmer.week.hard": "Hard",
+	"farmer.week.what": "What was not easy?",
+	"farmer.week.what.say": "What was not easy? Touch one or more pictures. Then touch Send.",
+	"farmer.week.phone": "The phone",
+	"farmer.week.net": "No network",
+	"farmer.week.words": "I did not understand",
+	"farmer.week.scale": "The weighing",
+	"farmer.week.money": "The money",
+	"farmer.week.help": "Nobody helped",
+	"farmer.week.send": "Send",
+	"farmer.week.thanks": "Thank you. We read it, and we repair it.",
+	"farmer.week.nobody": "Nobody sees your name.",
+	"farmer.home.all": "Touch a picture. My money and my slips stand on top. Touch Help when you need a person."
 }

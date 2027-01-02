@@ -26,6 +26,7 @@ const icons: Record<string, L.LucideIcon> = {
 	sparkles: L.Sparkles,
 	'hand-heart': L.HandHeart,
 	'lock-keyhole': L.LockKeyhole,
+	'flask-conical': L.FlaskConical,
 	'life-buoy': L.LifeBuoy,
 	'shield-check': L.ShieldCheck,
 	'building-2': L.Building2,

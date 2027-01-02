@@ -133,6 +133,16 @@ This is for our own team, and not for a customer. It is a second installation: m
 | The same | A bad day, then Print | Six bad days, and the first step of each. It hangs on the wall, because on a bad day no page opens |
 | Anybody | Sign in on a second browser, then the change history | The owner of an account hears about a new place |
 
+## The pilot, in three minutes
+
+| Who | Show | Say |
+|---|---|---|
+| Owner, `asha@example.com` | Start: what is still missing | We do not hide what is not ready |
+| National executive, `national-executive@example.com` | Pilot: five numbers, what people say was hard, the start list | This is an example with invented numbers. In yours they come from the work |
+| Farmer, `farmer@example.com` | How was this week? A face, a picture, Send | Two touches, without a name |
+| The executive again | Repair first, and why | The numbers advise, and a person decides |
+| Anybody | My guide, then Print | One sheet for each person |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.

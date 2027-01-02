@@ -59,6 +59,15 @@ class StartController
         return redirect('/hq/start');
     }
 
+    public function sign(Request $request, string $check): RedirectResponse
+    {
+        abort_unless(isset(Setup::CHECKS[$check]), 404);
+        $data = $request->validate(['done' => 'required|boolean', 'who' => 'required_if:done,true|nullable|string|min:3|max:120'], ['who.*' => 'Write who did it.']);
+        $this->setup->sign($request->user(), $check, $request->boolean('done') ? trim((string) $data['who']) : null);
+
+        return back();
+    }
+
     private function look(Request $request): void
     {
         $data = $request->validate(['name' => 'required|string|max:40', 'look' => ['required', Rule::in(array_keys(Setup::LOOKS))]], ['name.*' => 'Write the name of the programme.', 'look.*' => 'Choose a colour.']);

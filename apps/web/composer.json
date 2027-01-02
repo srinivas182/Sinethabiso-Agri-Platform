@@ -45,6 +45,7 @@
             "Modules\\Visits\\": "modules/visits/src/",
             "Modules\\Dashboards\\": "modules/dashboards/src/",
             "Modules\\PhotoAi\\": "modules/photo-ai/src/",
+            "Modules\\Pilot\\": "modules/pilot/src/",
             "Modules\\Messages\\": "modules/messages/src/",
             "Modules\\Alerts\\": "modules/alerts/src/",
             "Modules\\Nursery\\": "modules/nursery/src/",

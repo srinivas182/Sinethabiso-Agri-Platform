@@ -35,6 +35,7 @@ use Modules\Market;
 use Modules\Messages;
 use Modules\Nursery;
 use Modules\Payments;
+use Modules\Pilot;
 use Modules\Privacy;
 use Modules\Support;
 use Modules\Training\Advice;
@@ -223,11 +224,43 @@ class MakeDemo extends Command
             'news' => ['version' => '0.22.1', 'urgent' => false, 'notes' => ['The list of jobs opens faster.', 'A backup is tried every week.']],
         ]);
         $this->audit($places['region'], $places['ward']);
+        if (! $modules->isOn('pilot')) {
+            $modules->switch('pilot', true);
+        }
+        $this->pilot($places['nation'], $places['region']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    /** An invented pilot in its fifth week. The page says that it is an example. */
+    private function pilot(Area $nation, Area $region): void
+    {
+        if (Pilot\Pilot::query()->exists()) {
+            return;
+        }
+        $ayanda = User::where('email', 'national-executive@example.com')->sole();
+        $wards = Area::where('parent_id', $region->id)->whereIn('name', ['Ward 12', 'Ward 31'])->get();
+        $pilots = app(Pilot\Pilots::class);
+        $pilot = $pilots->plan($ayanda, 'First wards of Region 7', array_values($wards->pluck('id')->map(fn ($one): string => (string) $one)->all()), 6);
+        foreach ($wards as $n => $ward) {
+            foreach (array_slice(['phones', 'scale', 'trained', 'paper', 'call'], 0, $n === 0 ? 5 : 3) as $step) {
+                $pilots->tick($ayanda, $pilot, $ward, $step, true);
+            }
+        }
+        $pilots->start($ayanda, $pilot, 'The lawyer reads until Friday. We start with farmers who said yes on paper.', 1);
+        DB::table('pilot_weeks')->where('pilot_id', $pilot->id)->delete();
+        $pilot->update(['from_on' => today()->startOfWeek()->subWeeks(4), 'example' => true]);
+        foreach ([[[6, 11], [188, 196], [7, 10], [19, 84], [14, 31]], [[7, 11], [214, 220], [8, 10], [30, 84], [22, 36]], [[9, 11], [240, 244], [9, 10], [41, 84], [29, 38]], [[10, 11], [251, 254], [9, 10], [49, 84], [33, 40]], [[10, 11], [262, 264], [10, 10], [49, 84], [37, 42]]] as $n => $week) {
+            DB::table('pilot_weeks')->insert(['pilot_id' => $pilot->id, 'week' => today()->startOfWeek()->subWeeks(4 - $n)->toDateString(), 'numbers' => json_encode(array_combine(['used', 'slips', 'phones', 'trained', 'easy'], array_map(fn (array $one): array => ['good' => $one[0], 'all' => $one[1]], $week))), 'counted_at' => now()]);
+        }
+        $people = Assignment::query()->now()->whereIn('area_id', $wards->pluck('id'))->whereHas('user', fn ($query) => $query->whereNotIn('email', ['farmer@example.com', 'ward-manager@example.com', 'sizwe@example.com']))->distinct()->limit(9)->pluck('user_id');
+        $troubles = [['net'], ['net', 'phone'], [], ['words'], ['net'], [], ['scale'], [], ['net']];
+        foreach ($people->values() as $n => $person) {
+            DB::table('pilot_answers')->insert(['id' => (string) str()->uuid7(), 'pilot_id' => $pilot->id, 'area_id' => $wards[0]->id, 'week' => today()->startOfWeek()->toDateString(), 'person_id' => $person, 'farmer' => false, 'easy' => $troubles[$n] === [] ? 'easy' : ($n === 3 ? 'hard' : 'so'), 'wrong' => json_encode($troubles[$n]), 'words' => $n === 0 ? 'Behind the hill nothing is sent until the evening.' : null, 'created_at' => now()]);
+        }
     }
 
     /** Requests about the own data, a leak, people who wait for a call, and the programme of a funder. */

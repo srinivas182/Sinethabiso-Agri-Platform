@@ -2,7 +2,7 @@
 
 A platform for large farmer programmes: from the first seedling to the final payment, on five levels from the ward to the group CEO. "Tshala" is a working name.
 
-**State:** sprint 23 of 24. See [docs/sprints](docs/sprints).
+**State:** all 24 sprints are built. This is a candidate (1.0.0-rc.1): no real farmer used it yet. See [what is built and what was never tried](docs/overview.md), and [the way to the first farmer](docs/launch/README.md).
 
 | Folder | What |
 |---|---|
@@ -11,7 +11,7 @@ A platform for large farmer programmes: from the first seedling to the final pay
 | `apps/web/extensions` | Parts for one customer only. Empty here, never touched by an update |
 | `apps/mobile` | The field app for Android and iPhone (Expo). Works without network |
 | `deploy` | Server setup and safe releases |
-| `docs` | Decisions and sprints |
+| `docs` | Overview, launch, bad days, decisions and sprints |
 
 ## Start on your computer
 

@@ -8,6 +8,7 @@
 #   tshala backup               make a backup now, and copy it elsewhere
 #   tshala practice             read the newest backup into a second database, look if it is whole, throw it away
 #   tshala restore FILE --yes   go back to a backup. Who was forgotten since then is forgotten again
+#   tshala new-key --yes        a new main key, when somebody may know the old one
 #   tshala put IMAGE            start one package without a release. Only for the test platform
 set -euo pipefail
 umask 077
@@ -339,7 +340,7 @@ main() {
 				new-key) new_key "$@" ;;
 				*) "$what" "$@" ;;
 			esac ;;
-		*) sed -n '5,12p' "$0" | sed 's/^# *//' ;;
+		*) sed -n '5,13p' "$0" | sed 's/^# *//' ;;
 	esac
 }
 main "$@"
