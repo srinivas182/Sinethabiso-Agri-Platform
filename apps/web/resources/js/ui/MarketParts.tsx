@@ -1,15 +1,19 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Check, Minus, Plus } from 'lucide-react';
-import { useId } from 'react';
-import { food, type OrderData, type OrderLine, step, whys } from '@/lib/market';
+import { useId, useState } from 'react';
+import { food, type OrderData, type OrderLine, step, weekdays, whys } from '@/lib/market';
 import { rand } from '@/lib/money';
 import { exact } from '@/lib/weighing';
+import { Button } from './Button';
+import { selectLook } from './Choose';
+import { Field } from './Field';
 import { GradeMark } from './GradeMark';
 import { Picture } from './Picture';
 
 const tabs = [
 	['stock', '/hq/market', 'Food', ['market.write', 'payments.see']],
 	['orders', '/hq/market/orders', 'Orders', ['market.write', 'payments.see']],
+	['contracts', '/hq/market/contracts', 'Contracts', ['market.write', 'payments.see']],
 	['prices', '/hq/market/prices', 'Prices', ['market.write', 'payments.see']],
 	['buyers', '/hq/market/buyers', 'Buyers', ['market.write']],
 	['numbers', '/hq/market/numbers', 'Numbers', ['market.write', 'payments.see', 'reports.see']],
@@ -120,7 +124,7 @@ export function OrderWay({ one, office }: { one: OrderData; office?: boolean }) 
 					className={`relative grid justify-items-center gap-1 rounded-2xl px-1 py-3 text-center leading-tight font-semibold sm:rounded-3xl sm:text-lg ${n < at ? 'bg-spinach-soft' : n === at ? 'bg-maize' : 'bg-mist'}`}
 				>
 					<Picture name={picture} size={44} />
-					{office && n === 2 ? 'With the buyer' : name}
+					{office && n === 2 ? 'With the buyer' : one.gift && n === 3 ? 'A gift' : name}
 					{n < at && (
 						<span className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-spinach text-white">
 							<Check size={16} strokeWidth={3.5} aria-label="Done" />
@@ -149,6 +153,7 @@ export function OrderLines({ one, more }: { one: OrderData; more?: (line: OrderL
 						<span className="min-w-0 flex-1 basis-36 leading-snug">
 							<strong className="block text-xl">{food(line.name)}</strong>
 							<span className="block text-lg">{`${exact(amount, line.unit)}, ${rand(line.price)} each${line.unit === 'kg' ? ' kg' : ''}`}</span>
+							{line.contract && <span className="block">Price of your contract</span>}
 							{line.off > 0 && <span className="block">{`${line.off} of 100 cheaper`}</span>}
 							{line.amount < line.asked && (
 								<span className="block">{`You asked for ${exact(line.asked, line.unit)}`}</span>
@@ -202,3 +207,252 @@ export const FoodPhoto = ({
 			<Picture name={picture} size={104} />
 		</span>
 	);
+
+/** What comes by itself: each week as long as somebody likes, or for months at a price that does not move. */
+export const WeekTabs = ({ at }: { at: 'weeks' | 'contracts' }) => (
+	<nav aria-label="Comes by itself" className="mb-6 flex flex-wrap gap-2">
+		{(
+			[
+				['weeks', '/shop/weeks', 'Each week'],
+				['contracts', '/shop/contracts', 'Contracts'],
+			] as const
+		).map(([key, href, name]) => (
+			<Link
+				key={key}
+				href={href}
+				aria-current={at === key ? 'page' : undefined}
+				className={`flex min-h-12 items-center rounded-xl px-4 text-lg font-semibold ${at === key ? 'bg-soil text-white' : 'bg-mist'}`}
+			>
+				{name}
+			</Link>
+		))}
+	</nav>
+);
+
+/** One of the days of the week. */
+export const WeekdayPick = ({ value, onChange }: { value: number; onChange: (day: number) => void }) => (
+	<fieldset>
+		<legend className="mb-2 text-lg font-semibold">On which day?</legend>
+		<div className="grid grid-cols-4 gap-2">
+			{weekdays.map((name, n) => (
+				<button
+					key={name}
+					type="button"
+					aria-label={name}
+					aria-pressed={value === n + 1}
+					onClick={() => onChange(n + 1)}
+					className={`min-h-13 rounded-xl border-3 text-lg font-semibold ${value === n + 1 ? 'border-spinach bg-spinach-soft' : 'border-line'}`}
+				>
+					{name.slice(0, 3)}
+				</button>
+			))}
+		</div>
+	</fieldset>
+);
+
+/** Where in the country. Regions stand under their province. */
+export const RegionPick = ({
+	regions,
+	value,
+	onChange,
+	error,
+	label,
+}: {
+	regions: Region[];
+	value: string;
+	onChange: (id: string) => void;
+	error?: string;
+	label: string;
+}) => (
+	<div>
+		<label className="text-lg font-semibold">
+			{label}
+			<select
+				value={value}
+				onChange={(event) => onChange(event.target.value)}
+				aria-invalid={error ? true : undefined}
+				className={`mt-1.5 ${selectLook} ${error ? 'border-tomato' : ''}`}
+			>
+				<option value="">Choose</option>
+				{[...new Set(regions.map((one) => one.province))].map((province) => (
+					<optgroup key={province} label={province}>
+						{regions
+							.filter((one) => one.province === province)
+							.map((one) => (
+								<option key={one.id} value={one.id}>
+									{one.name}
+								</option>
+							))}
+					</optgroup>
+				))}
+			</select>
+		</label>
+		{error && (
+			<p role="alert" className="mt-2 font-semibold text-tomato-dark">
+				{error}
+			</p>
+		)}
+	</div>
+);
+export interface Region {
+	id: string;
+	name: string;
+	province: string;
+}
+
+export interface WantProduct {
+	key: string;
+	name: string;
+	picture: OrderLine['picture'];
+	unit: 'kg' | 'eggs';
+}
+/** What somebody needs for months. The same questions for a buyer and for the office. */
+export function ContractForm({
+	products,
+	places,
+	first,
+	url,
+	more,
+	onDone,
+	children,
+}: {
+	products: WantProduct[];
+	places: { id: string; name: string }[];
+	first: string;
+	url: string;
+	more?: Record<string, string>;
+	onDone: () => void;
+	children?: React.ReactNode;
+}) {
+	const [product, setProduct] = useState<WantProduct | null>(null);
+	const [data, setData] = useState({
+		grade: 'A',
+		amount: 50,
+		weekday: 1,
+		from: first,
+		to: '',
+		place: '',
+		note: '',
+	});
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [busy, setBusy] = useState(false);
+	if (product === null)
+		return (
+			<ul className="grid max-h-[60dvh] grid-cols-2 gap-2.5 overflow-y-auto min-[380px]:grid-cols-3">
+				{products.map((one) => (
+					<li key={one.key}>
+						<button
+							type="button"
+							onClick={() => {
+								setData({ ...data, amount: one.unit === 'eggs' ? 300 : 50 });
+								setProduct(one);
+							}}
+							className="grid min-h-28 w-full place-items-center content-center gap-1 rounded-2xl border-3 border-line p-2 text-center text-lg leading-tight font-semibold"
+						>
+							<Picture name={one.picture} size={54} />
+							{food(one.name)}
+						</button>
+					</li>
+				))}
+			</ul>
+		);
+	return (
+		<form
+			className="grid gap-5"
+			onSubmit={(event) => {
+				event.preventDefault();
+				router.post(
+					url,
+					{ ...data, ...more, place: data.place || null, note: data.note || null, product: product.key },
+					{
+						preserveScroll: true,
+						onStart: () => setBusy(true),
+						onFinish: () => setBusy(false),
+						onError: setErrors,
+						onSuccess: onDone,
+					},
+				);
+			}}
+		>
+			<Problem text={errors.work ?? errors.buyer ?? errors.amount ?? errors.product} />
+			<p className="flex items-center gap-3 text-2xl font-bold">
+				<Picture name={product.picture} size={52} />
+				{food(product.name)}
+			</p>
+			{children}
+			<fieldset>
+				<legend className="mb-2 text-lg font-semibold">How good?</legend>
+				<div className="grid grid-cols-3 gap-2">
+					{(['A', 'B', 'C'] as const).map((grade) => (
+						<button
+							key={grade}
+							type="button"
+							aria-pressed={data.grade === grade}
+							onClick={() => setData({ ...data, grade })}
+							className={`grid justify-items-center rounded-2xl border-3 p-2 ${data.grade === grade ? 'border-spinach bg-spinach-soft' : 'border-line'}`}
+						>
+							<GradeMark grade={grade} size={40} />
+						</button>
+					))}
+				</div>
+			</fieldset>
+			<div>
+				<p className="mb-2 text-lg font-semibold">{`How much each week, in ${product.unit}?`}</p>
+				<div className="rounded-2xl border-2 border-soil-soft">
+					<HowMuch
+						label="each week"
+						unit={product.unit}
+						value={data.amount}
+						onChange={(amount) => setData({ ...data, amount })}
+					/>
+				</div>
+			</div>
+			<WeekdayPick value={data.weekday} onChange={(weekday) => setData({ ...data, weekday })} />
+			<div className="grid gap-4 sm:grid-cols-2">
+				<Field
+					label="From"
+					type="date"
+					min={first}
+					value={data.from}
+					onChange={(event) => setData({ ...data, from: event.target.value })}
+					error={errors.from}
+				/>
+				<Field
+					label="Until"
+					type="date"
+					min={data.from}
+					value={data.to}
+					onChange={(event) => setData({ ...data, to: event.target.value })}
+					error={errors.to}
+				/>
+			</div>
+			{places.length > 0 && (
+				<label className="text-lg font-semibold">
+					Where must the car go?
+					<select
+						value={data.place}
+						onChange={(event) => setData({ ...data, place: event.target.value })}
+						className={`mt-1.5 ${selectLook}`}
+					>
+						<option value="">The first address</option>
+						{places.map((one) => (
+							<option key={one.id} value={one.id}>
+								{one.name}
+							</option>
+						))}
+					</select>
+				</label>
+			)}
+			<Field
+				label="Something we must know?"
+				value={data.note}
+				maxLength={300}
+				onChange={(event) => setData({ ...data, note: event.target.value })}
+				error={errors.note}
+			/>
+			<Button type="submit" large icon={Check} busy={busy} disabled={data.amount < 1}>
+				Ask for a price
+			</Button>
+		</form>
+	);
+}

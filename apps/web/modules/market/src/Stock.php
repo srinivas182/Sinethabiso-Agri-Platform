@@ -169,6 +169,10 @@ class Stock
             }
             $had = Order::query()->whereIn('id', Pick::query()->where('offer', $offer->number)->select('order_id'))->where('state', 'done')->distinct()->count('buyer_id');
             Sums::add($offer->area_id, $offer->area_path, $offer->product, ['thrown' => $left + $lost]);
+            // Who has it hears it, and who waits for it too.
+            foreach (Order::query()->whereIn('id', [...$open->modelKeys(), ...Pick::query()->where('offer', $offer->number)->pluck('order_id')])->get() as $one) {
+                event(new Moved($one, 'food stopped', ['load' => $offer->number, 'why' => $why]));
+            }
             $this->history->record('offer.stopped', 'lot', $offer->number, "{$offer->name['en']}, {$offer->number}", after: ['booked' => $open->count(), 'buyers who have it' => $had], reason: $why, actor: $by);
 
             return ['booked' => $open->count(), 'had' => $had];

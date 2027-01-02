@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 /** What waits or goes wrong at the market. */
 class Warnings
 {
-    public function __construct(private readonly SalePrices $prices) {}
+    public function __construct(private readonly SalePrices $prices, private readonly Contracts $contracts) {}
 
     /** @return iterable<array<string, mixed>> */
     public function find(): iterable
@@ -28,9 +28,13 @@ class Warnings
         if ($none > 0) {
             yield $one('market:price', 'wait', 'shop', 'Food without a price cannot be sold.', 'Write a price for buyers', '/hq/market/prices');
         }
-        $late = DB::table('market_orders')->join('incomes', 'incomes.id', '=', 'market_orders.income_id')->where('incomes.state', 'open')->where('pay_until', '<', today()->toDateString())->selectRaw('count(*) AS n, coalesce(sum(incomes.cents), 0) AS cents')->first();
+        $late = DB::table('market_orders')->join('incomes', 'incomes.id', '=', 'market_orders.income_id')->where('incomes.state', 'open')->whereNull('market_orders.paid_at')->where('pay_until', '<', today()->toDateString())->selectRaw('count(*) AS n, coalesce(sum(incomes.cents), 0) AS cents')->first();
         if ((int) $late?->n > 0) {
             yield $one('market:late', 'wait', 'money', 'Buyers are late with '.Orders::rand((int) $late->cents).'.', "{$late->n} bills", '/hq/market/orders?show=late');
+        }
+        $short = $this->contracts->short();
+        if ($short !== null) {
+            yield $one("market:short:{$short['week']}", 'wait', 'sun', "In the week of {$short['day']} too little {$short['name']} grows for our contracts.", "{$short['missing']} {$short['unit']} are missing. Ask the wards, or tell the buyer early", '/hq/market/contracts');
         }
         // Who has food that must not be eaten hears it, each one.
         foreach (DB::table('market_picks')->join('market_orders', 'market_orders.id', '=', 'market_picks.order_id')->join('market_offers', 'market_offers.number', '=', 'market_picks.offer')->join('buyer_people', 'buyer_people.buyer_id', '=', 'market_orders.buyer_id')

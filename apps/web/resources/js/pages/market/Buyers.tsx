@@ -29,6 +29,8 @@ interface Buyer {
 	state: 'open' | 'stopped';
 	owes: number;
 	late: number;
+	charity: string | null;
+	checked: string | null;
 }
 const empty = { name: '', kind: 'shop', person: '', phone: '', email: '', address: '', days: '7', limit: '' };
 
@@ -52,7 +54,7 @@ export default function Buyers({
 	const [adding, setAdding] = useState(false);
 	const [data, setData] = useState(empty);
 	const [area, setArea] = useState<Area | null>(null);
-	const [about, setAbout] = useState<{ one: Buyer; what: 'limit' | 'stop' } | null>(null);
+	const [about, setAbout] = useState<{ one: Buyer; what: 'limit' | 'stop' | 'charity' } | null>(null);
 	const [text, setText] = useState('');
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [copied, setCopied] = useState(false);
@@ -164,9 +166,25 @@ export default function Buyers({
 								{one.state === 'stopped' && <Status kind="bad">Cannot order</Status>}
 								{one.late > 0 && <Status kind="bad">{`${rand(one.late)} late`}</Status>}
 								{one.asks !== null && <Status kind="wait">{`${rand(one.asks)} waits for a yes`}</Status>}
+								{one.checked && <Status kind="good">{`Charity ${one.charity}`}</Status>}
 								{one.credit > 0 && <Status kind="none">{`We owe ${rand(one.credit)}`}</Status>}
 								<span>{`Pays after ${one.days} days`}</span>
 							</div>
+							{one.kind === 'charity' && !one.checked && (
+								<Button
+									tone="strong"
+									icon={Search}
+									className="min-h-13"
+									aria-label={`Look up ${one.name}`}
+									onClick={() => {
+										setText(one.charity ?? '');
+										setErrors({});
+										setAbout({ one, what: 'charity' });
+									}}
+								>
+									Look it up in the public register
+								</Button>
+							)}
 							<div className="mt-auto grid grid-cols-2 gap-2">
 								<Button
 									tone="quiet"
@@ -213,7 +231,13 @@ export default function Buyers({
 			<Pages before={before} next={next} />
 			{about && (
 				<Panel
-					title={about.what === 'limit' ? `How much may ${about.one.name} owe?` : `Stop ${about.one.name}?`}
+					title={
+						about.what === 'limit'
+							? `How much may ${about.one.name} owe?`
+							: about.what === 'charity'
+								? `Is ${about.one.name} a real charity?`
+								: `Stop ${about.one.name}?`
+					}
 					onClose={close}
 				>
 					<form
@@ -222,25 +246,37 @@ export default function Buyers({
 							event.preventDefault();
 							router.post(
 								`/hq/market/buyers/${about.one.id}/${about.what}`,
-								about.what === 'limit' ? { limit: toCents(text) } : { stop: true, why: text },
+								about.what === 'limit'
+									? { limit: toCents(text) }
+									: about.what === 'charity'
+										? { charity: text }
+										: { stop: true, why: text },
 								options,
 							);
 						}}
 					>
 						<Field
-							label={about.what === 'limit' ? 'Rand' : 'Why?'}
+							label={
+								about.what === 'limit' ? 'Rand' : about.what === 'charity' ? 'Number in the register' : 'Why?'
+							}
 							inputMode={about.what === 'limit' ? 'decimal' : undefined}
 							value={text}
 							onChange={(event) => setText(event.target.value)}
-							error={errors.limit ?? errors.why ?? errors.work}
+							error={errors.limit ?? errors.charity ?? errors.why ?? errors.work}
 							help={
 								about.what === 'limit'
 									? 'Less is at once. More needs a second person.'
-									: 'What is booked already still comes.'
+									: about.what === 'charity'
+										? 'Look in the public register of charities first. Your name stands next to it.'
+										: 'What is booked already still comes.'
 							}
 						/>
-						<Button type="submit" large tone={about.what === 'limit' ? 'main' : 'danger'}>
-							{about.what === 'limit' ? 'Set the limit' : 'No new orders'}
+						<Button type="submit" large tone={about.what === 'stop' ? 'danger' : 'main'}>
+							{about.what === 'limit'
+								? 'Set the limit'
+								: about.what === 'charity'
+									? 'I found it there'
+									: 'No new orders'}
 						</Button>
 					</form>
 				</Panel>

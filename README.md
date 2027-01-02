@@ -2,7 +2,7 @@
 
 A platform for large farmer programmes: from the first seedling to the final payment, on five levels from the ward to the group CEO. "Tshala" is a working name.
 
-**State:** sprint 18 of 24. See [docs/sprints](docs/sprints).
+**State:** sprint 19 of 24. See [docs/sprints](docs/sprints).
 
 | Folder | What |
 |---|---|

@@ -21,7 +21,7 @@ class Orders
     public const AHEAD = 14;
 
     /** Orders that come each week are made so many days before. */
-    private const EARLY = 2;
+    public const EARLY = 2;
 
     public function __construct(private readonly Stock $stock, private readonly SalePrices $prices, private readonly Buyers $buyers, private readonly Produce $produce, private readonly History $history) {}
 
@@ -34,46 +34,55 @@ class Orders
     }
 
     /**
-     * @param  list<array{product: string, grade: string, off?: int, amount: int, price?: int|null}>  $wants
+     * @param  list<array{product: string, grade: string, off?: int, amount: int, price?: int|null, contract?: string, fixed?: int}>  $wants  A contract has its own fixed price
      * @param  bool  $less  For orders that come each week: less is better than nothing
      */
-    public function book(?User $by, Buyer $buyer, array $wants, Carbon $day, ?string $note = null, bool $less = false): ?Order
+    public function book(?User $by, Buyer $buyer, array $wants, Carbon $day, ?string $note = null, bool $less = false, ?Place $place = null, ?string $ref = null, ?string $name = null): ?Order
     {
         if (! $less && ($day->lt(self::first()) || $day->gt(today()->addDays(self::AHEAD)))) {
             throw new Wrong('Choose another day. For tomorrow you can order until '.self::HOUR.':00.');
         }
         usort($wants, fn (array $one, array $other): int => [$one['product'], $one['grade'], $one['off'] ?? 0] <=> [$other['product'], $other['grade'], $other['off'] ?? 0]);
 
-        return DB::transaction(function () use ($by, $buyer, $wants, $day, $note, $less): ?Order {
+        return DB::transaction(function () use ($by, $buyer, $wants, $day, $note, $less, $place, $ref, $name): ?Order {
             $buyer = Buyer::whereKey($buyer->id)->lockForUpdate()->firstOrFail();
             if ($buyer->state !== 'open') {
-                throw new Wrong('You cannot order now. Call us.');
+                throw new Wrong($buyer->state === 'asks' ? 'We still look at your shop. You hear from us soon.' : 'You cannot order now. Call us.');
             }
+            if ($place !== null && ($place->buyer_id !== $buyer->id || $place->closed_at !== null)) {
+                throw new Wrong('Choose where the car must go.');
+            }
+            $near = $place->area_path ?? $buyer->area_path;
             $free = $this->buyers->free($buyer);
             $number = 'B'.Weighing::newNumber($day);
-            $order = Order::create(['number' => $number, 'buyer_id' => $buyer->id, 'area_path' => $buyer->area_path, 'day' => $day, 'cents' => 0, 'note' => $note, 'standing' => $less, 'by_id' => $by?->id, 'by_name' => $by->name ?? 'Each week']);
-            $sum = 0;
+            $order = Order::create(['number' => $number, 'buyer_id' => $buyer->id, 'area_path' => $near, 'place_id' => $place?->id, 'buyer_ref' => $ref, 'day' => $day, 'cents' => 0, 'note' => $note, 'standing' => $less, 'by_id' => $by?->id, 'by_name' => $by->name ?? $name ?? 'Each week']);
+            $sum = $open = 0;
             $prices = $this->prices->today();
             foreach ($wants as $one) {
-                $sum += $this->line($order, $one, $buyer->area_path, $less, $prices);
+                $cents = $this->line($order, $one, $near, $less, $prices);
+                $sum += $cents;
+                // Two people agreed to the contract. The limit is for everything else.
+                $open += isset($one['contract']) ? 0 : $cents;
             }
             if ($sum === 0) {
                 $order->delete();
 
                 return null;
             }
-            if ($sum > $free) {
+            if ($open > 0 && $open > $free) {
                 throw new Wrong($free <= 0 ? 'You still have to pay for other orders. Pay a bill first, then order again.' : 'This is more than your limit. Now you can order for '.self::rand($free).'.');
             }
             $order->update(['cents' => $sum]);
             $this->history->record('order.booked', 'order', $order->id, $order->number, after: ['buyer' => $buyer->name, 'rand' => round($sum / 100, 2), 'day' => $day->toDateString()], actor: $by);
+
+            event(new Moved($order, 'booked'));
 
             return $order;
         });
     }
 
     /**
-     * @param  array{product: string, grade: string, off?: int, amount: int, price?: int|null}  $want
+     * @param  array{product: string, grade: string, off?: int, amount: int, price?: int|null, contract?: string, fixed?: int}  $want
      * @param  array<string, array<string, int>>  $prices
      */
     private function line(Order $order, array $want, string $near, bool $less, array $prices): int
@@ -81,7 +90,7 @@ class Orders
         $off = $want['off'] ?? 0;
         $known = $this->produce->find($want['product']) ?? throw new Wrong('This is not on the list any more. Choose again.');
         $name = strtolower($known['name']['en']);
-        $price = $this->prices->one($want['product'], $want['grade'], $off, $prices);
+        $price = $want['fixed'] ?? $this->prices->one($want['product'], $want['grade'], $off, $prices);
         if ($price === null || (isset($want['price']) && $want['price'] !== $price)) {
             if ($less) {
                 return 0;
@@ -97,7 +106,7 @@ class Orders
         if ($amount === 0) {
             return 0;
         }
-        $line = Line::create(['order_id' => $order->id, 'product' => $want['product'], 'name' => $known['name']['en'], 'picture' => $known['picture'], 'unit' => $known['unit'], 'grade' => $want['grade'], 'off' => $off, 'price' => $price, 'asked' => $want['amount'], 'amount' => $amount]);
+        $line = Line::create(['order_id' => $order->id, 'product' => $want['product'], 'name' => $known['name']['en'], 'picture' => $known['picture'], 'unit' => $known['unit'], 'grade' => $want['grade'], 'off' => $off, 'price' => $price, 'asked' => $want['amount'], 'amount' => $amount, 'contract_id' => $want['contract'] ?? null]);
         foreach ($taken as $one) {
             Pick::create(['line_id' => $line->id, 'order_id' => $order->id, ...$one]);
         }
@@ -105,7 +114,7 @@ class Orders
         return $amount * $price;
     }
 
-    public function cancel(User $by, Order $order, ?string $why): void
+    public function cancel(?User $by, Order $order, ?string $why): void
     {
         DB::transaction(function () use ($by, $order, $why): void {
             $order = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
@@ -116,6 +125,7 @@ class Orders
             Pick::query()->where('order_id', $order->id)->delete();
             $order->update(['state' => 'gone', 'drive_id' => null]);
             $this->history->record('order.gone', 'order', $order->id, $order->number, reason: $why, actor: $by);
+            event(new Moved($order, 'cancelled'));
         });
     }
 

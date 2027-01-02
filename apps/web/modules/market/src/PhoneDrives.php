@@ -16,10 +16,10 @@ class PhoneDrives
     /** @return array{string, Closure(): mixed} */
     public function news(User $me): array
     {
-        $value = $this->access->where($me, 'deliveries.write') === [] ? null : Drive::query()->where('driver_id', $me->id)->where('state', '!=', 'done')->whereBetween('day', [today()->subDays(3)->toDateString(), today()->addDays(7)->toDateString()])->with(['orders.buyer.area', 'orders.lines'])->orderBy('day')->orderBy('id')->limit(10)->get()
+        $value = $this->access->where($me, 'deliveries.write') === [] ? null : Drive::query()->where('driver_id', $me->id)->where('state', '!=', 'done')->whereBetween('day', [today()->subDays(3)->toDateString(), today()->addDays(7)->toDateString()])->with(['orders.buyer.area', 'orders.place.area', 'orders.lines'])->orderBy('day')->orderBy('id')->limit(10)->get()
             ->map(fn (Drive $one): array => [
                 'id' => $one->id, 'day' => $one->day->toDateString(), 'car' => $one->car, 'state' => $one->state, 'loads' => $this->drives->loads($one),
-                'stops' => $one->orders->map(fn (Order $order): array => ['id' => $order->id, 'number' => $order->number, 'buyer' => $order->buyer->name, 'phone' => $order->buyer->phone, 'address' => $order->buyer->address, 'area' => $order->buyer->area->name, 'note' => $order->note, 'done' => $order->state === 'done',
+                'stops' => $one->orders->map(fn (Order $order): array => ['id' => $order->id, 'number' => $order->number, 'buyer' => $order->buyer->name, 'phone' => $order->buyer->phone, ...$order->door(), 'note' => $order->note, 'done' => $order->state === 'done',
                     'lines' => $order->lines->where('amount', '>', 0)->values()->map(fn (Line $line): array => ['id' => $line->id, 'name' => $line->name, 'picture' => $line->picture, 'unit' => $line->unit, 'grade' => $line->grade, 'amount' => $line->amount])->all()])->all(),
             ])->all();
 

@@ -192,6 +192,9 @@ class MakeDemo extends Command
             $modules->switch('market', true);
         }
         $this->market($places['region'], $places['ward']);
+        if (! $modules->isOn('partners')) {
+            $modules->switch('partners', true);
+        }
         if (! $modules->isOn('approvals')) {
             $modules->switch('approvals', true);
         }
@@ -307,6 +310,7 @@ class MakeDemo extends Command
         }
         $claim = $some[0]->refresh()->lines()->where('name', 'Carrots')->first() ?? $some[0]->lines()->firstOrFail();
         app(Market\Claims::class)->ask($buyers['Fresh Corner']->people()->firstOrFail(), $some[0], ['line' => $claim->id, 'amount' => 4, 'words' => 'Four kilos were soft'], null);
+        $this->contracts($buyers, $crop, $kagiso, $johan);
         Carbon::setTestNow();
 
         // The months before, only as sums. There are no orders behind them.
@@ -320,6 +324,46 @@ class MakeDemo extends Command
                 }, [5, 4, 3, 2, 1]));
             }
         }
+    }
+
+    /**
+     * Food for months, a shop that wants to join, a charity, and what another market pays.
+     *
+     * @param  array<string, Market\Buyer>  $buyers
+     * @param  \Closure(string): string  $crop
+     */
+    private function contracts(array $buyers, \Closure $crop, User $kagiso, User $johan): void
+    {
+        $contracts = app(Market\Contracts::class);
+        $boss = fn (string $name): User => $buyers[$name]->people()->firstOrFail();
+        $want = fn (string $name, string $key, int $amount, int $weekday, int $weeks): Market\Contract => $contracts->want($boss($name), $buyers[$name], ['product' => $crop($key), 'grade' => 'A', 'amount' => $amount, 'weekday' => $weekday, 'from' => today()->addDays(8)->toDateString(), 'to' => today()->addWeeks($weeks)->toDateString()]);
+        $price = function (Market\Contract $one, int $cents) use ($contracts, $kagiso, $johan): Market\Contract {
+            $contracts->price($kagiso, $one, $cents);
+            $contracts->decide($johan, $one, true, null);
+
+            return $one;
+        };
+        app(Market\Joining::class)->addPlace($boss('Sunrise School'), $buyers['Sunrise School'], ['name' => 'Kitchen of the small ones', 'address' => 'Church Road 2', 'area' => $buyers['Sunrise School']->area_id]);
+        $contracts->answer($boss('Ubuntu Foods'), $price($want('Ubuntu Foods', 'cabbage', 40, 2, 14), 1050), true);
+        $contracts->answer($boss('Hope Home'), $price($want('Hope Home', 'spinach', 30, 4, 20), 1900), true);
+        // Each screen size of the tests has a price that waits for its answer.
+        foreach ([['Fresh Corner', 'tomato', 30, 3], ['Sunrise School', 'carrot', 60, 1], ['Mama Kitchen', 'spinach', 25, 5]] as [$name, $key, $amount, $weekday]) {
+            $price($want($name, $key, $amount, $weekday, 16), 1700);
+        }
+        $want('Ubuntu Foods', 'tomato', 120, 1, 26);
+
+        $join = app(Market\Joining::class);
+        $join->join(['name' => 'Kasi Fruits', 'kind' => 'street', 'person' => 'Bongi', 'phone' => '+27820000890', 'address' => 'Taxi rank, stall 7', 'area' => $buyers['Ubuntu Foods']->area_id]);
+        $hands = $join->join(['name' => 'Hands of Hope', 'kind' => 'charity', 'person' => 'Pastor Themba', 'phone' => '+27820000891', 'address' => 'Mission Road 1', 'area' => $buyers['Ubuntu Foods']->area_id, 'charity' => 'EXAMPLE-000']);
+        $charity = Market\Buyer::where('name', 'Hands of Hope')->sole();
+        $join->decide($kagiso, $charity, true, null);
+        $charity->refresh()->update(['asks_cents' => null, 'asks_by_id' => null, 'asks_by' => null, 'asks_at' => null]);
+        app(Market\Gifts::class)->check($kagiso, $charity, 'EXAMPLE-000');
+        foreach (['spinach' => 2050, 'tomato' => 1780, 'cabbage' => 980] as $key => $cents) {
+            DB::table('market_elsewhere')->insert(['id' => Str::uuid7()->toString(), 'product' => $crop($key), 'place' => 'City market (invented)', 'cents' => $cents, 'day' => today()->subDay()->toDateString(), 'by_name' => $kagiso->name, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        // Every page says that it is an example, and it never runs in production.
+        app(Settings::class)->put('market.pay-example', true);
     }
 
     /** Three more wards to compare: a good one, one to watch, and one that needs help. */
@@ -593,8 +637,10 @@ class MakeDemo extends Command
         }
 
         // Two people write down the same thing. That is a question for the auditor, and not a mistake yet.
-        foreach ([$zandile, $tumi] as $who) {
-            $costs->write($who, $far, ['kind' => 'tools', 'what' => 'Fence wire', 'cents' => 45000, 'day' => today()->subDay()->toDateString(), 'paid' => 'company'], $this->paper('FENCE WIRE', '450,00'));
+        foreach (['Fence wire' => 450, 'Strong rope' => 310, 'Box of nails' => 190] as $what => $rand) {
+            foreach ([$zandile, $tumi] as $who) {
+                $costs->write($who, $far, ['kind' => 'tools', 'what' => $what, 'cents' => $rand * 100, 'day' => today()->subDay()->toDateString(), 'paid' => 'company'], $this->paper(strtoupper($what), "{$rand},00"));
+            }
         }
 
         [$auditor, $boss, $lerato] = [$of('internal-auditor'), $of('ward-manager'), $of('finance-manager')];

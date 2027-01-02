@@ -5,6 +5,7 @@ namespace Modules\Crops;
 use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\LotFacts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
@@ -20,8 +21,9 @@ use Modules\Farmers\Purpose;
 
 class CropsServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, LotFacts $lots): void
     {
+        $lots->tell('crops', fn (array $load): array => $this->app->make(LotSprays::class)->of($load));
         $alerts->find('crops', function (): iterable {
             // Two days is what we promise.
             foreach (DB::table('crop_problems')->join('areas', 'areas.path', '=', 'crop_problems.area_path')->whereNull('crop_problems.closed_at')->whereNull('crop_problems.answered_at')->where('crop_problems.created_at', '<', now()->subDays(2))->groupBy('areas.id', 'areas.name')->selectRaw('areas.id, areas.name, count(*) AS n')->get() as $one) {

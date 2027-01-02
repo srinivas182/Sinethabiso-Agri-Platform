@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { KeyRound, Plug, RefreshCw, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Office } from '@/layouts/Office';
@@ -140,6 +140,7 @@ function Keys({ provider, onClose }: { provider: ProviderRow; onClose: () => voi
 export default function Integrations({ providers }: { providers: ProviderRow[] }) {
 	const [open, setOpen] = useState<string | null>(null);
 	const groups = [...new Set(providers.map((provider) => provider.group))];
+	const partners = usePage<{ modulesOn: string[] }>().props.modulesOn.includes('partners');
 	const current = providers.find((provider) => provider.key === open);
 
 	return (
@@ -148,6 +149,20 @@ export default function Integrations({ providers }: { providers: ProviderRow[] }
 				<KeyRound size={26} className="mt-0.5 flex-none text-spinach" aria-hidden="true" />
 				Keys are locked away on the server. Nobody can read them here again, not even you.
 			</p>
+			{partners && (
+				<Link
+					href="/hq/integrations/partners"
+					className="mb-9 flex flex-wrap items-center gap-4 rounded-3xl bg-maize p-5 text-lg leading-snug hover:outline-3 hover:outline-soil"
+				>
+					<span className="grid size-13 flex-none place-items-center rounded-2xl bg-soil text-white">
+						<Plug size={26} aria-hidden="true" />
+					</span>
+					<span className="min-w-0 flex-1 basis-52">
+						<strong className="block text-xl">Systems of partners</strong>
+						The other way round: a supermarket or a program reads our market and orders, with its own key.
+					</span>
+				</Link>
+			)}
 			<div className="grid gap-11">
 				{groups.map((group) => (
 					<section key={group}>

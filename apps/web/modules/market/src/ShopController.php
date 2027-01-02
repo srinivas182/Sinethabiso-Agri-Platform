@@ -39,7 +39,7 @@ class ShopController
         $before = Order::query()->where('buyer_id', $buyer->id)->where('state', '!=', 'gone')->with('lines')->orderByDesc('created_at')->first();
 
         return Inertia::render('market/Shop', [
-            'buyer' => ['name' => $buyer->name, 'free' => $this->buyers->free($buyer), 'limit' => $buyer->limit_cents, 'open' => $buyer->state === 'open', 'place' => $buyer->address], 'day' => $day->toDateString(), 'first' => $first->toDateString(), 'last' => $last->toDateString(),
+            'buyer' => ['name' => $buyer->name, 'free' => $this->buyers->free($buyer), 'limit' => $buyer->limit_cents, 'open' => $buyer->state === 'open', 'place' => $buyer->address, 'new' => $buyer->state === 'asks'], 'places' => $buyer->places()->get(['id', 'name', 'address']), 'day' => $day->toDateString(), 'first' => $first->toDateString(), 'last' => $last->toDateString(),
             'goods' => collect($this->there($day))->map(fn (array $one): array => [...$one, 'price' => $this->prices->one($one['product'], $one['grade'], $one['off'], $now), 'full' => $this->prices->one($one['product'], $one['grade'], 0, $now)])
                 ->filter(fn (array $one): bool => $one['price'] !== null)->values(),
             'usual' => $before?->lines->map(fn (Line $one): array => ['product' => $one->product, 'grade' => $one->grade, 'amount' => $one->asked])->values(),
@@ -86,7 +86,7 @@ class ShopController
     /** @return array{n: int, cents: int} */
     private function late(Buyer $buyer): array
     {
-        $row = DB::table('market_orders')->join('incomes', 'incomes.id', '=', 'market_orders.income_id')->where('buyer_id', $buyer->id)->where('incomes.state', 'open')->where('pay_until', '<', today()->toDateString())->selectRaw('count(*) AS n, coalesce(sum(incomes.cents), 0) AS cents')->first();
+        $row = DB::table('market_orders')->join('incomes', 'incomes.id', '=', 'market_orders.income_id')->where('buyer_id', $buyer->id)->where('incomes.state', 'open')->whereNull('market_orders.paid_at')->where('pay_until', '<', today()->toDateString())->selectRaw('count(*) AS n, coalesce(sum(incomes.cents), 0) AS cents')->first();
 
         return ['n' => (int) $row?->n, 'cents' => (int) $row?->cents];
     }
@@ -102,7 +102,7 @@ class ShopController
     {
         $buyer = $this->me($request);
         $data = $request->validate(Answers::rules('book'), Answers::SAY);
-        $order = $this->try(fn () => $this->orders->book($request->user(), $buyer, $data['lines'], Carbon::parse($data['day']), $data['note'] ?? null));
+        $order = $this->try(fn () => $this->orders->book($request->user(), $buyer, $data['lines'], Carbon::parse($data['day']), $data['note'] ?? null, place: isset($data['place']) ? Place::find($data['place']) : null));
 
         return redirect("/shop/orders/{$order->id}")->with('notice', 'Booked. It is yours now');
     }
@@ -118,13 +118,13 @@ class ShopController
         ]);
     }
 
-    public function order(Request $request, Order $order): Response
+    public function order(Request $request, Order $order, Paying $paying): Response
     {
         $this->mine($request, $order);
-        $order->load(['lines.picks.from.area', 'income', 'drive.driver', 'buyer']);
+        $order->load(['lines.picks.from.area', 'income', 'drive.driver', 'buyer.area', 'place.area']);
 
         return Inertia::render('market/Order', [
-            'order' => $order->toPage(), 'buyer' => ['name' => $order->buyer->name, 'address' => $order->buyer->address], 'bill' => $order->income?->number, 'taken' => $order->taken_by, 'sign' => $order->sign, 'done' => $order->done_at?->toIso8601String(), 'driver' => $order->state === 'driving' ? $order->drive?->driver->name : null,
+            'order' => $order->toPage(), 'buyer' => ['name' => $order->buyer->name, 'address' => $order->door()['address']], 'pays' => $paying->service() !== null, 'bill' => $order->income?->number, 'taken' => $order->taken_by, 'sign' => $order->sign, 'done' => $order->done_at?->toIso8601String(), 'driver' => $order->state === 'driving' ? $order->drive?->driver->name : null,
             'from' => $order->lines->flatMap(fn (Line $line) => $line->picks->map(fn (Pick $one): array => ['line' => $line->id, 'number' => $one->offer, 'ward' => $one->from->area->name, 'farms' => $one->from->farms, 'picked' => $one->from->picked_on->toDateString(), 'amount' => $one->got ?? $one->amount, 'stopped' => $one->from->state === 'stopped' ? $one->from->why : null]))->values(),
             'claims' => Claim::query()->where('order_id', $order->id)->orderBy('created_at')->get()->map(fn (Claim $one): array => $one->toPage()),
             'can' => ['cancel' => $order->state === 'booked', 'claim' => $order->state === 'done' && $order->done_at !== null && $order->done_at->gte(now()->subHours(Claims::HOURS))],

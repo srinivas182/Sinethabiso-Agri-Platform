@@ -8,7 +8,7 @@ import { rand } from '@/lib/money';
 import { exact } from '@/lib/weighing';
 import { Button } from '@/ui/Button';
 import { GradeMark } from '@/ui/GradeMark';
-import { HowMuch, Problem } from '@/ui/MarketParts';
+import { HowMuch, Problem, WeekdayPick, WeekTabs } from '@/ui/MarketParts';
 import { Panel } from '@/ui/Panel';
 import { Picture } from '@/ui/Picture';
 
@@ -65,6 +65,7 @@ export default function Weeks({
 					: 'This comes by itself. When there is too little, everybody gets a fair part.'
 			}
 		>
+			<WeekTabs at="weeks" />
 			<Button large icon={Plus} className="mb-7 w-full sm:w-auto" onClick={() => setOpen(true)}>
 				Something each week
 			</Button>
@@ -173,23 +174,7 @@ export default function Weeks({
 									/>
 								</div>
 							</div>
-							<fieldset>
-								<legend className="mb-2 text-lg font-semibold">On which day?</legend>
-								<div className="grid grid-cols-4 gap-2">
-									{weekdays.map((name, n) => (
-										<button
-											key={name}
-											type="button"
-											aria-label={name}
-											aria-pressed={data.weekday === n + 1}
-											onClick={() => setData({ ...data, weekday: n + 1 })}
-											className={`min-h-13 rounded-xl border-3 text-lg font-semibold ${data.weekday === n + 1 ? 'border-spinach bg-spinach-soft' : 'border-line'}`}
-										>
-											{name.slice(0, 3)}
-										</button>
-									))}
-								</div>
-							</fieldset>
+							<WeekdayPick value={data.weekday} onChange={(weekday) => setData({ ...data, weekday })} />
 							<Button type="submit" large icon={Check} disabled={data.amount < 1}>
 								Bring it each week
 							</Button>

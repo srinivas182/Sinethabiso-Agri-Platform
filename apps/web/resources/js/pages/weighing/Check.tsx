@@ -12,9 +12,12 @@ export default function Check({
 	number,
 	load,
 	found,
+	facts,
 }: {
 	number: string;
 	load: boolean;
+	/** What we know about a load: sprays, or that it was stopped. */
+	facts: { key: string; picture: PictureName; title: string; text: string; ok: boolean }[];
 	found: {
 		name: string;
 		picture: PictureName;
@@ -28,21 +31,24 @@ export default function Check({
 	} | null;
 }) {
 	const thing = load ? 'load' : 'slip';
-	const bad = !found || found.state === 'cancelled' || found.state === 'refused';
+	const stopped = facts.find((one) => one.key === 'stopped');
+	const bad = !found || !!stopped || found.state === 'cancelled' || found.state === 'refused';
 	const Icon = bad ? CircleX : found.state === 'waiting' ? Clock : CircleCheck;
 	const title = !found
 		? 'We do not know this number'
-		: {
-				good: `This ${thing} is real`,
-				waiting: 'This slip is real. It waits for a grade',
-				refused: 'This food was refused. Do not buy or eat it',
-				cancelled: 'This slip was cancelled',
-			}[found.state];
+		: stopped
+			? 'Do not eat or sell this food'
+			: {
+					good: `This ${thing} is real`,
+					waiting: 'This slip is real. It waits for a grade',
+					refused: 'This food was refused. Do not buy or eat it',
+					cancelled: 'This slip was cancelled',
+				}[found.state];
 	return (
 		<main className="grid min-h-dvh content-start gap-8 bg-maize p-6">
 			<Head title={`Check ${number}`} />
 			<Logo size={30} />
-			<section className="mx-auto w-full max-w-lg rounded-[32px] bg-white p-7 text-center">
+			<section className="mx-auto w-full max-w-lg rounded-[32px] bg-white p-4 py-7 text-center sm:p-7">
 				<Icon
 					size={92}
 					strokeWidth={2.2}
@@ -62,6 +68,27 @@ export default function Check({
 							{shortDay(found.day)}, {found.ward}
 							{found.farms && `, ${found.farms} ${found.farms === 1 ? 'farm' : 'farms'}`}
 						</p>
+						{facts.length > 0 && (
+							<ul aria-label="What we know" className="mt-6 grid gap-2.5 text-left">
+								{facts.map((one) => (
+									<li
+										key={one.key + one.title}
+										className={`flex items-center gap-2.5 rounded-2xl p-3 text-lg leading-snug sm:gap-4 ${one.ok ? 'bg-spinach-soft' : 'bg-tomato-soft'}`}
+									>
+										<Picture name={one.picture} size={46} />
+										<span className="min-w-0 flex-1">
+											<strong className="block">{one.title}</strong>
+											{one.text}
+										</span>
+										{one.ok ? (
+											<CircleCheck size={28} aria-label="Good" className="flex-none text-spinach" />
+										) : (
+											<CircleX size={28} aria-label="Not good" className="flex-none text-tomato" />
+										)}
+									</li>
+								))}
+							</ul>
+						)}
 					</>
 				) : (
 					<p className="mt-2 text-xl">Look at the number on the paper again.</p>

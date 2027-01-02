@@ -74,7 +74,10 @@ class Drives
                 throw new Wrong('This does not go with this car. Leave it there.');
             }
             $drive->update(['state' => 'driving', 'loaded' => [...$drive->loaded, $offer => min($amount, $there)]]);
-            Order::query()->where('drive_id', $drive->id)->where('state', 'booked')->update(['state' => 'driving']);
+            foreach (Order::query()->where('drive_id', $drive->id)->where('state', 'booked')->orderBy('id')->get() as $order) {
+                $order->update(['state' => 'driving']);
+                event(new Moved($order, 'on the way'));
+            }
             if ($amount < $there) {
                 $this->history->record('drive.less', 'drive', $drive->id, $offer, after: ['there should be' => $there, 'there is' => $amount], actor: $by);
             }
@@ -106,13 +109,14 @@ class Drives
                     $some = min($left, $one->amount);
                     $left -= $some;
                     $one->update(['got' => $some]);
-                    Sums::add($one->from->area_id, $one->from->area_path, $one->from->product, ['sold' => $some, 'refused' => $one->amount - $some, 'cents' => $some * $line->price, 'cost' => $some * $one->from->cost]);
+                    Sums::add($one->from->area_id, $one->from->area_path, $one->from->product, $order->gift ? ['given' => $some, 'refused' => $one->amount - $some] : ['sold' => $some, 'refused' => $one->amount - $some, 'cents' => $some * $line->price, 'cost' => $some * $one->from->cost]);
                 }
             }
             $order->update(['state' => 'done', 'proof' => $data['proof'], 'taken_by' => $data['name'], 'sign' => $data['sign'], 'done_at' => $at === null || $at->isFuture() ? now() : $at]);
             $this->bills->write($by, $order);
             $this->history->record('order.done', 'order', $order->id, $order->number, after: ['rand' => round($order->due / 100, 2), 'taken by' => $data['name']], actor: $by);
             $this->finish($order->drive_id);
+            event(new Moved($order, 'delivered'));
         });
     }
 
@@ -127,6 +131,7 @@ class Drives
             $drive = $order->drive_id;
             $order->update(['state' => 'booked', 'drive_id' => null, 'turn' => 0]);
             $this->history->record('order.closed-door', 'order', $order->id, $order->number, actor: $by);
+            event(new Moved($order, 'nobody there'));
             $this->finish($drive);
         });
     }

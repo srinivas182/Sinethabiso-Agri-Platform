@@ -80,7 +80,7 @@ class Buyers
     public function owes(Buyer $buyer): int
     {
         return (int) DB::table('market_orders')->leftJoin('incomes', 'incomes.id', '=', 'market_orders.income_id')->where('buyer_id', $buyer->id)
-            ->where(fn ($query) => $query->whereIn('market_orders.state', ['booked', 'driving'])->orWhere('incomes.state', 'open'))->sum(DB::raw("CASE WHEN market_orders.state = 'done' THEN incomes.cents ELSE market_orders.cents END"));
+            ->where(fn ($query) => $query->whereIn('market_orders.state', ['booked', 'driving'])->orWhere(fn ($bill) => $bill->where('incomes.state', 'open')->whereNull('market_orders.paid_at')))->sum(DB::raw("CASE WHEN market_orders.state = 'done' THEN incomes.cents ELSE market_orders.cents END"));
     }
 
     public function free(Buyer $buyer): int

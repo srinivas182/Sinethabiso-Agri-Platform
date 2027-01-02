@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -36,7 +37,7 @@ class MarketController
         return Inertia::render('market/Stock', [
             'offers' => array_map(fn (Offer $one): array => [...$one->toPage(), 'price' => $this->prices->one($one->product, $one->grade, $one->off, $now), 'cost' => $one->cost], $page->items()), 'next' => $page->nextPageUrl(), 'before' => $page->previousPageUrl(),
             'sum' => ['kg' => (int) $kinds->where('unit', 'kg')->sum('amount'), 'eggs' => (int) $kinds->where('unit', 'eggs')->sum('amount'), 'soon' => DB::table('market_offers')->where('state', 'open')->where('left', '>', 0)->where('good_until', '<=', today()->addDay()->toDateString())->count()],
-            'noPrice' => $kinds->filter(fn (object $one): bool => ! isset($now[$one->product][$one->grade]))->pluck('name')->unique()->values(), 'today' => today()->toDateString(), 'most' => Stock::OFF, 'can' => $this->access->may($request->user(), 'market.write'),
+            'noPrice' => $kinds->filter(fn (object $one): bool => ! isset($now[$one->product][$one->grade]))->pluck('name')->unique()->values(), 'today' => today()->toDateString(), 'most' => Stock::OFF, 'charities' => Buyer::query()->with('area')->where('state', 'open')->whereNotNull('charity_by')->orderBy('name')->limit(200)->get()->map(fn (Buyer $one): array => ['id' => $one->id, 'name' => $one->name, 'area' => $one->area->name]), 'can' => $this->access->may($request->user(), 'market.write'),
         ]);
     }
 
@@ -91,13 +92,13 @@ class MarketController
             'plan' => (clone $plan)->orderBy('day')->orderBy('area_path')->orderBy('id'),
             'way' => Order::query()->where('state', 'driving')->orderBy('day')->orderBy('id'),
             // The few bills that are open first, and then their orders. Not the other way round.
-            'late' => Order::query()->where('state', 'done')->where('pay_until', '<', today()->toDateString())->whereRaw("income_id = ANY(ARRAY(SELECT id FROM incomes WHERE state = 'open'))")->orderBy('pay_until')->orderBy('id'),
+            'late' => Order::query()->where('state', 'done')->where('pay_until', '<', today()->toDateString())->whereNull('paid_at')->whereRaw("income_id = ANY(ARRAY(SELECT id FROM incomes WHERE state = 'open'))")->orderBy('pay_until')->orderBy('id'),
             default => Order::query()->orderByDesc('day')->orderByDesc('id'),
         };
-        $page = $query->with(['buyer.area', 'lines', 'income'])->cursorPaginate($show === 'plan' ? 60 : 30)->withQueryString();
+        $page = $query->with(['buyer.area', 'place.area', 'lines', 'income'])->cursorPaginate($show === 'plan' ? 60 : 30)->withQueryString();
 
         return Inertia::render('market/OrderList', [
-            'show' => $show, 'orders' => array_map(fn (Order $one): array => [...$one->toPage(), 'buyer' => $one->buyer->name, 'kind' => $one->buyer->kind, 'area' => $one->buyer->area->name, 'address' => $one->buyer->address], $page->items()), 'next' => $page->nextPageUrl(), 'before' => $page->previousPageUrl(),
+            'show' => $show, 'orders' => array_map(fn (Order $one): array => [...$one->toPage(), 'buyer' => $one->buyer->name, 'kind' => $one->buyer->kind, ...$one->door()], $page->items()), 'next' => $page->nextPageUrl(), 'before' => $page->previousPageUrl(),
             'counts' => ['plan' => $plan->count(), 'way' => Order::query()->where('state', 'driving')->count()], 'drivers' => $show === 'plan' ? $this->drivers() : [],
             'drives' => Drive::query()->with('driver')->withCount('orders')->where('day', '>=', today()->subDay()->toDateString())->orderBy('day')->orderBy('id')->limit(60)->get()->map(fn (Drive $one): array => ['id' => $one->id, 'driver' => $one->driver->name, 'day' => $one->day->toDateString(), 'car' => $one->car, 'state' => $one->state, 'orders' => (int) $one->getAttribute('orders_count')]),
             'today' => today()->toDateString(),
@@ -112,10 +113,10 @@ class MarketController
 
     public function order(Order $order): Response
     {
-        $order->load(['lines.picks.from.area', 'income', 'drive.driver', 'buyer.area']);
+        $order->load(['lines.picks.from.area', 'income', 'drive.driver', 'buyer.area', 'place.area']);
 
         return Inertia::render('market/OrderPage', [
-            'order' => $order->toPage(), 'buyer' => ['id' => $order->buyer_id, 'name' => $order->buyer->name, 'phone' => $order->buyer->phone, 'address' => $order->buyer->address, 'area' => $order->buyer->area->name], 'bill' => $order->income?->number, 'taken' => $order->taken_by, 'sign' => $order->sign, 'done' => $order->done_at?->toIso8601String(), 'by' => $order->by_name,
+            'order' => $order->toPage(), 'buyer' => ['id' => $order->buyer_id, 'name' => $order->buyer->name, 'phone' => $order->buyer->phone, ...$order->door()], 'bill' => $order->income?->number, 'taken' => $order->taken_by, 'sign' => $order->sign, 'done' => $order->done_at?->toIso8601String(), 'by' => $order->by_name,
             'drive' => $order->drive === null ? null : ['id' => $order->drive->id, 'driver' => $order->drive->driver->name, 'day' => $order->drive->day->toDateString()],
             'from' => $order->lines->flatMap(fn (Line $line) => $line->picks->map(fn (Pick $one): array => ['number' => $one->offer, 'name' => $line->name, 'unit' => $line->unit, 'ward' => $one->from->area->name, 'farms' => $one->from->farms, 'amount' => $one->got ?? $one->amount, 'stopped' => $one->from->state === 'stopped']))->values(),
             'claims' => Claim::query()->where('order_id', $order->id)->orderBy('created_at')->get()->map(fn (Claim $one): array => $one->toPage()),
@@ -146,11 +147,11 @@ class MarketController
         $me = $request->user();
         $write = $this->access->may($me, 'market.write');
         abort_unless($write || $drive->driver_id === $me->id, 404);
-        $drive->load(['driver', 'orders.buyer.area', 'orders.lines']);
+        $drive->load(['driver', 'orders.buyer.area', 'orders.place.area', 'orders.lines']);
 
         return Inertia::render('market/Drive', [
             'drive' => ['id' => $drive->id, 'driver' => $drive->driver->name, 'day' => $drive->day->toDateString(), 'car' => $drive->car, 'state' => $drive->state], 'loads' => $drives->loads($drive),
-            'stops' => $drive->orders->map(fn (Order $one): array => [...$one->toPage(), 'buyer' => $one->buyer->name, 'kind' => $one->buyer->kind, 'phone' => $one->buyer->phone, 'address' => $one->buyer->address, 'area' => $one->buyer->area->name, 'taken' => $one->taken_by, 'sign' => $one->sign]), 'can' => $write,
+            'stops' => $drive->orders->map(fn (Order $one): array => [...$one->toPage(), 'buyer' => $one->buyer->name, 'kind' => $one->buyer->kind, 'phone' => $one->buyer->phone, ...$one->door(), 'taken' => $one->taken_by, 'sign' => $one->sign]), 'can' => $write,
         ]);
     }
 
@@ -198,8 +199,13 @@ class MarketController
         $farm = $farmers->today();
         $next = SalePrice::query()->whereIn('state', ['asks', 'agreed'])->where(fn ($query) => $query->where('state', 'asks')->orWhere('from_on', '>', today()->toDateString()))->orderBy('from_on')->get()->groupBy('product');
 
+        $else = [];
+        foreach (DB::select('SELECT DISTINCT ON (product) product, place, cents, day FROM market_elsewhere WHERE day > ? ORDER BY product, day DESC, created_at DESC', [today()->subDays(60)->toDateString()]) as $one) {
+            $else[$one->product] = ['place' => $one->place, 'cents' => (int) $one->cents, 'day' => $one->day];
+        }
+
         return Inertia::render('market/Prices', [
-            'products' => array_map(fn (array $one): array => ['key' => $one['key'], 'name' => $one['name']['en'], 'picture' => $one['picture'], 'unit' => $one['unit'], 'now' => $now[$one['key']] ?? null, 'farm' => $farm[$one['key']] ?? null,
+            'products' => array_map(fn (array $one): array => ['key' => $one['key'], 'name' => $one['name']['en'], 'picture' => $one['picture'], 'unit' => $one['unit'], 'now' => $now[$one['key']] ?? null, 'farm' => $farm[$one['key']] ?? null, 'else' => $else[$one['key']] ?? null,
                 'next' => isset($next[$one['key']]) ? ['from' => $next[$one['key']]->first()?->from_on->toDateString(), 'asks' => $next[$one['key']]->first()?->state === 'asks', 'cents' => $next[$one['key']]->pluck('cents', 'grade')] : null], $produce->all()),
             'today' => today()->toDateString(), 'can' => $this->access->may($request->user(), 'market.write'),
         ]);
@@ -213,14 +219,38 @@ class MarketController
         return back()->with('notice', 'Another person agrees to it first');
     }
 
+    /** What another market pays. A person writes it down with the place and the day. */
+    public function elsewhere(Request $request): RedirectResponse
+    {
+        $data = $request->validate(Answers::rules('elsewhere'), Answers::SAY);
+        DB::table('market_elsewhere')->insert(['id' => Str::uuid7()->toString(), ...$data, 'by_name' => $request->user()->name, 'created_at' => now(), 'updated_at' => now()]);
+
+        return back()->with('notice', 'Written down');
+    }
+
+    public function charity(Request $request, Buyer $buyer, Gifts $gifts): RedirectResponse
+    {
+        $gifts->check($request->user(), $buyer, $request->validate(['charity' => 'required|string|min:4|max:40'], Answers::SAY)['charity']);
+
+        return back()->with('notice', 'This charity can get food now');
+    }
+
+    public function gift(Request $request, Offer $offer, Gifts $gifts): RedirectResponse
+    {
+        $data = $request->validate(Answers::rules('gift'), Answers::SAY);
+        $this->try(fn () => $gifts->give($request->user(), $offer, Buyer::findOrFail($data['charity']), Carbon::parse($data['day'])));
+
+        return back()->with('notice', 'Good. Now it needs a car');
+    }
+
     public function buyers(Request $request, Buyers $buyers): Response
     {
         $search = trim((string) $request->query('search'));
-        $page = Buyer::query()->with('area')->when($search !== '', fn ($query) => $query->where('name', 'ilike', '%'.addcslashes($search, '%_\\').'%'))->orderBy('name')->orderBy('id')->cursorPaginate(30)->withQueryString();
-        $owes = DB::table('market_orders')->join('incomes', 'incomes.id', '=', 'market_orders.income_id')->whereIn('buyer_id', array_map(fn (Buyer $one): string => $one->id, $page->items()))->where('incomes.state', 'open')->groupBy('buyer_id')->selectRaw('buyer_id, sum(incomes.cents) AS cents, sum(incomes.cents) FILTER (WHERE pay_until < ?) AS late', [today()->toDateString()])->get()->keyBy('buyer_id');
+        $page = Buyer::query()->with('area')->whereIn('state', ['open', 'stopped'])->when($search !== '', fn ($query) => $query->where('name', 'ilike', '%'.addcslashes($search, '%_\\').'%'))->orderBy('name')->orderBy('id')->cursorPaginate(30)->withQueryString();
+        $owes = DB::table('market_orders')->join('incomes', 'incomes.id', '=', 'market_orders.income_id')->whereIn('buyer_id', array_map(fn (Buyer $one): string => $one->id, $page->items()))->where('incomes.state', 'open')->whereNull('market_orders.paid_at')->groupBy('buyer_id')->selectRaw('buyer_id, sum(incomes.cents) AS cents, sum(incomes.cents) FILTER (WHERE pay_until < ?) AS late', [today()->toDateString()])->get()->keyBy('buyer_id');
 
         return Inertia::render('market/Buyers', [
-            'buyers' => array_map(fn (Buyer $one): array => ['id' => $one->id, 'name' => $one->name, 'kind' => $one->kind, 'phone' => $one->phone, 'address' => $one->address, 'area' => $one->area->name, 'limit' => $one->limit_cents, 'asks' => $one->asks_cents, 'days' => $one->days, 'credit' => $one->credit_cents, 'state' => $one->state, 'owes' => (int) ($owes[$one->id]->cents ?? 0), 'late' => (int) ($owes[$one->id]->late ?? 0)], $page->items()),
+            'buyers' => array_map(fn (Buyer $one): array => ['id' => $one->id, 'name' => $one->name, 'kind' => $one->kind, 'phone' => $one->phone, 'address' => $one->address, 'area' => $one->area->name, 'limit' => $one->limit_cents, 'asks' => $one->asks_cents, 'days' => $one->days, 'credit' => $one->credit_cents, 'state' => $one->state, 'charity' => $one->charity, 'checked' => $one->charity_by, 'owes' => (int) ($owes[$one->id]->cents ?? 0), 'late' => (int) ($owes[$one->id]->late ?? 0)], $page->items()),
             'next' => $page->nextPageUrl(), 'before' => $page->previousPageUrl(), 'search' => $search, 'kinds' => array_map(fn (array $one): array => ['name' => $one[0], 'picture' => $one[2]], Buyer::KINDS), 'nation' => ['id' => Area::nation()->id, 'name' => Area::nation()->name, 'level' => 'nation'], 'invite' => $request->session()->get('invite'),
         ]);
     }

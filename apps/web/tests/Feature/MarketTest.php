@@ -4,19 +4,15 @@ use App\Models\User;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\ProofParts;
 use App\Platform\Field\YesParts;
-use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Page;
 use Modules\Alerts\FindAlerts;
 use Modules\Budgets\Book;
-use Modules\Crops;
-use Modules\Farmers\Farmers;
 use Modules\Market\Buyer;
 use Modules\Market\Buyers;
 use Modules\Market\Claim;
@@ -24,71 +20,12 @@ use Modules\Market\Claims;
 use Modules\Market\Drives;
 use Modules\Market\Offer;
 use Modules\Market\Order;
-use Modules\Market\Orders;
 use Modules\Market\SalePrices;
 use Modules\Market\Standing;
 use Modules\Market\Stock;
 use Modules\Market\Wrong;
-use Modules\Payments\Prices;
-use Modules\Weighing\Scale;
 
-beforeEach(function (): void {
-    $this->travelTo('2027-02-10 09:00'); // a Wednesday
-    Storage::fake();
-    foreach (['crops', 'weighing', 'payments', 'budgets', 'alerts', 'approvals', 'market', 'field-app'] as $module) {
-        app(ModuleManager::class)->switch($module, true);
-    }
-    $this->at = places();
-    $nation = Area::nation();
-    $this->lerato = person('finance-manager', $nation, 'Lerato');
-    $this->johan = person('payment-approver', $nation, 'Johan');
-    $this->kagiso = person('market-manager', $nation, 'Kagiso');
-    $this->sipho = person('field-officer', $this->at['ward'], 'Sipho');
-    $this->busi = person('weighing-clerk', $this->at['ward'], 'Busi');
-    $this->themba = person('quality-checker', $this->at['ward'], 'Themba');
-    $this->sello = person('driver', $this->at['region'], 'Sello');
-    app(Crops\StartContent::class)->add();
-    Crops\Crop::query()->update(['published_at' => now()]);
-    $this->spinach = 'crop:'.Crops\Crop::where('key', 'spinach')->value('id');
-    $this->carrot = 'crop:'.Crops\Crop::where('key', 'carrot')->value('id');
-    foreach ([$this->spinach, $this->carrot] as $product) {
-        app(Prices::class)->ask($this->lerato, $product, ['A' => 1200, 'B' => 900, 'C' => 500], now()->subDays(30));
-        app(Prices::class)->decide($this->johan, $product, true, null);
-        app(SalePrices::class)->ask($this->kagiso, $product, ['A' => 2000, 'B' => 1500, 'C' => 800], today());
-        app(SalePrices::class)->decide($this->johan, $product, true, null);
-    }
-    /** Food of one new farmer comes over the scale and to the market. */
-    $this->bring = function (int $kilos, ?string $product = null, string $grade = 'A', ?Area $ward = null): Offer {
-        static $n = 0;
-        $ward ??= $this->at['ward'];
-        $farmer = app(Farmers::class)->add($this->sipho, $ward, ['name' => 'Farmer '.++$n, 'phone' => '082 555 '.str_pad((string) $n, 4, '0', STR_PAD_LEFT), 'farms' => ['vegetables']]);
-        $slip = app(Scale::class)->weigh($this->busi, $farmer, ['product' => $product ?? $this->spinach, 'crates' => [$kilos + 0.6], 'tare' => 0], now());
-        app(Scale::class)->grade($this->themba, $slip, $grade, $grade === 'C' ? 'small' : null);
-
-        return Offer::findOrFail(app(Scale::class)->load($this->busi, $ward, null, $product ?? $this->spinach, $grade)->number);
-    };
-    $this->buyer = function (string $name, int $limit = 100000000, ?Area $area = null, string $kind = 'shop'): Buyer {
-        static $n = 0;
-        [$buyer] = app(Buyers::class)->open($this->kagiso, $area ?? $this->at['region'], ['name' => $name, 'kind' => $kind, 'person' => "{$name} person", 'phone' => '+2782666'.str_pad((string) ++$n, 4, '0', STR_PAD_LEFT), 'email' => null, 'address' => '1 Main Road', 'days' => 7], 0);
-        $buyer->update(['limit_cents' => $limit]);
-
-        return $buyer->refresh();
-    };
-    $this->want = fn (int $amount, ?string $product = null, string $grade = 'A', int $off = 0): array => ['product' => $product ?? $this->spinach, 'grade' => $grade, 'off' => $off, 'amount' => $amount];
-    $this->orders = app(Orders::class);
-    $this->day = Carbon::parse('2027-02-11');
-    $this->who = fn (Buyer $buyer): User => $buyer->people()->sole();
-    /** From the booking to the hand-over. */
-    $this->deliver = function (Order $order, ?int $got = null, ?string $why = null): Order {
-        $drive = app(Drives::class)->plan($this->kagiso, ['driver' => $this->sello->id, 'day' => $order->day->toDateString(), 'car' => null, 'orders' => [$order->id]]);
-        foreach (app(Drives::class)->loads($drive) as $one) {
-            app(Drives::class)->load($this->sello, $drive, $one['number'], $one['amount']);
-        }
-        app(Drives::class)->hand($this->sello, $order->refresh(), ['lines' => $got === null ? [] : [['id' => $order->lines()->value('id'), 'got' => $got, 'why' => $why]], 'proof' => 'name', 'name' => 'Ayanda', 'sign' => null]);
-
-        return $order->refresh();
-    };
-});
+beforeEach(fn () => marketDay($this));
 
 it('brings each load from the scale to the market, without the name of a farmer', function (): void {
     $offer = ($this->bring)(40);
