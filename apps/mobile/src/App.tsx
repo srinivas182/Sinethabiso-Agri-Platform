@@ -25,6 +25,7 @@ import { Told } from './screens/Told';
 import { Lessons, Need, PlanDay, Training, TrainingDay } from './screens/Training';
 import { Stop, Trips } from './screens/Trip';
 import { Slip, Slips, Weigh } from './screens/Weigh';
+import { Yes } from './screens/Yes';
 import { FieldProvider, useField } from './state';
 import { c } from './ui/theme';
 
@@ -45,6 +46,7 @@ export type Place =
 	| { name: 'grade' }
 	| { name: 'nursery' }
 	| { name: 'costs' }
+	| { name: 'yes' }
 	| { name: 'trips' }
 	| { name: 'stop'; trip: string; id: string }
 	| { name: 'plants'; id: string }
@@ -110,6 +112,7 @@ function Screens() {
 				)}
 				{now.name === 'grade' && <Grade go={go} />}
 				{now.name === 'costs' && <Costs go={go} />}
+				{now.name === 'yes' && <Yes go={go} />}
 				{now.name === 'nursery' && <Nursery go={go} />}
 				{now.name === 'trips' && <Trips go={go} />}
 				{now.name === 'stop' && <Stop key={now.id} go={go} trip={now.trip} id={now.id} />}

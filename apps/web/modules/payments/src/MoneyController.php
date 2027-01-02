@@ -73,9 +73,9 @@ class MoneyController
     public function agree(Request $request, Run $run): RedirectResponse
     {
         $code = $request->validate(Answers::rules('code'), Answers::SAY)['code'];
-        $this->try(fn () => $this->runs->agree($request->user(), $run, $code));
+        $done = $this->try(fn () => $this->runs->agree($request->user(), $run, $code));
 
-        return back()->with('notice', 'Agreed');
+        return back()->with('notice', $done ? 'Agreed' : 'Your yes is written down. One more person is needed');
     }
 
     public function back(Request $request, Run $run): RedirectResponse

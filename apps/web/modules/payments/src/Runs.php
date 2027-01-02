@@ -5,7 +5,9 @@ namespace Modules\Payments;
 use App\Models\User;
 use App\Platform\History\History;
 use App\Platform\Modules\ModuleManager;
+use App\Platform\People\Access;
 use App\Platform\People\Area;
+use App\Platform\People\Votes;
 use App\Platform\Settings\Settings;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +19,7 @@ use Modules\Weighing\Weighing;
 /** From what farmers earned to money on its way. One person prepares, another one agrees, and we never hold a cent. */
 class Runs
 {
-    public function __construct(private readonly History $history, private readonly Settings $settings, private readonly SecondStep $second) {}
+    public function __construct(private readonly History $history, private readonly Settings $settings, private readonly SecondStep $second, private readonly Access $access, private readonly Votes $votes) {}
 
     /** Null: no service yet. Then a file goes to the bank. */
     public function payer(): ?Payer
@@ -109,16 +111,20 @@ class Runs
         });
     }
 
-    /** Never by the person who prepared it, never for the own money, and only with the second step. */
-    public function agree(User $by, Run $run, string $code): void
+    /**
+     * Never by the person who prepared it, never for the own money, and only with the second step.
+     *
+     * @return bool False when one more person is needed
+     */
+    public function agree(User $by, Run $run, string $code): bool
     {
-        if ($run->made_by_id === $by->id) {
+        if ($this->access->sameSide($by, $run->made_by_id, 'payments.approve')) {
             throw new Wrong('You prepared this list. Another person agrees to it.');
         }
         if (! $this->second->check($by, $code)) {
             throw new Wrong('This number is not right. Look at the app on your phone.');
         }
-        $run = DB::transaction(function () use ($by, $run): Run {
+        $run = DB::transaction(function () use ($by, $run): ?Run {
             $run = $this->lock($run->id);
             match (true) {
                 $run->state !== 'asks' => throw new Wrong('This does not wait for a second person any more.'),
@@ -126,15 +132,23 @@ class Runs
                 $run->payments()->whereIn('farmer_id', DB::table('farmers')->where('user_id', $by->id)->select('id'))->exists() => throw new Wrong('You are in this list yourself. Another person agrees to it.'),
                 default => null,
             };
-            $run->update(['state' => $run->how === 'service' ? 'sending' : 'agreed', 'agreed_by' => $by->name, 'agreed_at' => now()]);
+            if (! $this->votes->enough($by, 'pay-run', $run->id, $run->name, $run->net, 'payments.approve', (string) $run->seal)) {
+                return null;
+            }
+            $run->update(['state' => $run->how === 'service' ? 'sending' : 'agreed', 'agreed_by' => $this->access->signature($by, 'payments.approve'), 'agreed_at' => now()]);
             event(new RunMoved($run, RunMoved::AGREED));
             $this->history->record('pay-run.agreed', 'pay-run', $run->id, $run->name, after: ['farmers' => $run->farmers, 'rand' => round($run->net / 100, 2)], actor: $by);
 
             return $run;
         });
+        if ($run === null) {
+            return false;
+        }
         if ($run->how === 'service') {
             $this->each($run, fn (string $ward): object => new SendWard($run->id, $ward));
         }
+
+        return true;
     }
 
     public function back(User $by, Run $run, string $why): void

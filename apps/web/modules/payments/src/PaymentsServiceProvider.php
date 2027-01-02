@@ -6,8 +6,11 @@ use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\Audiences;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\OddParts;
 use App\Platform\Field\Produce;
+use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
+use App\Platform\Field\YesParts;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
@@ -29,8 +32,13 @@ class PaymentsServiceProvider extends ServiceProvider
         $this->app->singletonIf(Locks::class);
     }
 
-    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks, YesParts $yes, ProofParts $proofs, OddParts $odd): void
     {
+        $yes->add('payments', 'pay-run', 'Payment lists', 'The payment approver, with 6 numbers', AskRuns::class);
+        $yes->add('payments', 'price', 'Prices', 'The payment approver', AskPrices::class);
+        $yes->add('payments', 'way', 'Bank details', 'The manager of the area, or the finance manager', AskWays::class);
+        PaymentProof::add($proofs);
+        $odd->find('payments', fn (): iterable => $this->app->make(Odd::class)->find());
         foreach (['pay.way' => 'way', 'pay.say' => 'say', 'pay.question' => 'question'] as $kind => $about) {
             $parts->work('payments', $kind, fn ($me, $data) => $this->app->make(PhoneMoney::class)->do($about, $me, $data));
         }

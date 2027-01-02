@@ -1,12 +1,13 @@
 {
     "key": "approvals",
     "name": "Approvals and audit",
-    "description": "A second person for each sensitive change.",
+    "description": "One page for every yes, somebody who stands in, two people for big money, and a room for the auditor.",
     "product": "shared",
     "icon": "shield-check",
     "needs": [],
-    "ready": false,
+    "ready": true,
     "onByDefault": false,
     "sprint": 17,
-    "order": 62
+    "order": 62,
+    "provider": "Modules\\Approvals\\ApprovalsServiceProvider"
 }

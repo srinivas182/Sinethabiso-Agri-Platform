@@ -6,8 +6,11 @@ use App\Platform\Brand\Brand;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\Audiences;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\OddParts;
 use App\Platform\Field\Produce;
+use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
+use App\Platform\Field\YesParts;
 use App\Platform\FrontPage;
 use App\Platform\Integrations\Catalog;
 use App\Platform\Languages\Languages;
@@ -34,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Produce::class);
         $this->app->singleton(WardParts::class);
         $this->app->singleton(AlertParts::class);
+        $this->app->singleton(YesParts::class);
+        $this->app->singleton(ProofParts::class);
+        $this->app->singleton(OddParts::class);
         $this->app->singleton(Audiences::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);

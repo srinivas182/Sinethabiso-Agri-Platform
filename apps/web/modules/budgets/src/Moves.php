@@ -4,13 +4,15 @@ namespace Modules\Budgets;
 
 use App\Models\User;
 use App\Platform\History\History;
+use App\Platform\People\Access;
+use App\Platform\People\Votes;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Support\Facades\DB;
 
 /** The only way from one pot into another one: a reason, a second person, and the six numbers. */
 class Moves
 {
-    public function __construct(private readonly History $history, private readonly SecondStep $second) {}
+    public function __construct(private readonly History $history, private readonly SecondStep $second, private readonly Access $access, private readonly Votes $votes) {}
 
     /** @param array{from: string, to: string, cents: int, reason: string} $data */
     public function ask(User $by, array $data): Move
@@ -31,22 +33,29 @@ class Moves
         });
     }
 
-    public function decide(User $by, Move $move, bool $yes, string $code, ?string $why): void
+    /** @return bool False when one more person is needed */
+    public function decide(User $by, Move $move, bool $yes, string $code, ?string $why): bool
     {
-        if ($move->by_id === $by->id) {
+        if ($this->access->sameSide($by, $move->by_id, 'payments.approve')) {
             throw new Wrong('You asked for this. Another person agrees to it.');
         }
         if ($yes && ! $this->second->check($by, $code)) {
             throw new Wrong('This number is not right. Look at the app on your phone.');
         }
-        DB::transaction(function () use ($by, $move, $yes, $why): void {
+
+        return DB::transaction(function () use ($by, $move, $yes, $why): bool {
             $move = Move::whereKey($move->id)->lockForUpdate()->firstOrFail();
             if ($move->state !== 'asks') {
                 throw new Wrong('Somebody decided already.');
             }
+            if ($yes && ! $this->votes->enough($by, 'move', $move->id, 'Money between pots', $move->cents, 'payments.approve')) {
+                return false;
+            }
             // It is in the book when the bank shows it, on both accounts.
-            $move->update(['state' => $yes ? 'agreed' : 'refused', 'agreed_by' => $by->name]);
+            $move->update(['state' => $yes ? 'agreed' : 'refused', 'agreed_by' => $this->access->signature($by, 'payments.approve')]);
             $this->note($yes ? 'move.agreed' : 'move.refused', $by, $move, $why);
+
+            return true;
         });
     }
 

@@ -8,6 +8,7 @@ use App\Http\Middleware\KeepSafe;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLanguage;
 use App\Http\Middleware\StartSession;
+use App\Platform\Field\SaysNo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -36,6 +37,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // A "no" from deep inside is an answer for the person, and not a fault of the program.
+        $exceptions->dontReport([SaysNo::class]);
+        $exceptions->render(fn (SaysNo $no, Request $request) => $request->expectsJson() ? response()->json(['message' => $no->getMessage()], 422) : back()->withErrors(['work' => $no->getMessage()]));
         $exceptions->respond(function (Response $response, Throwable $error, Request $request) {
             $status = $response->getStatusCode();
             if ($status === 419) {

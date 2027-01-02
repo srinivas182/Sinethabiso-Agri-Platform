@@ -6,6 +6,7 @@ import {
 	Bell,
 	Blocks,
 	CircleCheck,
+	CircleCheckBig,
 	Egg,
 	FileText,
 	Flower2,
@@ -31,6 +32,7 @@ import {
 	ReceiptText,
 	Scale,
 	ScanEye,
+	ScanSearch,
 	Shapes,
 	Sprout,
 	Tag,
@@ -52,6 +54,8 @@ interface Shared {
 	notice: string | null;
 	/** New alerts. Null: the module is off. */
 	bell?: number | null;
+	/** What waits for a yes. Null: the module is off. */
+	yes?: number | null;
 	[key: string]: unknown;
 }
 
@@ -89,6 +93,23 @@ const groups: { name: string; items: Item[] }[] = [
 				icon: Bell,
 				tile: 'bg-tomato text-white',
 				module: 'alerts',
+			},
+			{
+				href: '/hq/yes',
+				name: 'Waits for you',
+				icon: CircleCheckBig,
+				tile: 'bg-spinach text-white',
+				module: 'approvals',
+				may: [
+					'costs.agree',
+					'payments.approve',
+					'jobs.give',
+					'messages.write',
+					'weights.correct',
+					'people.manage',
+					'payments.prepare',
+					'farmers.write',
+				],
 			},
 			{
 				href: '/hq/reports',
@@ -385,6 +406,14 @@ const groups: { name: string; items: Item[] }[] = [
 		items: [
 			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white', may: 'health.see' },
 			{
+				href: '/hq/audit',
+				name: 'Audit',
+				icon: ScanSearch,
+				tile: 'bg-beetroot text-white',
+				module: 'approvals',
+				may: ['audit.write', 'audit.see'],
+			},
+			{
 				href: '/hq/history',
 				name: 'Change history',
 				icon: History,
@@ -400,12 +429,12 @@ function Navigation({
 	url,
 	modulesOn,
 	may,
-	bell,
+	badges,
 }: {
 	url: string;
 	modulesOn: string[];
 	may: string[];
-	bell: number;
+	badges: Record<string, number>;
 }) {
 	const shown = groups
 		.map((group) => ({
@@ -433,6 +462,7 @@ function Navigation({
 				<div key={group.name} className="flex flex-col gap-1">
 					{group.name && <p className="px-3 pt-4 pb-1 text-white/75">{group.name}</p>}
 					{group.items.map(({ href, also, name, icon: Icon, tile }) => {
+						const fresh = badges[href] ?? 0;
 						const here = best > 0 && fits(href, also) === best;
 						return (
 							<Link
@@ -445,9 +475,9 @@ function Navigation({
 									<Icon size={18} strokeWidth={2.2} aria-hidden="true" />
 								</span>
 								{name}
-								{href === '/hq/alerts' && bell > 0 && (
+								{fresh > 0 && (
 									<span className="ml-auto grid min-w-8 place-items-center rounded-full bg-maize px-2 py-0.5 font-bold text-soil tabular-nums">
-										{bell > 99 ? '99+' : bell}
+										{fresh > 99 ? '99+' : fresh}
 										<span className="sr-only"> new</span>
 									</span>
 								)}
@@ -464,6 +494,8 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 	const { props, url } = usePage<Shared>();
 	const [open, setOpen] = useState(false);
 	const bell = props.bell ?? 0;
+	const yes = props.yes ?? 0;
+	const badges = { '/hq/alerts': bell, '/hq/yes': yes };
 	const [notice, setNotice] = useState(props.notice);
 
 	useEffect(() => {
@@ -509,7 +541,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 				<div className="px-3 pb-5">
 					<Logo look="white" size={27} />
 				</div>
-				<Navigation url={url} modulesOn={props.modulesOn} may={props.may} bell={bell} />
+				<Navigation url={url} modulesOn={props.modulesOn} may={props.may} badges={badges} />
 				{person}
 			</aside>
 
@@ -550,7 +582,7 @@ export function Office({ title, lead, children }: { title: string; lead?: string
 							<X size={26} aria-hidden="true" />
 						</button>
 					</div>
-					<Navigation url={url} modulesOn={props.modulesOn} may={props.may} bell={bell} />
+					<Navigation url={url} modulesOn={props.modulesOn} may={props.may} badges={badges} />
 					{person}
 				</div>
 			)}

@@ -4,6 +4,7 @@ namespace Modules\Budgets;
 
 use App\Models\User;
 use App\Platform\History\History;
+use App\Platform\People\Access;
 use App\Platform\People\Area;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ class Budgets
     /** From so many of a hundred on somebody hears it. */
     public const SOON = 80;
 
-    public function __construct(private readonly History $history) {}
+    public function __construct(private readonly History $history, private readonly Access $access) {}
 
     /**
      * Half years, because summer and winter crops cost differently, and a whole year.
@@ -119,14 +120,14 @@ class Budgets
             $budget = Budget::with('area')->whereKey($budget->id)->lockForUpdate()->firstOrFail();
             match (true) {
                 $budget->state !== 'asks' => throw new Wrong('Somebody decided already.'),
-                $budget->by_id === $by->id => throw new Wrong('You wrote this budget. Another person agrees to it.'),
+                $this->access->sameSide($by, $budget->by_id, 'payments.approve') => throw new Wrong('You wrote this budget. Another person agrees to it.'),
                 default => null,
             };
             if ($yes) {
                 // The old one stays to be seen.
                 Budget::query()->where('area_id', $budget->area_id)->where('kind', $budget->kind)->where('from_on', $budget->from_on)->where('state', 'agreed')->update(['state' => 'old']);
             }
-            $budget->update(['state' => $yes ? 'agreed' : 'refused', 'agreed_by' => $by->name, 'why' => $why]);
+            $budget->update(['state' => $yes ? 'agreed' : 'refused', 'agreed_by' => $this->access->signature($by, 'payments.approve'), 'why' => $why]);
             $this->history->record($yes ? 'budget.agreed' : 'budget.refused', 'budget', $budget->id, $budget->area->name, after: ['rand' => round($budget->cents / 100, 2)], reason: $why, actor: $by);
         });
     }

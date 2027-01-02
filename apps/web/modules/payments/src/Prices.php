@@ -5,6 +5,7 @@ namespace Modules\Payments;
 use App\Models\User;
 use App\Platform\Field\Produce;
 use App\Platform\History\History;
+use App\Platform\People\Access;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +15,7 @@ class Prices
     /** @var array<string, array<string, list<array{from: string, cents: int}>>>|null The newest first */
     private ?array $all = null;
 
-    public function __construct(private readonly History $history, private readonly Produce $produce) {}
+    public function __construct(private readonly History $history, private readonly Produce $produce, private readonly Access $access) {}
 
     public function on(string $product, string $grade, string $day): ?int
     {
@@ -84,12 +85,12 @@ class Prices
         DB::transaction(function () use ($by, $product, $yes, $why): void {
             $rows = Price::query()->where('product', $product)->where('state', 'asks')->lockForUpdate()->get();
             $first = $rows->first() ?? throw new Wrong('Somebody decided already.');
-            if ($first->set_by_id === $by->id) {
+            if ($this->access->sameSide($by, $first->set_by_id, 'payments.approve')) {
                 throw new Wrong('You wrote this price. Another person agrees to it.');
             }
             // It waited too long: then it starts today and never in the past.
             $from = $this->had($product) && $first->from_on->lt(today()) ? today() : $first->from_on;
-            Price::query()->whereKey($rows->modelKeys())->update(['state' => $yes ? 'agreed' : 'refused', 'from_on' => $from, 'agreed_by' => $by->name, 'agreed_at' => now(), 'why' => $yes ? null : $why]);
+            Price::query()->whereKey($rows->modelKeys())->update(['state' => $yes ? 'agreed' : 'refused', 'from_on' => $from, 'agreed_by' => $this->access->signature($by, 'payments.approve'), 'agreed_at' => now(), 'why' => $yes ? null : $why]);
             $this->history->record($yes ? 'price.agreed' : 'price.refused', 'price', $product, $this->produce->find($product)['name']['en'] ?? $product, reason: $why, actor: $by);
             $this->all = null;
         });

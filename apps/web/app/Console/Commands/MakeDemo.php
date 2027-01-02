@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Field\WardParts;
 use App\Platform\Health\Health;
 use App\Platform\Health\WorkerBeat;
+use App\Platform\History\Seals;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use App\Platform\People\Assignment;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Alerts;
+use Modules\Approvals;
 use Modules\Budgets;
 use Modules\Crops;
 use Modules\Dashboards;
@@ -185,6 +187,10 @@ class MakeDemo extends Command
         }
         $this->money($places['ward']);
         $this->accounts($places['region'], $places['ward']);
+        if (! $modules->isOn('approvals')) {
+            $modules->switch('approvals', true);
+        }
+        $this->audit($places['region'], $places['ward']);
 
         Cache::put(Health::SCHEDULER_BEAT, now()->toIso8601String(), 3600);
         (new WorkerBeat)->handle();
@@ -382,27 +388,7 @@ class MakeDemo extends Command
         }
         $budgets->ask($lerato, $ward, 'repair', $season, 200000);
 
-        $photo = function (string $shop, string $rand): string {
-            $picture = imagecreatetruecolor(700, 900);
-            imagefill($picture, 0, 0, (int) imagecolorallocate($picture, 250, 250, 246));
-            $ink = (int) imagecolorallocate($picture, 40, 50, 45);
-            foreach ([[$shop, 130], ['EXAMPLE RECEIPT', 200], ['2027', 260], ['TOTAL  R '.$rand, 420], ['THANK YOU', 560]] as [$words, $y]) {
-                $small = imagecreatetruecolor(strlen($words) * 9 + 2, 16);
-                imagefill($small, 0, 0, (int) imagecolorallocate($small, 250, 250, 246));
-                imagestring($small, 5, 1, 0, $words, (int) imagecolorallocate($small, 40, 50, 45));
-                imagecopyresized($picture, $small, 90, $y, 0, 0, imagesx($small) * 3, 48, imagesx($small), 16);
-            }
-            foreach ([340, 350, 500] as $y) {
-                imageline($picture, 80, $y, 620, $y, $ink);
-            }
-            ob_start();
-            imagejpeg($picture, null, 80);
-            $path = 'costs/'.Str::uuid7().'.jpg';
-            Storage::put($path, (string) ob_get_clean());
-
-            return $path;
-        };
-        $write = fn (User $who, string $kind, string $what, int $cents, int $ago, bool $seen = true, string $paid = 'company') => $costs->write($who, $who->is($driver) ? $region : $ward, ['kind' => $kind, 'what' => $what, 'cents' => $cents, 'day' => today()->subDays($ago)->toDateString(), 'paid' => $paid], $seen ? $photo(strtoupper($what), number_format($cents / 100, 2, ',', ' ')) : null);
+        $write = fn (User $who, string $kind, string $what, int $cents, int $ago, bool $seen = true, string $paid = 'company') => $costs->write($who, $who->is($driver) ? $region : $ward, ['kind' => $kind, 'what' => $what, 'cents' => $cents, 'day' => today()->subDays($ago)->toDateString(), 'paid' => $paid], $seen ? $this->paper(strtoupper($what), number_format($cents / 100, 2, ',', ' ')) : null);
         $diesel = $write($officer, 'fuel', 'Diesel for the visits', 18000, 9);
         $crates = $write($manager, 'tools', 'Ten crates', 60000, 8);
         $costs->decide($boss, $crates, true, null);
@@ -437,6 +423,82 @@ class MakeDemo extends Command
         $read($account['duties'], 2500000, [[2, 'TAX PAYMENT', -310000]]);
         app(Budgets\Moves::class)->ask($lerato, ['from' => 'income', 'to' => 'farmers', 'cents' => 500000, 'reason' => 'For the food of the next two weeks']);
         app()->call([new Alerts\FindAlerts, 'handle']);
+    }
+
+    /** A receipt that nobody takes for a real one. */
+    private function paper(string $shop, string $rand): string
+    {
+        $picture = imagecreatetruecolor(700, 900);
+        imagefill($picture, 0, 0, (int) imagecolorallocate($picture, 250, 250, 246));
+        $ink = (int) imagecolorallocate($picture, 40, 50, 45);
+        foreach ([[$shop, 130], ['EXAMPLE RECEIPT', 200], ['2027', 260], ['TOTAL  R '.$rand, 420], ['THANK YOU', 560]] as [$words, $y]) {
+            $small = imagecreatetruecolor(strlen($words) * 9 + 2, 16);
+            imagefill($small, 0, 0, (int) imagecolorallocate($small, 250, 250, 246));
+            imagestring($small, 5, 1, 0, $words, (int) imagecolorallocate($small, 40, 50, 45));
+            imagecopyresized($picture, $small, 90, $y, 0, 0, imagesx($small) * 3, 48, imagesx($small), 16);
+        }
+        foreach ([340, 350, 500] as $y) {
+            imageline($picture, 80, $y, 620, $y, $ink);
+        }
+        ob_start();
+        imagejpeg($picture, null, 80);
+        $path = 'costs/'.Str::uuid7().'.jpg';
+        Storage::put($path, (string) ob_get_clean());
+
+        return $path;
+    }
+
+    /** What waits for a yes, an audit that goes on, and the first seals of the change history. */
+    private function audit(Area $region, Area $ward): void
+    {
+        if (Approvals\Audit::exists()) {
+            return;
+        }
+        $of = fn (string $role): User => User::where('email', "{$role}@example.com")->sole();
+        // From R 15 000 on two people must agree. The water pump shows it.
+        app(Settings::class)->put('yes.twice', 1500000);
+
+        $far = Area::where('parent_id', $region->id)->where('name', 'Ward 44')->sole();
+        $tumi = User::firstOrCreate(['email' => 'third-ward-manager@example.com'], ['name' => 'Tumi', 'phone' => '+27820000046', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $tumi->id, 'role' => 'ward-manager', 'area_id' => $far->id]);
+        $zandile = User::firstOrCreate(['email' => 'eighth-officer@example.com'], ['name' => 'Zandile', 'phone' => '+27820000047', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $zandile->id, 'role' => 'field-officer', 'area_id' => $far->id]);
+        $costs = app(Budgets\Costs::class);
+        foreach ([['tools', 'New chain', 64000], ['repair', 'New wheel', 82000]] as [$kind, $what, $cents]) {
+            $costs->write($zandile, $far, ['kind' => $kind, 'what' => $what, 'cents' => $cents, 'day' => today()->toDateString(), 'paid' => 'own'], $this->paper(strtoupper($what), number_format($cents / 100, 2, ',', ' ')));
+        }
+
+        // Two people write down the same thing. That is a question for the auditor, and not a mistake yet.
+        foreach ([$zandile, $tumi] as $who) {
+            $costs->write($who, $far, ['kind' => 'tools', 'what' => 'Fence wire', 'cents' => 45000, 'day' => today()->subDay()->toDateString(), 'paid' => 'company'], $this->paper('FENCE WIRE', '450,00'));
+        }
+
+        [$auditor, $boss, $lerato] = [$of('internal-auditor'), $of('ward-manager'), $of('finance-manager')];
+        $audits = app(Approvals\Audits::class);
+        $queue = config('queue.default');
+        config(['queue.default' => 'sync']);
+        $audit = $audits->open($auditor, $region, ['name' => 'Money in Region 7', 'from' => today()->subDays(40)->toDateString(), 'to' => today()->toDateString()]);
+        foreach ([['payment', 10], ['cost', 10]] as [$kind, $many]) {
+            $sample = $audits->sample($auditor, $audit, $kind, $many);
+            $half = intdiv($sample->items()->count() + 1, 2);
+            foreach ($sample->items()->limit($half)->get() as $one) {
+                $audits->mark($auditor, $one->load('sample.audit'), true, null);
+            }
+        }
+        $left = $audit->samples()->where('kind', 'cost')->sole()->items()->whereNull('ok')->first();
+        if ($left !== null) {
+            $audits->mark($auditor, $left->load('sample.audit'), false, 'The receipt cannot be read');
+        }
+        $finding = $audits->point($auditor, $audit, $boss, ['what' => 'finding', 'weight' => 2, 'title' => 'Some receipts cannot be read', 'words' => 'The photo is dark. Please take the photo in the light, and look at it before you send it.', 'due' => today()->addDays(7)->toDateString(), 'kind' => $left?->kind, 'about' => $left?->about]);
+        $audits->answer($boss, $finding, 'You are right. I showed it to all field officers this morning.', null);
+        $audits->point($auditor, $audit, $lerato, ['what' => 'proof', 'weight' => 1, 'title' => 'The contract with the fuel station', 'words' => 'We buy diesel there each week. Is there a fixed price?', 'due' => today()->addDays(4)->toDateString()]);
+        app()->call([new Approvals\FindOdd, 'handle']);
+        $seals = app(Seals::class);
+        $seals->close(now()->subSecond());
+        $seals->add();
+        $seals->check();
+        app()->call([new Alerts\FindAlerts, 'handle']);
+        config(['queue.default' => $queue]);
     }
 
     private function giving(Area $ward): void

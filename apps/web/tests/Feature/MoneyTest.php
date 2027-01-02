@@ -5,7 +5,9 @@ use App\Platform\Field\Produce;
 use App\Platform\History\History;
 use App\Platform\History\HistoryEntry;
 use App\Platform\Modules\ModuleManager;
+use App\Platform\People\Access;
 use App\Platform\People\Area;
+use App\Platform\People\Votes;
 use App\Platform\Settings\Settings;
 use App\Platform\SignIn\SecondStep;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -296,7 +298,7 @@ it('does not pay twice when the line to the service breaks', function (): void {
             return parent::pay($orders);
         }
     };
-    $runs = new class(app(History::class), app(Settings::class), app(SecondStep::class)) extends Runs
+    $runs = new class(app(History::class), app(Settings::class), app(SecondStep::class), app(Access::class), app(Votes::class)) extends Runs
     {
         public Payer $service;
 

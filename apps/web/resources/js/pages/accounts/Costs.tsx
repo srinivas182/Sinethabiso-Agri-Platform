@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Camera, Check, Plus, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Office } from '@/layouts/Office';
@@ -50,6 +50,7 @@ export default function Costs({
 	limits: { alone: number; big: number };
 	can: { write: boolean; agree: boolean; duties: boolean; limits: boolean };
 }) {
+	const rules = usePage<{ modulesOn: string[] }>().props.modulesOn.includes('approvals');
 	const [form, setForm] = useState<Form | null>(null);
 	const [open, setOpen] = useState<Cost & { own?: boolean }>();
 	const [no, setNo] = useState<Ask | null>(null);
@@ -138,7 +139,15 @@ export default function Costs({
 							{name}
 						</Link>
 					))}
-					{can.limits && (
+					{rules && (
+						<Link
+							href="/hq/yes/rules"
+							className="flex min-h-12 items-center px-3 text-lg font-semibold underline underline-offset-4"
+						>
+							Who says yes?
+						</Link>
+					)}
+					{can.limits && !rules && (
 						<button
 							type="button"
 							onClick={() => setEdit({ alone: String(limits.alone / 100), big: String(limits.big / 100) })}

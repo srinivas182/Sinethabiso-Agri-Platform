@@ -1124,3 +1124,28 @@ test('an officer writes down a cost with a photo, without network', async ({ bro
 	expect(problems).toEqual([]);
 	await context.close();
 });
+
+test('a manager says yes without network, and only after looking at the photo', async ({ browser }, info) => {
+	const at = info.project.name;
+	const problems: string[] = [];
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	const page = await context.newPage();
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0046');
+	await press(page, /things? waits? for you/);
+	const what = at === 'tablet' ? 'New wheel' : 'New chain';
+	// Nobody can say yes to a receipt that they did not see.
+	await expect(page.getByRole('button', { name: `Yes to ${what}` })).toHaveCount(0);
+	await easy(page, 'yes', at);
+	await press(page, `Look at the photo for ${what}`);
+	await expect(page.getByRole('img', { name: `The photo for ${what}` })).toBeVisible();
+	await easy(page, 'yes-photo', at);
+	await context.setOffline(true);
+	await press(page, `Yes to ${what}`);
+	await expect(page.getByRole('button', { name: `No to ${what}` })).toHaveCount(0);
+	await context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+	await context.close();
+});

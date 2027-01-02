@@ -4,13 +4,14 @@ namespace Modules\Budgets;
 
 use App\Models\User;
 use App\Platform\History\History;
+use App\Platform\People\Access;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /** A month that is closed never changes. The database refuses it too. */
 class Months
 {
-    public function __construct(private readonly History $history, private readonly Book $book) {}
+    public function __construct(private readonly History $history, private readonly Book $book, private readonly Access $access) {}
 
     /**
      * What must be done before a month can be closed.
@@ -58,11 +59,11 @@ class Months
             $row = DB::table('closed_months')->where('month', $month->toDateString())->lockForUpdate()->first();
             match (true) {
                 $row === null || $row->state === 'closed' => throw new Wrong('Somebody decided already.'),
-                $row->asked_by_id === $by->id => throw new Wrong('You asked for this. Another person closes the month.'),
+                $this->access->sameSide($by, $row->asked_by_id, 'payments.approve') => throw new Wrong('You asked for this. Another person closes the month.'),
                 default => null,
             };
             if ($yes) {
-                DB::table('closed_months')->where('month', $month->toDateString())->update(['state' => 'closed', 'closed_by' => $by->name, 'closed_at' => now(), 'sums' => json_encode($this->book->balances(until: $month)), 'updated_at' => now()]);
+                DB::table('closed_months')->where('month', $month->toDateString())->update(['state' => 'closed', 'closed_by' => $this->access->signature($by, 'payments.approve'), 'closed_at' => now(), 'sums' => json_encode($this->book->balances(until: $month)), 'updated_at' => now()]);
             } else {
                 DB::table('closed_months')->where('month', $month->toDateString())->delete();
             }

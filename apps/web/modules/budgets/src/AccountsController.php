@@ -55,9 +55,9 @@ class AccountsController
     public function decideMove(Request $request, Moves $moves, Move $move): RedirectResponse
     {
         $data = $request->validate([...Answers::rules('decide'), 'code' => 'required_if:yes,true|nullable|string|max:20'], Answers::SAY);
-        $this->try(fn () => $moves->decide($request->user(), $move, (bool) $data['yes'], (string) ($data['code'] ?? ''), $data['why'] ?? null));
+        $done = $this->try(fn () => $moves->decide($request->user(), $move, (bool) $data['yes'], (string) ($data['code'] ?? ''), $data['why'] ?? null));
 
-        return back()->with('notice', $data['yes'] ? 'Agreed. Now send it at the bank' : 'The answer is no');
+        return back()->with('notice', ! $done ? 'Your yes is written down. One more person is needed' : ($data['yes'] ? 'Agreed. Now send it at the bank' : 'The answer is no'));
     }
 
     public function bank(Request $request): Response

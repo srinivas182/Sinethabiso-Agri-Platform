@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\History\History;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
+use App\Platform\People\Votes;
 use App\Platform\Settings\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Modules\Weighing\Weighing;
 /** What the programme spends. Small things with a photo go by themselves, everything else needs a second person. */
 class Costs
 {
-    public function __construct(private readonly History $history, private readonly Settings $settings, private readonly Access $access, private readonly Book $book, private readonly Budgets $budgets) {}
+    public function __construct(private readonly History $history, private readonly Settings $settings, private readonly Access $access, private readonly Book $book, private readonly Budgets $budgets, private readonly Votes $votes) {}
 
     /** Up to so many cents on one day a person needs nobody, with a photo and inside the budget. */
     public function alone(): int
@@ -78,7 +79,7 @@ class Costs
 
     private function agreed(Cost $cost, ?User $by): void
     {
-        $cost->update(['state' => 'agreed', 'agreed_by' => $by?->name, 'agreed_at' => now()]);
+        $cost->update(['state' => 'agreed', 'agreed_by' => $by === null ? null : $this->signature($by, $cost), 'agreed_at' => now()]);
         // Money for others is not our cost. It is written down when it leaves the bank.
         if ($cost->pot === 'costs') {
             $this->book->write($cost->area, $cost->day, ['debit' => 'costs.spent', 'credit' => 'costs.owed', 'kind' => $cost->kind, 'cents' => $cost->cents, 'about' => 'cost', 'id' => $cost->id, 'text' => "{$cost->number} {$cost->what}", 'by' => $by->name ?? $cost->by_name]);
@@ -87,21 +88,33 @@ class Costs
 
     public function mayDecide(User $me, Cost $cost): bool
     {
-        return $cost->state === 'asks' && $cost->by_id !== $me->id && ($this->access->may($me, 'payments.approve') || (! $cost->big && $this->access->may($me, 'costs.agree', $cost->area)));
+        return $cost->state === 'asks' && $cost->by_id !== $me->id && (($this->access->may($me, 'payments.approve') && ! $this->access->sameSide($me, $cost->by_id, 'payments.approve'))
+            || (! $cost->big && $this->access->may($me, 'costs.agree', $cost->area) && ! $this->access->sameSide($me, $cost->by_id, 'costs.agree', $cost->area)));
     }
 
-    public function decide(User $by, Cost $cost, bool $yes, ?string $why): void
+    private function signature(User $by, Cost $cost): string
     {
-        DB::transaction(function () use ($by, $cost, $yes, $why): void {
+        return ! $cost->big && $this->access->may($by, 'costs.agree', $cost->area) ? $this->access->signature($by, 'costs.agree', $cost->area) : $this->access->signature($by, 'payments.approve');
+    }
+
+    /** @return bool False when one more person is needed */
+    public function decide(User $by, Cost $cost, bool $yes, ?string $why): bool
+    {
+        return DB::transaction(function () use ($by, $cost, $yes, $why): bool {
             $cost = $this->lock($cost);
             match (true) {
                 $cost->state !== 'asks' => throw new Wrong('Somebody decided already.'),
                 $cost->by_id === $by->id => throw new Wrong('You wrote this yourself. Another person looks at it.'),
-                ! $this->mayDecide($by, $cost) => throw new Wrong('This is a big cost. The payment approver decides.'),
+                ! $this->mayDecide($by, $cost) => throw new Wrong($cost->big ? 'This is a big cost. The payment approver decides.' : 'Another person decides about this.'),
                 default => null,
             };
-            $yes ? $this->agreed($cost, $by) : $cost->update(['state' => 'refused', 'why' => $why, 'agreed_by' => $by->name, 'agreed_at' => now()]);
-            $this->history->record($yes ? 'cost.agreed' : 'cost.refused', 'cost', $cost->id, $cost->number, after: ['what' => $cost->what, 'rand' => round($cost->cents / 100, 2)], reason: $why, actor: $by);
+            if ($yes && $cost->big && ! $this->votes->enough($by, 'cost', $cost->id, $cost->number, $cost->cents, 'payments.approve')) {
+                return false;
+            }
+            $yes ? $this->agreed($cost, $by) : $cost->update(['state' => 'refused', 'why' => $why, 'agreed_by' => $this->signature($by, $cost), 'agreed_at' => now()]);
+            $this->history->record($yes ? 'cost.agreed' : 'cost.refused', 'cost', $cost->id, $cost->number, after: ['what' => $cost->what, 'rand' => round($cost->cents / 100, 2), 'by' => $cost->agreed_by], reason: $why, actor: $by);
+
+            return true;
         });
     }
 

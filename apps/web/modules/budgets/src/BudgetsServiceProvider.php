@@ -5,7 +5,10 @@ namespace Modules\Budgets;
 use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\OddParts;
+use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
+use App\Platform\Field\YesParts;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
@@ -17,8 +20,14 @@ use Modules\Payments\RunMoved;
 
 class BudgetsServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, YesParts $yes, ProofParts $proofs, OddParts $odd): void
     {
+        $yes->add('budgets', 'cost', 'Costs', 'The manager of the area. Big ones: the payment approver', AskCosts::class);
+        $yes->add('budgets', 'budget', 'Budgets', 'The payment approver', AskBudgets::class);
+        $yes->add('budgets', 'move', 'Money between pots', 'The payment approver, with 6 numbers', AskMoves::class);
+        $yes->add('budgets', 'month', 'Closing a month', 'The payment approver', AskMonths::class);
+        $proofs->add('budgets', 'cost', 'Costs', 'receipt', CostProof::class);
+        $odd->find('budgets', fn (): iterable => $this->app->make(Odd::class)->find());
         $phone = fn (): PhoneCosts => $this->app->make(PhoneCosts::class);
         $parts->worker('budgets', 'costs.write');
         $parts->work('budgets', 'cost.add', fn ($me, $data) => $phone()->add($me, $data));

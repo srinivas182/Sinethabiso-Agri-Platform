@@ -156,8 +156,12 @@ const Door = ({
 );
 
 export default function Home({ roles, words, pack }: Props) {
-	const { me, modulesOn, may } = usePage<{ me: { name: string }; modulesOn: string[]; may: string[] }>()
-		.props;
+	const { me, modulesOn, may, yes } = usePage<{
+		me: { name: string };
+		modulesOn: string[];
+		may: string[];
+		yes?: number | null;
+	}>().props;
 	const first = roles[0];
 	if (roles.length > 0 && roles.every((one) => one.role?.key === 'farmer') && first) {
 		return <FarmerHome name={me.name} area={first.area} pack={pack} />;
@@ -171,6 +175,15 @@ export default function Home({ roles, words, pack }: Props) {
 				</div>
 			)}
 			<div className="mb-6 grid gap-4 empty:hidden sm:grid-cols-2">
+				{!!yes && (
+					<Door
+						href="/hq/yes"
+						picture="stamp"
+						look="bg-beetroot-soft"
+						title={yes === 1 ? '1 thing waits for you' : `${yes > 99 ? '99+' : yes} things wait for you`}
+						text="Look, and say yes or no"
+					/>
+				)}
 				{modulesOn.includes('dashboards') && may.includes('reports.see') && (
 					<Door
 						href="/hq/today"
