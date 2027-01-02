@@ -14,7 +14,7 @@ import {
 	WifiOff,
 	X,
 } from 'lucide-react-native';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Circle, Path, Svg } from 'react-native-svg';
@@ -97,7 +97,7 @@ export function Frame({
 	/** When this changes, the page goes to its top, because something new stands there. */
 	top?: unknown;
 }) {
-	const page = useRef<ScrollView>(null);
+	const page = useRef<ComponentRef<typeof ScrollView>>(null);
 	useEffect(() => {
 		if (top) page.current?.scrollTo({ y: 0, animated: false });
 	}, [top]);

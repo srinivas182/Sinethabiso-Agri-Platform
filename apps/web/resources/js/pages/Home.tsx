@@ -156,7 +156,10 @@ const Door = ({
 	title: string;
 	text: string;
 }) => (
-	<Link href={href} className={`flex min-h-28 items-center gap-4 rounded-[28px] p-5 min-[380px]:gap-5 ${look}`}>
+	<Link
+		href={href}
+		className={`flex min-h-28 items-center gap-4 rounded-[28px] p-5 min-[380px]:gap-5 ${look}`}
+	>
 		<Picture name={picture} size={72} />
 		<span className="min-w-0 flex-1 leading-tight">
 			<strong className="block text-[28px]">{title}</strong>
