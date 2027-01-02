@@ -1,0 +1,13 @@
+{
+    "key": "pilot",
+    "name": "Pilot",
+    "description": "Try it in a few wards first: a start list, short questions each week, and a fair look at go on, repair or stop.",
+    "product": "shared",
+    "icon": "flask-conical",
+    "needs": ["farmers"],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 24,
+    "order": 60,
+    "provider": "Modules\\Pilot\\PilotServiceProvider"
+}

@@ -19,14 +19,14 @@ class Care
 
     public function __construct(private readonly Settings $settings, private readonly Health $health, private readonly ModuleRegistry $registry, private readonly ModuleManager $modules) {}
 
-    /** 0.22.1 becomes 22001, so that two versions can be compared. */
+    /** 0.22.1 becomes 22001, so that two versions can be compared. 1.0.0-rc.2 comes just before 1.0.0. */
     public static function number(string $version): int
     {
-        if (! preg_match('/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/', $version, $part)) {
+        if (! preg_match('/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:-rc\.(\d{1,2}))?$/', $version, $part)) {
             return 0;
         }
 
-        return (int) $part[1] * 1_000_000 + (int) $part[2] * 1000 + (int) $part[3];
+        return (int) $part[1] * 1_000_000 + (int) $part[2] * 1000 + (int) $part[3] - (isset($part[4]) ? 100 - (int) $part[4] : 0);
     }
 
     /** @return array{from: int, hold: string|null, now: bool} When an update may come */

@@ -269,9 +269,34 @@ class Messages
         });
     }
 
-    public static function hash(string $phone): string
+    public static function hash(string $phone, ?string $key = null): string
     {
-        return hash_hmac('sha256', $phone, (string) config('app.key'));
+        return hash_hmac('sha256', $phone, $key ?? (string) config('app.key'));
+    }
+
+    /**
+     * The print of a phone counts only for a week, so that nobody gets too many messages. Older lines stay as they are.
+     *
+     * @return array{int, int}
+     */
+    public static function moveKey(string $old, string $new): array
+    {
+        [$moved, $last] = [0, '00000000-0000-0000-0000-000000000000'];
+        do {
+            $some = DB::table('farmers')->whereNotNull('phone')->where('id', '>', $last)->whereExists(fn ($query) => $query->selectRaw('1')->from('message_lines')->whereColumn('farmer_id', 'farmers.id')->where('day', '>', now()->subDays(9)->toDateString()))
+                ->orderBy('id')->limit(500)->get(['id', 'phone']);
+            if ($some->isNotEmpty()) {
+                $last = $some->last()->id;
+                $values = [];
+                foreach ($some as $one) {
+                    array_push($values, self::hash($one->phone, $old), self::hash($one->phone, $new));
+                }
+                // By the phone and not by the farmer: a family shares one.
+                $moved += DB::update('UPDATE message_lines AS m SET phone_hash = v.new FROM (SELECT DISTINCT old, new FROM (VALUES '.implode(', ', array_fill(0, $some->count(), '(?, ?)')).') AS x(old, new)) AS v WHERE m.phone_hash = v.old AND m.day > ?', [...$values, now()->subDays(9)->toDateString()]);
+            }
+        } while ($some->count() === 500);
+
+        return [$moved, 0];
     }
 
     /** One SMS that came in. A farmer who writes STOP is a "no" on all records with this phone, like every other no. */

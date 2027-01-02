@@ -2,11 +2,15 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Support\DeskController;
+use Modules\Support\GuideController;
 use Modules\Support\HelpController;
 
 Route::get('/help', [HelpController::class, 'index'])->middleware('throttle:60,1,help');
 // Anybody can press it, so one address can press it only some times.
 Route::post('/help', [HelpController::class, 'call'])->middleware('throttle:5,60,help-call');
+
+// For everybody who works here. Nothing on it is a secret.
+Route::get('/guides', [GuideController::class, 'show'])->middleware('auth');
 
 Route::middleware(['auth', 'may:support.help'])->prefix('hq/support')->whereUuid(['call', 'person', 'look', 'device'])->group(function (): void {
     Route::get('/', [DeskController::class, 'index']);

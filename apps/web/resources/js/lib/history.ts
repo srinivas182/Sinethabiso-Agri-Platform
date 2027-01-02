@@ -24,6 +24,7 @@ import {
 	Pill,
 	Plug,
 	ReceiptText,
+	Rocket,
 	Scale,
 	ScanEye,
 	ScanSearch,
@@ -789,6 +790,41 @@ export const happenings: Record<
 		icon: ShieldCheck,
 		look: 'bg-maize text-soil',
 		text: (s) => `signed in from a new computer or phone, ${s}`,
+	},
+	'key.changed': {
+		icon: KeyRound,
+		look: 'bg-tomato text-white',
+		text: () => 'changed the main key of this installation',
+	},
+	'pilot.planned': {
+		icon: Rocket,
+		look: 'bg-water text-white',
+		text: (s) => `planned the pilot ${s}`,
+	},
+	'pilot.goals': {
+		icon: Rocket,
+		look: 'bg-maize text-soil',
+		text: (s) => `changed the goals of the pilot ${s}`,
+	},
+	'pilot.step': {
+		icon: ShieldCheck,
+		look: 'bg-spinach text-white',
+		text: (s) => `went through the start list of ${s}`,
+	},
+	'pilot.started': {
+		icon: Rocket,
+		look: 'bg-spinach text-white',
+		text: (s) => `started the pilot ${s}`,
+	},
+	'pilot.decided': {
+		icon: Rocket,
+		look: 'bg-beetroot text-white',
+		text: (s) => `decided about the pilot ${s}`,
+	},
+	'start.checked': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `signed or took back: ${s}`,
 	},
 	'person.tries': {
 		icon: ShieldCheck,

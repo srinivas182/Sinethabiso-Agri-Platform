@@ -4,6 +4,7 @@ namespace App\Platform\Safety;
 
 use App\Models\User;
 use App\Platform\History\History;
+use App\Platform\Settings\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
@@ -16,7 +17,7 @@ class SignInWatch
     /** People on one computer. Who signed in the longest time ago is forgotten first. */
     private const MOST = 12;
 
-    public function __construct(private readonly History $history) {}
+    public function __construct(private readonly History $history, private readonly Settings $settings) {}
 
     /** After the last step. The cookie is locked by the program, and holds only prints. */
     public function entered(Request $request, User $person): void
@@ -26,7 +27,9 @@ class SignInWatch
         $new = ! in_array($mark, $here, true);
         Cookie::queue(Cookie::make(self::COOKIE, implode('.', array_slice([$mark, ...array_diff($here, [$mark])], 0, self::MOST)), 60 * 24 * 365));
         // The very first sign-in is new for sure, and needs no letter.
-        if (! $new || $person->last_sign_in_at === null) {
+        // After the main key changed nobody has a known cookie any more, and a letter to everybody would only frighten.
+        $changed = $this->settings->get('key.changed-at');
+        if (! $new || $person->last_sign_in_at === null || (is_string($changed) && $person->last_sign_in_at->lt($changed))) {
             return;
         }
         $this->history->record('person.new-browser', 'person', $person->id, $person->name);

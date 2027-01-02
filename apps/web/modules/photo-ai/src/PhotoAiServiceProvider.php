@@ -4,6 +4,7 @@ namespace Modules\PhotoAi;
 
 use App\Platform\Field\FieldParts;
 use App\Platform\Privacy\PersonData;
+use App\Platform\Safety\KeyParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -15,6 +16,7 @@ class PhotoAiServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts): void
     {
+        app(KeyParts::class)->locked('photo_looks', ['token']);
         MyData::add(app(PersonData::class));
         $ai = fn (): PhotoAi => app(PhotoAi::class);
         $parts->besideProblems('photo-ai', fn (array $problems) => $ai()->beside($problems));

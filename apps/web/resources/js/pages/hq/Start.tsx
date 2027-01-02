@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowRight, Check, Minus, Plus, SkipForward, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import type { PictureName } from '@/art/art';
@@ -23,7 +23,16 @@ interface Props {
 	names: Record<string, string>;
 	wanted: string[];
 	contact: { name?: string; contact?: string };
-	needs: { key: string; name: string; text: string; href: string; who: string; done: boolean }[];
+	needs: {
+		key: string;
+		name: string;
+		text: string;
+		href: string;
+		who: string;
+		done: boolean;
+		sign?: boolean;
+		signed?: { who: string; on: string; by: string } | null;
+	}[];
 }
 const words: Record<Step, [string, string, PictureName]> = {
 	look: [
@@ -445,8 +454,73 @@ function ContactStep({ contact }: Props) {
 	);
 }
 
+/** No program can see this. A person writes who did it, and that stands in the change history. */
+function Signed({ one }: { one: Props['needs'][number] }) {
+	const [open, setOpen] = useState(false);
+	const [who, setWho] = useState('');
+	const [error, setError] = useState<string>();
+	const send = (done: boolean) =>
+		router.put(
+			`/hq/start/checks/${one.key.replace('check-', '')}`,
+			{ done, who },
+			{
+				preserveScroll: true,
+				onError: (errors) => setError(errors.who),
+				onSuccess: () => {
+					setOpen(false);
+					setError(undefined);
+				},
+			},
+		);
+	return (
+		<div
+			className={`h-full rounded-[28px] p-5 text-lg leading-snug ${one.done ? 'bg-spinach-soft' : 'bg-maize-soft'}`}
+		>
+			<div className="flex flex-wrap items-center gap-4">
+				<span className="min-w-0 flex-1 basis-48">
+					<strong className="block text-xl">{one.name}</strong>
+					{one.signed ? `${one.signed.who}. Signed by ${one.signed.by}, ${one.signed.on}` : one.text}
+				</span>
+				<Status kind={one.done ? 'good' : 'wait'}>
+					{one.done ? 'Done' : one.who === 'you' ? 'You do it' : `Needs ${one.who}`}
+				</Status>
+			</div>
+			{open ? (
+				<form
+					className="mt-4 grid gap-3"
+					onSubmit={(event) => {
+						event.preventDefault();
+						send(true);
+					}}
+				>
+					<Field
+						label="Who did it, and when?"
+						value={who}
+						maxLength={120}
+						onChange={(event) => setWho(event.target.value)}
+						error={error}
+					/>
+					<Button type="submit" icon={Check} className="justify-self-start">
+						Sign it
+					</Button>
+				</form>
+			) : (
+				<button
+					type="button"
+					aria-label={`${one.done ? 'Do it again' : 'It is done'}: ${one.name}`}
+					onClick={() => (one.done ? send(false) : setOpen(true))}
+					className="mt-3 min-h-11 font-semibold underline underline-offset-4"
+				>
+					{one.done ? 'It must be done again' : 'It is done'}
+				</button>
+			)}
+		</div>
+	);
+}
+
 /** What is still missing before real people come. */
 function List({ needs, steps }: Props) {
+	const { modulesOn } = usePage<{ modulesOn: string[] }>().props;
 	const missing = needs.filter((one) => !one.done);
 	const ready = needs.length - missing.length;
 	return (
@@ -467,21 +541,38 @@ function List({ needs, steps }: Props) {
 			<ul aria-label="Missing" className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
 				{[...missing, ...needs.filter((one) => one.done)].map((one) => (
 					<li key={one.key}>
-						<Link
-							href={one.href}
-							className={`flex h-full flex-wrap items-center gap-4 rounded-[28px] p-5 text-lg leading-snug hover:outline-3 hover:outline-soil ${one.done ? 'bg-spinach-soft' : 'bg-maize-soft'}`}
-						>
-							<span className="min-w-0 flex-1 basis-48">
-								<strong className="block text-xl">{one.name}</strong>
-								{one.text}
-							</span>
-							<Status kind={one.done ? 'good' : 'wait'}>
-								{one.done ? 'Done' : one.who === 'you' ? 'You do it' : `Needs ${one.who}`}
-							</Status>
-						</Link>
+						{one.sign ? (
+							<Signed one={one} />
+						) : (
+							<Link
+								href={one.href}
+								className={`flex h-full flex-wrap items-center gap-4 rounded-[28px] p-5 text-lg leading-snug hover:outline-3 hover:outline-soil ${one.done ? 'bg-spinach-soft' : 'bg-maize-soft'}`}
+							>
+								<span className="min-w-0 flex-1 basis-48">
+									<strong className="block text-xl">{one.name}</strong>
+									{one.text}
+								</span>
+								<Status kind={one.done ? 'good' : 'wait'}>
+									{one.done ? 'Done' : one.who === 'you' ? 'You do it' : `Needs ${one.who}`}
+								</Status>
+							</Link>
+						)}
 					</li>
 				))}
 			</ul>
+			{modulesOn.includes('pilot') && (
+				<Link
+					href="/hq/pilot"
+					className="mt-6 flex flex-wrap items-center gap-5 rounded-[30px] bg-water-soft p-6 text-lg leading-snug"
+				>
+					<Picture name="seed" size={70} />
+					<span className="min-w-0 flex-1 basis-52">
+						<strong className="block text-2xl">Start with a few wards</strong>
+						The pilot has its own list, and says after some weeks if it is good enough.
+					</span>
+					<ArrowRight size={28} aria-hidden="true" />
+				</Link>
+			)}
 			<h2 className="mt-10 mb-3 text-2xl">The six steps again</h2>
 			<ul className="flex flex-wrap gap-2.5">
 				{steps.map((one) => (

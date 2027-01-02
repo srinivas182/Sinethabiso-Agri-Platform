@@ -53,6 +53,7 @@ Route::middleware('auth')->prefix('hq')->group(function (): void {
     Route::middleware('may:modules.manage')->group(function (): void {
         Route::get('/', OverviewController::class);
         Route::get('/start', [StartController::class, 'show']);
+        Route::put('/start/checks/{check}', [StartController::class, 'sign']);
         Route::post('/start/{step}', [StartController::class, 'save']);
         Route::get('/modules', [ModulesController::class, 'index']);
         Route::put('/modules/{key}', [ModulesController::class, 'update']);

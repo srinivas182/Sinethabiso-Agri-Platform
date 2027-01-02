@@ -17,8 +17,10 @@ case "${1:-}" in
 		;;
 	make)
 		version="$2" image="$3" build="$4" notes="${5:-/dev/null}"
-		[[ "$version" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || { echo "A version is like 0.22.1" >&2; exit 1; }
+		[[ "$version" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})(-rc\.([0-9]{1,2}))?$ ]] || { echo "A version is like 0.22.1 or 1.0.0-rc.1" >&2; exit 1; }
 		number=$((BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3]))
+		# A version that is still tried comes just before the real one.
+		[ -z "${BASH_REMATCH[5]}" ] || number=$((number - 100 + BASH_REMATCH[5]))
 		names=(compose.yml tshala)
 		for key in "${TRUST:-$here/trust}"/*.pem; do [ -f "$key" ] && names+=("trust/$(basename "$key")"); done
 		prints='{}' files='{}'

@@ -16,6 +16,7 @@ use App\Platform\Field\YesParts;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
 use App\Platform\Privacy\PersonData;
+use App\Platform\Safety\KeyParts;
 use App\Platform\Start\StartParts;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
@@ -38,6 +39,18 @@ class PaymentsServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks, YesParts $yes, ProofParts $proofs, OddParts $odd, OwnFacts $own, Numbers $asked): void
     {
+        $keys = app(KeyParts::class);
+        $keys->locked('pay_ways', ['details'], function (array $open, object $row, string $key): array {
+            $details = (array) json_decode((string) $open['details'], true);
+
+            return ($details['number'] ?? '') === '' ? [] : ['hash' => Ways::print($row->kind, $details, $key)];
+        });
+        // What two people agreed to is sealed with the old key. A list in between is finished or sent back first.
+        $keys->waits(function (): ?string {
+            $open = DB::table('pay_runs')->whereIn('state', ['asks', 'agreed', 'sending'])->count();
+
+            return $open === 0 ? null : ($open === 1 ? '1 payment list is' : "{$open} payment lists are").' on the way. Finish or send back first.';
+        });
         app(StartParts::class)->need('payments', 'prices', 'Prices for farmers', 'Two people agree to each price', '/hq/money/prices', 'you', fn (): bool => DB::table('prices')->where('state', 'agreed')->exists());
         MyData::add(app(PersonData::class));
         $own->tell('payments', 'money', '/my/money', fn (string $farmer, string $language): array => app(Money::class)->told($farmer, $language));

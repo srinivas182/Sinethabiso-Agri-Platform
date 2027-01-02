@@ -35,7 +35,7 @@ it('has a lock on every door, or says why it stands open', function (): void {
         'api/v1/sign-in/phone' => '', 'api/v1/sign-in/code' => '', 'api/v1/sign-in/who' => '', 'api/v1/sign-in/second' => '',
     ];
     // Signed in is enough, because the page shows only what belongs to this person. The test below tries to take what belongs to others.
-    $own = '#^(my/|ask/|home$|me$|me/|second-step$|sign-out$|people/\{person\}/phones/|hq/(alerts|jobs|areas/choose|audit/points/|jobs/|animals/problems/|crops/problems/|weighing/slips/))#';
+    $own = '#^(my/|ask/|guides$|home$|me$|me/|second-step$|sign-out$|people/\{person\}/phones/|hq/(alerts|jobs|areas/choose|audit/points/|jobs/|animals/problems/|crops/problems/|weighing/slips/))#';
     $wrong = [];
     foreach (doors() as $door) {
         $all = implode(' ', guards($door));

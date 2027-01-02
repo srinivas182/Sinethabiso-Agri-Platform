@@ -24,7 +24,7 @@ deploy/make-release.sh sign draft.json asha ~/keys/asha.key > release.json  # as
 Bring `release.json` on the page Releases. Keep the `.key` with a person, never on a server or on GitHub.
 
 ## On a server
-`tshala status`, `tshala backup`, `tshala practice`, `tshala update`, `tshala restore FILE --yes`. Every ten minutes `tshala round` does what is due.
+`tshala status`, `tshala backup`, `tshala practice`, `tshala update`, `tshala restore FILE --yes`, `tshala new-key --yes`. Every ten minutes `tshala round` does what is due.
 
 **A bad day:** make a new line for the customer on the page, run it on a new server, copy the newest backup, its `.sha256`, `forgotten.txt` and the kept `backup.key` there, and run `BACKUP_KEY=backup.key tshala restore FILE --yes`.
 

@@ -29,7 +29,7 @@ It goes back by itself after about a minute and a half. If not: `tshala status` 
 |---|---|---|
 | SMS, email, AI, bank | End the old key at that company | New key on the page Integrations. Look what was sent or paid |
 | Password of a person | Block the person | New invitation, and read the history of that person |
-| `APP_KEY` of an installation | End every key on the page Integrations at its company. Close the server from the network | Our team makes a new key with care, and not in a hurry: the seals of the history and the prints of ID numbers and bank accounts are made with the old one. A command that makes them again is not built yet |
+| `APP_KEY` of an installation | `tshala new-key --yes`. It makes a backup, locks everything again with a new key, and everybody signs in again. Payment lists on their way are finished or sent back first | Whoever had the key may have read what it locked: end every key on the page Integrations at its company, write new ones, and ask people to set up their second step again. Erase old backups |
 | Key of a backup | New key, new backup, erase the old copies elsewhere | It is a leak: see below |
 | Key that signs releases | Stop all releases on HQ | Sign a release with the second key that takes the first one out of the trust. So there must always be a second person with a key |
 | Server | Switch it off from the network, keep its disk | New server, new keys for everything above |

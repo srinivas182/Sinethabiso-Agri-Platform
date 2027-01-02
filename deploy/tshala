@@ -8,6 +8,7 @@
 #   tshala backup               make a backup now, and copy it elsewhere
 #   tshala practice             read the newest backup into a second database, look if it is whole, throw it away
 #   tshala restore FILE --yes   go back to a backup. Who was forgotten since then is forgotten again
+#   tshala new-key --yes        a new main key, when somebody may know the old one
 #   tshala put IMAGE            start one package without a release. Only for the test platform
 set -euo pipefail
 umask 077
@@ -169,6 +170,36 @@ restore() {
 	say "Back to $(basename "$name")."
 }
 
+# A new main key, when somebody may know the old one. Everything that was locked with it is locked again.
+# When it stops in the middle, the same command goes on.
+new_key() {
+	[ "${1:-}" = --yes ] || stop "This makes a new main key. The pages stop for some minutes, and everybody signs in again. Write --yes behind it."
+	local code=0
+	if [ -z "$(setting APP_PREVIOUS_KEYS)" ]; then
+		art tshala:key ready || stop "Not now. Nothing was changed."
+		backup || stop "Without a backup we do not start."
+		keep_settings "APP_KEY=base64:$(openssl rand -base64 32)" "APP_PREVIOUS_KEYS=$(setting APP_KEY)"
+	else say "Going on where it stopped."; fi
+	dc stop web worker clock
+	once web tshala:key || code=$?
+	# 3: something was broken before already. A person must look, and the old key goes all the same.
+	case "$code" in 0) ;; 3) say "Some things could not be read, and it was so before. See above." ;; *) stop "It stopped in the middle. Nothing is lost. Run the same command again." ;; esac
+	keep_settings "APP_PREVIOUS_KEYS="
+	dc exec -T memory sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning FLUSHALL' >/dev/null
+	dc up -d
+	works "$(build_of)" || stop "The platform does not answer yet. The key is changed."
+	backup || say "The new backup did not work."
+	say "The new key is in. Backups from before can still be opened with the old one, so erase them when a thief may have a copy."
+}
+# Writes lines into .env, and never shows them.
+keep_settings() {
+	local one new
+	new="$(mktemp "$home/.env.XXXXXX")"
+	cp .env "$new"
+	for one in "$@"; do sed -i "/^${one%%=*}=/d" "$new"; echo "$one" >> "$new"; done
+	cat "$new" > .env && rm -f "$new"
+}
+
 # ── Update ───────────────────────────────────────────────────────────────
 build_of() { jq -r '.build // empty' release.json 2>/dev/null || true; }
 # The pages answer with the right build, and every part works: database, memory, files, jobs, clock and modules.
@@ -293,7 +324,7 @@ main() {
 		status) echo "Package: $(cat current 2>/dev/null || echo none)"; jq -r '"Version: \(.version)"' release.json 2>/dev/null || true; echo "Backups: $(names | wc -l), newest $(names | head -1)"; cat state/last.json state/practice.json 2>/dev/null || true ;;
 		hello) hello ;;
 		old-ones) old_ones ;;
-		first | round | update | backup | practice | restore | put)
+		first | round | update | backup | practice | restore | put | new-key)
 			# Never two at the same time.
 			if [ -z "${TSHALA_LOCKED:-}" ]; then
 				local code=0
@@ -306,9 +337,10 @@ main() {
 				first) update || stop "Stopped: $why"; backup || say "The first backup did not work."; hello ;;
 				update) hello && update ;;
 				put) why=""; rm -rf previous; if [ -s current ]; then backup || stop "The backup did not work."; fi; put "${1:?Which package?}" "${1##*:}" || stop "Stopped: $why" ;;
+				new-key) new_key "$@" ;;
 				*) "$what" "$@" ;;
 			esac ;;
-		*) sed -n '5,12p' "$0" | sed 's/^# *//' ;;
+		*) sed -n '5,13p' "$0" | sed 's/^# *//' ;;
 	esac
 }
 main "$@"

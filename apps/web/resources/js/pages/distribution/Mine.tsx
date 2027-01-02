@@ -9,7 +9,7 @@ import { type Pack, texts } from '@/lib/texts';
 import { Picture } from '@/ui/Picture';
 
 const day = (one: string, language: string) =>
-	new Date(`${one}T12:00:00Z`).toLocaleDateString(language === 'en' ? 'en-ZA' : language, {
+	new Date(`${one}T12:00:00Z`).toLocaleDateString(language === 'en' ? 'en-GB' : language, {
 		weekday: 'long',
 		day: 'numeric',
 		month: 'long',

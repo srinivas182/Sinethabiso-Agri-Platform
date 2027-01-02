@@ -5,6 +5,7 @@ namespace Modules\Partners;
 use App\Platform\Field\AlertParts;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
+use App\Platform\Safety\KeyParts;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
@@ -15,6 +16,7 @@ class PartnersServiceProvider extends ServiceProvider
 {
     public function boot(AlertParts $alerts): void
     {
+        app(KeyParts::class)->locked('partner_hooks', ['secret']);
         $on = fn (): bool => app(ModuleManager::class)->isOn('partners');
         Event::listen(Moved::class, function (Moved $one) use ($on): void {
             if ($on()) {

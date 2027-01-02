@@ -55,9 +55,9 @@ class Ways
     }
 
     /** @param array<string, string> $details */
-    public static function print(string $kind, array $details): string
+    public static function print(string $kind, array $details, ?string $key = null): string
     {
-        return hash_hmac('sha256', $kind.($kind === 'bank' ? $details['bank'] ?? '' : '').$details['number'], (string) config('app.key'));
+        return hash_hmac('sha256', $kind.($kind === 'bank' ? $details['bank'] ?? '' : '').$details['number'], $key ?? (string) config('app.key'));
     }
 
     /** How many other farmers have the same account. A family is normal, and a whole ward is not. */

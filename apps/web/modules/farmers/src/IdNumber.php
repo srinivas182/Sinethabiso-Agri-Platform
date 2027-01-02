@@ -16,9 +16,9 @@ final class IdNumber
     }
 
     /** The same number always gives the same hash, so doubles are found without reading any number. */
-    public static function hash(string $number): string
+    public static function hash(string $number, ?string $key = null): string
     {
-        return hash_hmac('sha256', 'id-number:'.$number, (string) config('app.key'));
+        return hash_hmac('sha256', 'id-number:'.$number, $key ?? (string) config('app.key'));
     }
 
     private static function adds(string $digits): bool

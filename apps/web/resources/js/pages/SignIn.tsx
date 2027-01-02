@@ -145,7 +145,7 @@ export default function SignIn({ step, pack, choices, phone, demoCode, people }:
 	} as const;
 	const [head, say] = heads[step];
 	const other =
-		'mt-6 inline-flex min-h-12 items-center gap-2.5 text-lg font-semibold underline underline-offset-4';
+		'mt-6 inline-flex min-h-12 items-center gap-2.5 text-lg font-semibold underline underline-offset-4 mr-7';
 
 	return (
 		<Entrance title={t(head)}>

@@ -27,6 +27,6 @@ See [decision 14](../decisions/0014-what-one-server-carries.md).
 ## Limits
 - No outside test, no real server, no real network. 100,000 people at one time is worked out.
 - The caretaker and its backups are for one server. With many, the provider keeps the backups.
-- When the main key of an installation must change, the seals of the history and the prints of ID numbers must be made again. That command is not built.
+- When the main key of an installation must change, the seals of the history and the prints of ID numbers must be made again. Built in sprint 24.
 - Health counts for some days and not for years. It is no monitoring service.
 - A letter about a new place goes only to people with an email. A farmer with only a phone number gets none.
