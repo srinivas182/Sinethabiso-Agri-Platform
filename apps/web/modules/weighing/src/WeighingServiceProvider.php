@@ -4,7 +4,10 @@ namespace Modules\Weighing;
 
 use App\Models\User;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\OddParts;
+use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
+use App\Platform\Field\YesParts;
 use App\Platform\People\Area;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
@@ -20,8 +23,11 @@ class WeighingServiceProvider extends ServiceProvider
         $this->app->singletonIf(Locks::class);
     }
 
-    public function boot(FieldParts $parts, WardParts $wards): void
+    public function boot(FieldParts $parts, WardParts $wards, YesParts $yes, ProofParts $proofs, OddParts $odd): void
     {
+        $yes->add('weighing', 'weight', 'Changes of a weight', 'The manager of the area', AskChanges::class);
+        $proofs->add('weighing', 'slip', 'Slips', 'scale', SlipProof::class);
+        $odd->find('weighing', fn (): iterable => $this->app->make(Odd::class)->find());
         $phone = fn (): PhoneScale => $this->app->make(PhoneScale::class);
         foreach (['add', 'grade', 'change'] as $about) {
             $parts->work('weighing', "weigh.{$about}", fn ($me, $data, $at) => $phone()->do($about, $me, $data, $at));

@@ -2,7 +2,7 @@
 	"expo": {
 		"name": "Tshala Field",
 		"slug": "tshala-field",
-		"version": "0.16.0",
+		"version": "0.17.0",
 		"scheme": "tshala",
 		"orientation": "default",
 		"userInterfaceStyle": "light",
@@ -34,7 +34,7 @@
 				"android.permission.WRITE_EXTERNAL_STORAGE",
 				"android.permission.SYSTEM_ALERT_WINDOW"
 			],
-			"versionCode": 16
+			"versionCode": 17
 		},
 		"ios": {
 			"bundleIdentifier": "app.tshala.field",

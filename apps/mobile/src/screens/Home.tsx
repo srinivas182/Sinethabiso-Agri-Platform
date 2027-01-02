@@ -61,6 +61,7 @@ export function Home({ go }: { go: Go }) {
 	const jobs = useStored((store) => store.myJobs()) ?? [];
 	const told = useStored((store) => store.news('told'));
 	const costs = useStored((store) => store.costs());
+	const yes = useStored((store) => store.yeses()) ?? [];
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
 		back: string,
@@ -299,6 +300,15 @@ export function Home({ go }: { go: Go }) {
 						counts.problems === 1 ? '1 thing needs you' : `${counts.problems} things need you`,
 						'Look and decide',
 						() => go({ name: 'outbox' }),
+					)}
+				{yes.length > 0 &&
+					card(
+						c.maize,
+						c.soil,
+						<Picture name="stamp" size={56} />,
+						yes.length === 1 ? '1 thing waits for you' : `${yes.length} things wait for you`,
+						'Look, and say yes or no',
+						() => go({ name: 'yes' }),
 					)}
 				{(me?.write !== false || (!scale?.grade && !plants && !trips)) &&
 					card(

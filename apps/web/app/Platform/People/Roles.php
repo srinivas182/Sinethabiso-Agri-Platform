@@ -48,6 +48,8 @@ class Roles
         'brand.manage' => ['Set up', 'Change name, logo and colours'],
         'requests.manage' => ['Set up', 'Answer demo requests'],
         'history.see' => ['Control', 'See the change history'],
+        'audit.write' => ['Control', 'Ask for proof and write findings'],
+        'audit.see' => ['Control', 'Read what the auditor found'],
         'privacy.manage' => ['Control', 'Answer privacy requests'],
         'support.help' => ['Control', 'Help people by phone'],
         'modules.manage' => ['Platform', 'Switch modules on and off'],
@@ -57,13 +59,13 @@ class Roles
 
     /** Whoever may do one of these needs a second step: a phone number can be stolen with a SIM swap. */
     public const SENSITIVE = [
-        'payments.prepare', 'payments.approve', 'payments.see', 'accounts.manage', 'history.see', 'privacy.manage', 'areas.manage',
+        'payments.prepare', 'payments.approve', 'payments.see', 'accounts.manage', 'history.see', 'audit.write', 'privacy.manage', 'areas.manage',
         'roles.manage', 'modules.manage', 'integrations.manage', 'people.manage',
     ];
 
     /** A role with one of these is only given by a person who manages people in the whole nation. */
     public const NATIONAL = [
-        'payments.prepare', 'payments.approve', 'payments.see', 'accounts.manage', 'history.see', 'privacy.manage', 'areas.manage',
+        'payments.prepare', 'payments.approve', 'payments.see', 'accounts.manage', 'history.see', 'audit.write', 'privacy.manage', 'areas.manage',
         'roles.manage', 'modules.manage', 'integrations.manage',
     ];
 
@@ -77,10 +79,23 @@ class Roles
         ['weights.write', 'payments.approve'],
         ['weights.correct', 'payments.approve'],
         ['nursery.write', 'nursery.release'],
+        // Who looks at the work of others never does this work.
+        ['audit.write', 'payments.approve'],
+        ['audit.write', 'payments.prepare'],
+        ['audit.write', 'accounts.manage'],
+        ['audit.write', 'farmers.write'],
+        ['audit.write', 'weights.write'],
+        ['audit.write', 'weights.correct'],
+        ['audit.write', 'costs.write'],
+        ['audit.write', 'costs.agree'],
+        ['audit.write', 'roles.manage'],
         // Who is measured never sets the goal.
         ['farmers.write', 'goals.manage'],
         ['weights.correct', 'goals.manage'],
     ];
+
+    /** What goes along to the person who stands in while somebody is away: to look, and to say yes or no. Nothing else. */
+    public const PASS_ON = ['costs.agree', 'payments.approve', 'payments.see', 'weights.correct', 'messages.write', 'jobs.give'];
 
     /** The auditor looks at everything and changes nothing, so this role stands alone. */
     public const ALONE = ['internal-auditor'];
@@ -101,11 +116,11 @@ class Roles
         'buyer' => ['Buyer', 'market', 'nation', 'Buys good food and knows where it grew.', ['market.buy']],
         'regional-manager' => ['Regional manager', 'control', 'region', 'Helps the weakest wards first.', ['people.see', 'people.manage', 'farmers.see', 'reports.see', 'jobs.give', 'messages.write', 'costs.write', 'costs.agree']],
         'provincial-manager' => ['Provincial manager', 'control', 'province', 'Compares regions and removes blocks.', ['people.see', 'people.manage', 'farmers.see', 'reports.see', 'jobs.give', 'messages.write', 'costs.write', 'costs.agree']],
-        'national-executive' => ['National executive', 'control', 'nation', 'Keeps the season on time and in budget.', ['people.see', 'reports.see', 'jobs.give', 'goals.manage', 'messages.write']],
-        'group-ceo' => ['Group CEO', 'control', 'nation', 'Sees the nation and acts early.', ['people.see', 'reports.see', 'payments.see', 'jobs.give']],
+        'national-executive' => ['National executive', 'control', 'nation', 'Keeps the season on time and in budget.', ['people.see', 'reports.see', 'jobs.give', 'goals.manage', 'messages.write', 'audit.see']],
+        'group-ceo' => ['Group CEO', 'control', 'nation', 'Sees the nation and acts early.', ['people.see', 'reports.see', 'payments.see', 'jobs.give', 'audit.see']],
         'finance-manager' => ['Finance manager', 'finance', 'nation', 'Makes every rand match.', ['payments.prepare', 'payments.see', 'reports.see', 'costs.write', 'accounts.manage']],
         'payment-approver' => ['Payment approver', 'finance', 'nation', 'Stops wrong payments and lets right ones go.', ['payments.approve', 'payments.see']],
-        'internal-auditor' => ['Internal auditor', 'shared', 'nation', 'Finds out what happened. Changes nothing.', ['history.see', 'payments.see', 'people.see', 'farmers.see', 'reports.see']],
+        'internal-auditor' => ['Internal auditor', 'shared', 'nation', 'Finds out what happened. Changes nothing.', ['history.see', 'audit.write', 'audit.see', 'payments.see', 'people.see', 'farmers.see', 'reports.see']],
         'privacy-officer' => ['Privacy officer', 'shared', 'nation', 'Protects people and answers them.', ['privacy.manage', 'history.see', 'people.see']],
         'programme-administrator' => ['Programme administrator', 'shared', 'nation', 'Sets up areas, people and rules.', ['people.see', 'people.manage', 'areas.manage', 'roles.manage', 'goals.manage', 'languages.manage', 'lessons.manage', 'crops.manage', 'animals.manage', 'brand.manage', 'requests.manage', 'messages.write', 'messages.manage']],
         'support-agent' => ['Support agent', 'shared', 'nation', 'Helps people by phone, step by step.', ['people.see', 'support.help']],

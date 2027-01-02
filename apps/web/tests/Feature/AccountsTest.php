@@ -1,6 +1,7 @@
 <?php
 
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\ProofParts;
 use App\Platform\History\HistoryEntry;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
@@ -147,6 +148,13 @@ it('knows the payments in a statement by our number, and shows only what does no
     ($this->bring)($account, "Date,Description,Amount\n2027-02-10,From us,85.00\n");
     $this->bank->putBack($this->lerato, ($this->line)(8500)->id);
     expect($this->book->balances()['farmers.putback'])->toBe(0);
+
+    // The whole way of a payment, from the scale to the bank, is right.
+    $paid = Payment::where('state', 'paid')->firstOrFail();
+    $trail = app(ProofParts::class)->find('payment')->trail($paid->number);
+    expect(collect($trail['checks'])->where('ok', false)->pluck('words')->all())->toBe([])->and(array_column($trail['steps'], 'who'))->toContain('Busi', 'Themba', 'Lerato', 'Johan');
+    DB::table('prices')->where('grade', $paid->lines[0]['grade'])->update(['cents' => 1]);
+    expect(collect(app(ProofParts::class)->find('payment')->trail($paid->number)['checks'])->where('ok', false)->pluck('words')->all())->toBe(['A price is not the agreed price of that day.']);
 });
 
 it('hears from the bank that a payment came back, and pays it again later', function (): void {

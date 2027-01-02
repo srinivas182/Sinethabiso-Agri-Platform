@@ -4,6 +4,7 @@ namespace Modules\Messages;
 
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\YesParts;
 use App\Platform\People\Access;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
@@ -14,8 +15,9 @@ use Modules\Farmers\FarmerMerged;
 
 class MessagesServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts, AlertParts $alerts): void
+    public function boot(FieldParts $parts, AlertParts $alerts, YesParts $yes): void
     {
+        $yes->add('messages', 'message', 'SMS to farmers', 'Another person who writes messages, in the area or above', AskMessages::class);
         $alerts->find('messages', function (): iterable {
             foreach (Message::query()->where('state', 'asks')->with('area')->limit(500)->get() as $one) {
                 yield ['key' => "check:{$one->id}", 'kind' => 'check', 'area' => $one->area_id, 'right' => 'messages.write', 'not' => $one->made_by_id, 'tone' => 'wait', 'picture' => 'mic', 'title' => "{$one->made_by} wants to write to {$one->people} farmers.", 'text' => 'Look at it, and say yes or no', 'href' => "/hq/messages/{$one->id}"];

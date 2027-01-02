@@ -5,6 +5,7 @@ namespace Modules\Weighing;
 use App\Models\User;
 use App\Platform\Field\Produce;
 use App\Platform\History\History;
+use App\Platform\People\Access;
 use App\Platform\People\Area;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -18,7 +19,7 @@ class Scale
     /** A load takes what was weighed in the last days. Older food is not fresh. */
     public const LOT_DAYS = 14;
 
-    public function __construct(private readonly History $history, private readonly Produce $produce, private readonly Locks $locks) {}
+    public function __construct(private readonly History $history, private readonly Produce $produce, private readonly Locks $locks, private readonly Access $access) {}
 
     /**
      * @param  array{product: string, crates: list<float|int|string>, tare?: float|int|string|null, point?: string|null, source?: string|null}  $data
@@ -128,13 +129,13 @@ class Scale
             $slip = $this->lock(Weighing::numbered($change->number) ?? throw new Wrong('This slip is not there any more.'));
             match (true) {
                 $change->decided_at !== null => throw new Wrong("{$change->decided_by} decided already."),
-                $change->asked_by_id === $by->id => throw new Wrong('You asked for this yourself. Somebody else decides.'),
+                $change->asked_by_id === $by->id || $this->access->sameSide($by, $change->asked_by_id, 'weights.correct', $slip->area) => throw new Wrong('You asked for this yourself. Somebody else decides.'),
                 $slip->by_id === $by->id => throw new Wrong('You weighed this yourself. Somebody else decides.'),
                 $yes && $slip->lot !== null && $change->kind !== Change::QUESTION => throw new Wrong("This food left already, in the load {$slip->lot}."),
                 $yes && $change->kind !== Change::QUESTION && $this->locks->why($slip) !== null => throw new Wrong((string) $this->locks->why($slip)),
                 default => null,
             };
-            $change->update(['accepted' => $yes, 'answer' => $answer, 'decided_by' => $by->name, 'decided_at' => now()]);
+            $change->update(['accepted' => $yes, 'answer' => $answer, 'decided_by' => $this->access->signature($by, 'weights.correct', $slip->area), 'decided_at' => now()]);
             if ($yes && $change->kind === 'weight') {
                 $slip->update(['net' => $change->now]);
             } elseif ($yes && $change->kind === 'cancel') {

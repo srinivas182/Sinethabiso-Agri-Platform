@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $agreed_by
  * @property string|null $why
  * @property-read Area $area
+ * @property Carbon $created_at
  */
 class Budget extends Model
 {

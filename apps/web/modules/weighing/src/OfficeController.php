@@ -179,7 +179,7 @@ class OfficeController
     {
         $me = $request->user();
 
-        return $change->decided_at === null && $change->asked_by_id !== $me->id && $slip->by_id !== $me->id && $this->access->may($me, 'weights.correct', $slip->area);
+        return $change->decided_at === null && $slip->by_id !== $me->id && $this->access->may($me, 'weights.correct', $slip->area) && ! $this->access->sameSide($me, $change->asked_by_id, 'weights.correct', $slip->area);
     }
 
     private function maySee(Request $request, Weighing $slip): bool

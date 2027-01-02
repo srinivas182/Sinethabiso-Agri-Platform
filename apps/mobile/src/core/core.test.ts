@@ -33,6 +33,7 @@ import type {
 	WorkRow,
 } from './types';
 import { cardNumber, netOf, readScaleLine, sells, slipNumber } from './weighing';
+import type { YesCard } from './yes';
 
 /** The real SQLite, in memory. */
 function memory(): Db {
@@ -1238,6 +1239,34 @@ describe('the money of a farmer', () => {
 			applyPay(known, { kind: 'pay.say', data: { farmer: 'f', back: 'b', yes, sign: null } }, 'Sipho').backs;
 		expect(say(true)[0]?.state).toBe('agreed');
 		expect(say(false)).toEqual([]);
+	});
+});
+
+describe('a yes', () => {
+	const card = { kind: 'cost', id: 'a', title: 'Diesel' } as YesCard;
+	it('does not show again what was answered without network', async () => {
+		const store = new Store(memory(), id, () => new Date('2027-02-10T08:00:00Z'));
+		await store.open();
+		expect(await store.yeses()).toBeNull();
+		await store.receive({
+			me: { name: 'Naledi', roles: [] },
+			wards: [],
+			farmers: [],
+			packs: null,
+			news: { yes: { mark: 'a', value: [card, { ...card, id: 'b' }, { ...card, kind: 'weight' }] } },
+			more: false,
+			since: 's',
+		} as unknown as Page);
+		await store.sayYes({
+			kind: 'yes.say',
+			data: { kind: 'cost', id: 'a', yes: true, why: null, title: 'Diesel' },
+		});
+		expect((await store.yeses())?.map((one) => one.kind + one.id)).toEqual(['costb', 'weighta']);
+		const [row] = await store.nextWork(10);
+		expect(row?.data).toMatchObject({ yes: true });
+		// Somebody else was faster: then it stands in the list of problems, with the reason.
+		await store.finish([{ id: row?.id ?? '', status: 'refused', message: 'Somebody decided already.' }]);
+		expect((await store.work('refused'))[0]?.message).toBe('Somebody decided already.');
 	});
 });
 

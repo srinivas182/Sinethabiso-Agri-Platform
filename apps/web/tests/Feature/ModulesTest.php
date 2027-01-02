@@ -35,9 +35,9 @@ it('opens again at once when it is switched on', function () {
 });
 
 it('does not switch on what is still being built', function () {
-    $this->actingAs(owner())->put('/hq/modules/approvals', ['on' => true])->assertSessionHasErrors('module');
+    $this->actingAs(owner())->put('/hq/modules/market', ['on' => true])->assertSessionHasErrors('module');
 
-    expect(app(ModuleManager::class)->isOn('approvals'))->toBeFalse();
+    expect(app(ModuleManager::class)->isOn('market'))->toBeFalse();
 });
 
 it('writes nothing when nothing changes', function () {

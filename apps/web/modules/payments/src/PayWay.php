@@ -27,6 +27,7 @@ use Modules\Farmers\Farmer;
  * @property string|null $agreed_by
  * @property string|null $why
  * @property Carbon $created_at
+ * @property Carbon|null $updated_at
  * @property-read Farmer $farmer
  */
 class PayWay extends Model

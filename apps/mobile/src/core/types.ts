@@ -2,6 +2,7 @@ import type { CostNews, CostWork } from './costs';
 import type { FarmerPlants, PlantWork, Thing, Trip, TripWork } from './giving';
 import type { FarmerMoney, PayWork } from './money';
 import type { Nursery, NurseryWork } from './nursery';
+import type { YesCard, YesWork } from './yes';
 
 /** The small part of SQLite that we use. The phone, the browser and the tests each bring their own. */
 export interface Db {
@@ -79,6 +80,7 @@ export type Work =
 	| TripWork
 	| PayWork
 	| CostWork
+	| YesWork
 	| PlantWork
 	| { kind: 'lesson.done'; data: { farmer: string; lesson: string; answers: number[]; passed: boolean } };
 /** A corner of the land: latitude and longitude. */
@@ -455,6 +457,8 @@ export interface News {
 	trips: Trip[];
 	things: Thing[];
 	costs: CostNews;
+	/** What waits for a yes of this person. */
+	yes: YesCard[];
 	/** This phone may ask about money. */
 	money: boolean;
 }

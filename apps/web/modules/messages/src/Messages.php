@@ -222,7 +222,7 @@ class Messages
     /** Somebody else with the same right, in this area or above it. */
     public function mayCheck(User $me, Message $message): bool
     {
-        return $message->state === 'asks' && $message->made_by_id !== $me->id && $this->access->may($me, 'messages.write', $message->area);
+        return $message->state === 'asks' && $this->access->may($me, 'messages.write', $message->area) && ! $this->access->sameSide($me, $message->made_by_id, 'messages.write', $message->area);
     }
 
     public function check(User $me, Message $message, bool $yes, ?string $why): void
@@ -233,7 +233,7 @@ class Messages
                 throw new Wrong($message->made_by_id === $me->id ? 'Another person must look at it.' : 'Somebody decided already.');
             }
             $go = $message->go_at->isFuture() ? $message->go_at : now();
-            $message->update(['state' => $yes ? 'ready' : 'refused', 'checked_by' => $me->name, 'why' => $yes ? null : $why, 'go_at' => $message->urgent ? $go : $this->hours->next($go)]);
+            $message->update(['state' => $yes ? 'ready' : 'refused', 'checked_by' => $this->access->signature($me, 'messages.write', $message->area), 'why' => $yes ? null : $why, 'go_at' => $message->urgent ? $go : $this->hours->next($go)]);
             $this->history->record($yes ? 'message.agreed' : 'message.refused', 'message', $message->id, $message->area->name, reason: $why, actor: $me);
             if ($yes) {
                 $this->start($message);

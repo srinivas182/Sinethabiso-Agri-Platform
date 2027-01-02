@@ -55,6 +55,18 @@ People with money need six numbers from an app. Put the secret that stands in `M
 | Payment approver, `approver-1@example.com` | Move money, Months | Two people, and a closed month never changes |
 | Group CEO | Accounts, By area | For each 100 rand that farmers got, what did the work cost? |
 
+## Yes and audit, in five minutes
+
+| Who | Show | Say |
+|---|---|---|
+| Ward manager | Waits for you: the photo, the budget, yes or no | Everything that needs you is on one page, and nothing else |
+| Manager of Ward 44, `082 000 0046` in the field app | Look at the photo, network off, Yes | It works in the field. Without the photo there is no yes |
+| Provincial manager | Away: choose a person and two days | The work goes on during a wedding, and this person can do nothing else |
+| Payment approver, `approver-1@example.com` and then `approver-2@example.com` | Rules, then the water pump: two yes | The more money, the more eyes |
+| Internal auditor | Audit, Money in Region 7, touch a payment | From the scale to the bank, with every name |
+| The same | Not usual | A question, and never a blame |
+| The same | History: the number | Write it on paper. In a year we can prove that nobody changed a letter |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.

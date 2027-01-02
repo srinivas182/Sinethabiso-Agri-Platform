@@ -32,6 +32,7 @@ import type {
 	WorkState,
 } from './types';
 import { applySlips, isWeighing } from './weighing';
+import { stillWaits, type YesCard, type YesWork } from './yes';
 
 /*
 | What the phone knows.
@@ -106,6 +107,7 @@ const isDay = (kind: string) =>
 	kind === 'weigh.grade' ||
 	kind === 'job.done' ||
 	kind === 'cost.add' ||
+	kind === 'yes.say' ||
 	isNursery(kind) ||
 	isTrip(kind);
 
@@ -435,6 +437,20 @@ export class Store {
 			await this.note(work, work.data.id);
 			if (photo) await this.putPhoto(work.data.id, photo, `cost:${work.data.id}`);
 		});
+	}
+
+	// What waits for a yes
+
+	async yeses(): Promise<YesCard[] | null> {
+		const known = await this.news('yes');
+		if (!known) return null;
+		return stillWaits(
+			known,
+			(await this.work()).filter((one) => one.kind === 'yes.say') as unknown as YesWork[],
+		);
+	}
+	sayYes(work: YesWork) {
+		return this.write(() => this.note(work, work.data.id));
 	}
 
 	// Driving and giving

@@ -84,6 +84,10 @@ export class Api {
 			60,
 		);
 	}
+	/** The photo of a receipt, only to look at. It is not kept on the phone. */
+	yesPhoto(kind: string, id: string) {
+		return this.call<{ image: string }>(`/yes/${kind}/${id}/photo`, undefined, 60);
+	}
 	sendPhoto(id: string, farmer: string, image: string, about: string | null = null) {
 		return this.call<Result>('/photos', { id, farmer, image, about }, 120);
 	}

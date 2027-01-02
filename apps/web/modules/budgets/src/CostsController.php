@@ -3,6 +3,7 @@
 namespace Modules\Budgets;
 
 use App\Platform\History\History;
+use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
 use App\Platform\Settings\Settings;
@@ -87,9 +88,9 @@ class CostsController
     public function decide(Request $request, Cost $cost): RedirectResponse
     {
         $data = $request->validate(Answers::rules('decide'), Answers::SAY);
-        $this->try(fn () => $this->costs->decide($request->user(), $cost, (bool) $data['yes'], $data['why'] ?? null));
+        $done = $this->try(fn () => $this->costs->decide($request->user(), $cost, (bool) $data['yes'], $data['why'] ?? null));
 
-        return back()->with('notice', $data['yes'] ? 'Agreed' : 'The answer is no');
+        return back()->with('notice', ! $done ? 'Your yes is written down. One more person is needed' : ($data['yes'] ? 'Agreed' : 'The answer is no'));
     }
 
     public function destroy(Request $request, Cost $cost): RedirectResponse
@@ -109,8 +110,10 @@ class CostsController
     }
 
     /** Only who says yes to big costs changes what is big. */
-    public function limits(Request $request, Settings $settings, History $history): RedirectResponse
+    public function limits(Request $request, Settings $settings, History $history, ModuleManager $modules): RedirectResponse
     {
+        // With that module two people change the rules.
+        abort_if($modules->isOn('approvals'), 404);
         $data = $request->validate(Answers::rules('limits'), ['big.*' => 'This must be more than the small limit.', ...Answers::SAY]);
         DB::transaction(function () use ($data, $settings, $history): void {
             $before = ['alone' => $this->costs->alone() / 100, 'big' => $this->costs->big() / 100];

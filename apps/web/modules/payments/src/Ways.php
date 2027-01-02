@@ -69,15 +69,15 @@ class Ways
     public function decide(User $by, PayWay $way, bool $yes, ?string $why): void
     {
         $change = DB::transaction(function () use ($by, $way, $yes, $why): bool {
-            $way = PayWay::with('farmer')->whereKey($way->id)->lockForUpdate()->firstOrFail();
+            $way = PayWay::with('farmer.area')->whereKey($way->id)->lockForUpdate()->firstOrFail();
             match (true) {
                 $way->state !== 'asks' => throw new Wrong('Somebody decided already.'),
-                $way->asked_by_id === $by->id => throw new Wrong('You wrote this yourself. Another person looks at it.'),
+                $way->asked_by_id === $by->id || $this->access->sameSide($by, $way->asked_by_id, 'jobs.give', $way->farmer->area) => throw new Wrong('You wrote this yourself. Another person looks at it.'),
                 $way->farmer->user_id === $by->id => throw new Wrong('This is your own money. Another person looks at it.'),
                 default => null,
             };
             $before = $this->of($way->farmer_id) !== null;
-            $way->update(['state' => $yes ? 'agreed' : 'refused', 'agreed_by' => $by->name, 'why' => $yes ? null : $why, 'from_on' => $yes ? today()->addDays($before ? self::WAIT : 0) : null]);
+            $way->update(['state' => $yes ? 'agreed' : 'refused', 'agreed_by' => $this->access->signature($by, 'jobs.give', $way->farmer->area), 'why' => $yes ? null : $why, 'from_on' => $yes ? today()->addDays($before ? self::WAIT : 0) : null]);
             $this->note($yes ? 'pay-way.agreed' : 'pay-way.refused', $by, $way->farmer, $way, $why);
 
             return $yes && $before;
@@ -108,7 +108,7 @@ class Ways
 
     public function mayDecide(User $me, PayWay $way): bool
     {
-        return $way->state === 'asks' && $way->asked_by_id !== $me->id && $way->farmer->user_id !== $me->id && ($this->access->may($me, 'payments.prepare') || $this->access->may($me, 'jobs.give', $way->farmer->area));
+        return $way->state === 'asks' && $way->asked_by_id !== $me->id && $way->farmer->user_id !== $me->id && ($this->access->may($me, 'payments.prepare') || ($this->access->may($me, 'jobs.give', $way->farmer->area) && ! $this->access->sameSide($me, $way->asked_by_id, 'jobs.give', $way->farmer->area)));
     }
 
     private function tell(PayWay $way): void
