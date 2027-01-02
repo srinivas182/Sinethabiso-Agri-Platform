@@ -2,6 +2,7 @@ import { CircleCheck, RefreshCw, Trash2, TriangleAlert } from 'lucide-react-nati
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Go } from '@/App';
+import type { BringWork } from '@/core/bring';
 import type { PlantWork, TripWork } from '@/core/giving';
 import { cleanId } from '@/core/id-number';
 import type { PayWork } from '@/core/money';
@@ -24,7 +25,10 @@ const nurseryWork: Record<NurseryWork['kind'], string> = {
 	'nursery.lose': 'Plants are gone',
 	'nursery.check': 'Check of plants',
 };
-const givingWork: Record<(TripWork | PlantWork)['kind'], string> = {
+const givingWork: Record<(TripWork | PlantWork | BringWork)['kind'], string> = {
+	'bring.load': 'Food in the car',
+	'bring.hand': 'Food handed over',
+	'bring.closed': 'Nobody was there',
 	'trip.load': 'Loaded into the car',
 	'trip.give': 'Handed over',
 	'trip.stop': 'Stop finished',
@@ -39,7 +43,8 @@ const payWork: Record<PayWork['kind'], string> = {
 	'pay.question': 'Question about a payment',
 };
 const isPay = (work: WorkRow): work is Extract<WorkRow, PayWork> => work.kind in payWork;
-const isGiving = (work: WorkRow): work is Extract<WorkRow, TripWork | PlantWork> => work.kind in givingWork;
+const isGiving = (work: WorkRow): work is Extract<WorkRow, TripWork | PlantWork | BringWork> =>
+	work.kind in givingWork;
 const isNursery = (work: WorkRow): work is Extract<WorkRow, NurseryWork> => work.kind in nurseryWork;
 const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'training.add') return 'New training day';
@@ -214,15 +219,19 @@ export function Outbox({ go }: { go: Go }) {
 	});
 	const drives = useStored(
 		async (one) =>
-			Object.fromEntries(
-				((await one.news('trips')) ?? []).flatMap((trip) => [
+			Object.fromEntries([
+				...((await one.news('bring')) ?? []).flatMap((drive) => [
+					[drive.id, 'Food for buyers'],
+					...drive.stops.map((stop) => [stop.id, stop.buyer]),
+				]),
+				...((await one.news('trips')) ?? []).flatMap((trip) => [
 					[trip.id, 'Your car'],
 					...trip.stops.flatMap((stop) => [
 						[stop.id, stop.place],
 						...stop.people.map((it) => [it.id, it.name]),
 					]),
 				]),
-			) as Record<string, string>,
+			]) as Record<string, string>,
 	);
 	const costs = useStored(
 		async (one) =>

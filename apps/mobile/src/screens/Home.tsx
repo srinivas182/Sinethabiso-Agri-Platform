@@ -56,6 +56,7 @@ export function Home({ go }: { go: Go }) {
 		};
 	});
 	const trips = useStored((store) => store.trips());
+	const brings = useStored((store) => store.brings());
 	const bad = useStored((store) => store.badPlants()) ?? [];
 	const round = useStored(async (store) => await store.news('round'));
 	const jobs = useStored((store) => store.myJobs()) ?? [];
@@ -154,7 +155,36 @@ export function Home({ go }: { go: Go }) {
 						'The nursery stopped them. Go there first',
 						() => go({ name: 'bad' }),
 					)}
-				{trips && (
+				{brings && brings.length > 0 && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Food for buyers"
+						onPress={() => go({ name: 'brings' })}
+						style={({ pressed }) => ({
+							minHeight: 200,
+							borderRadius: 32,
+							backgroundColor: c.spinach,
+							padding: 20,
+							gap: 12,
+							transform: [{ scale: pressed ? 0.98 : 1 }],
+						})}
+					>
+						<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+							<View style={{ flex: 1 }}>
+								<Title size={27} color={c.white}>
+									{(brings[0]?.day ?? '') <= dayOf() ? 'Food for buyers today' : 'Food for buyers'}
+								</Title>
+							</View>
+							<View style={{ backgroundColor: c.white, borderRadius: 60, padding: 16 }}>
+								<Picture name="crate" size={72} />
+							</View>
+						</View>
+						<Txt size={19} color={c.white}>
+							{`${shortDay(brings[0]?.day ?? dayOf())}: ${(brings[0]?.stops ?? []).map((one) => one.buyer).join(', ')}`}
+						</Txt>
+					</Pressable>
+				)}
+				{trips && (trips.length > 0 || !brings?.length) && (
 					<Pressable
 						accessibilityRole="button"
 						accessibilityLabel="My car"

@@ -164,6 +164,8 @@ class Scale
             Weighing::query()->whereIn('number', $slips->modelKeys())->where('weighed_on', '>=', today()->subDays(self::LOT_DAYS)->toDateString())->update(['lot' => $lot->number]);
             $this->history->record('lot.made', 'lot', $lot->number, $lot->number, after: ['what' => $lot->name['en'], 'net' => (float) $lot->net, 'farms' => $lot->farms], actor: $by);
             DB::table('farmers')->whereIn('id', $slips->pluck('farmer_id')->unique())->update(['updated_at' => now()]);
+            // In the same transaction, so that a load is never at the market twice or not at all.
+            event(new LotMade($lot, $point?->name));
 
             return $lot;
         });

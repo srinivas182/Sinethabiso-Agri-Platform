@@ -12,6 +12,7 @@ type Mine = Slip & {
 	called: string;
 	photo: string | null;
 	code: string;
+	went: { kind: string; place: string } | null;
 	asked: { open: boolean; answer: string | null } | null;
 };
 
@@ -62,6 +63,15 @@ export default function MySlips({ pack, slips }: { pack: Pack; slips: Mine[] }) 
 							<p className="flex items-center gap-3 rounded-2xl bg-mist px-4 py-2 text-xl font-bold">
 								<Picture name={reasons[open.reason]?.picture ?? 'call'} size={44} />
 								{t(`farmer.reason.${open.reason}`)}
+							</p>
+						)}
+						{open.went && (
+							<p className="flex items-center gap-3 rounded-2xl bg-maize px-4 py-3 text-left text-xl font-bold leading-snug">
+								<Picture name="truck" size={48} />
+								{t('farmer.slips.went', {
+									who: t(`farmer.slips.to.${open.went.kind}`),
+									place: open.went.place,
+								})}
 							</p>
 						)}
 						{open.photo && (

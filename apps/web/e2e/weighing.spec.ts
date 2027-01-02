@@ -132,7 +132,7 @@ test('a manager decides, looks at the totals and sends a load', async ({ page },
 	await expect(page.getByRole('heading', { name: 'Loads' })).toBeVisible();
 	await expectEasyPage(page);
 	await shot('loads');
-	const ready = page.getByRole('button', { name: /^It leaves now/ }).first();
+	const ready = page.getByRole('button', { name: /^Offer it at the market/ }).first();
 	if (await ready.isVisible()) await ready.click();
 	else
 		await page

@@ -67,10 +67,21 @@ People with money need six numbers from an app. Put the secret that stands in `M
 | The same | Not usual | A question, and never a blame |
 | The same | History: the number | Write it on paper. In a year we can prove that nobody changed a letter |
 
+## The market, in five minutes
+
+| Who | Show | Say |
+|---|---|---|
+| Buyer, `buyer@example.com` | The shop: plus, plus, Order now. Then Each week | Whoever can use a shop on a phone can use this. A kilo is never sold twice |
+| Market manager | Market: what must go tomorrow, Cheaper. Then Orders, press two, a car | Nothing rots because nobody looked |
+| Driver, `082 000 0048` in the field app with the network off | Food for buyers: fetch it, press minus for what is not good, sign | The buyer pays only for what stays |
+| Buyer | The order: the four pictures, where it comes from, Something is not good | From which ward and how many farms, and never a name |
+| Market manager | A load, It is not safe | One touch, and everybody who has it knows it |
+| Group CEO | Sales | Of each rand, this much is for the farmer |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.
-- Not built yet: Busane Market, WhatsApp, MoyaApp, voice, weather.
+- Not built yet: WhatsApp, MoyaApp, voice, weather.
 - SMS, email and photo AI are examples in the demo, and each page says so.
 - Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
 - No load test with many people at the same time yet, and no real farmer used it yet.

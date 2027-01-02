@@ -1,10 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Phone, Printer } from 'lucide-react';
 import { Office } from '@/layouts/Office';
 import { shortDay } from '@/lib/crops';
 import { exact } from '@/lib/weighing';
 import { Button } from '@/ui/Button';
 import { GradeMark } from '@/ui/GradeMark';
+import { PhotoForBuyers } from '@/ui/PhotoForBuyers';
 import { Picture } from '@/ui/Picture';
 import type { LoadData } from './Loads';
 
@@ -23,6 +24,10 @@ export default function Load({
 	}[];
 	code: string;
 }) {
+	const { modulesOn, may } = usePage<{ modulesOn: string[]; may: string[] }>().props;
+	const market =
+		modulesOn.includes('market') &&
+		['market.write', 'weights.write', 'weights.correct'].some((one) => may.includes(one));
 	return (
 		<Office
 			title={`${exact(load.net, load.unit)}, ${load.name.toLowerCase()}`}
@@ -52,6 +57,7 @@ export default function Load({
 					<Button tone="quiet" icon={Printer} className="print:hidden" onClick={() => window.print()}>
 						Print for the crates
 					</Button>
+					{market && <PhotoForBuyers number={load.number} />}
 				</section>
 				<section className="print:hidden">
 					<h2 className="mb-3 text-2xl">The farms</h2>

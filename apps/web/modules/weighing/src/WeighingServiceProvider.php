@@ -21,6 +21,7 @@ class WeighingServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singletonIf(Locks::class);
+        $this->app->singletonIf(Went::class);
     }
 
     public function boot(FieldParts $parts, WardParts $wards, YesParts $yes, ProofParts $proofs, OddParts $odd): void

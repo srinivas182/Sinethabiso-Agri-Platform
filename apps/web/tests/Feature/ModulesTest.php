@@ -35,9 +35,9 @@ it('opens again at once when it is switched on', function () {
 });
 
 it('does not switch on what is still being built', function () {
-    $this->actingAs(owner())->put('/hq/modules/market', ['on' => true])->assertSessionHasErrors('module');
+    $this->actingAs(owner())->put('/hq/modules/ai-helper', ['on' => true])->assertSessionHasErrors('module');
 
-    expect(app(ModuleManager::class)->isOn('market'))->toBeFalse();
+    expect(app(ModuleManager::class)->isOn('ai-helper'))->toBeFalse();
 });
 
 it('writes nothing when nothing changes', function () {

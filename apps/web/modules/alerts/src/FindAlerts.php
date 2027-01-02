@@ -36,7 +36,7 @@ class FindAlerts implements ShouldBeUnique, ShouldQueue
     private const MANY = [
         'animals' => ['Many animals die in %d wards.', '/hq/wards'], 'quiet' => ['Nobody wrote anything down in %d wards.', '/hq/wards'], 'goals' => ['%d areas miss their goals.', '/hq/today'],
         'plan' => ['%d plans will not be reached.', '/hq/today'], 'help' => ['Farmers in %d places wait too long for help.', '/hq/wards'], 'late' => ['Jobs are late in %d wards.', '/hq/jobs?show=late'],
-        'report' => ['%d reports are missing.', '/hq/reports'], 'check' => ['%d messages wait for a yes.', '/hq/messages'], 'nursery' => ['%d things need you in the nurseries.', '/hq/nursery/stock'], 'money' => ['%d things about money need you.', '/hq/money'], 'yes' => ['%d things wait for your answer.', '/hq/yes'],
+        'report' => ['%d reports are missing.', '/hq/reports'], 'check' => ['%d messages wait for a yes.', '/hq/messages'], 'nursery' => ['%d things need you in the nurseries.', '/hq/nursery/stock'], 'money' => ['%d things about money need you.', '/hq/money'], 'yes' => ['%d things wait for your answer.', '/hq/yes'], 'market' => ['%d things need you at the market.', '/hq/market'],
     ];
 
     public function handle(AlertParts $parts, Roles $roles, ModuleManager $modules): void
@@ -117,7 +117,7 @@ class FindAlerts implements ShouldBeUnique, ShouldQueue
         $all = [];
         $stand = app(ModuleManager::class)->isOn('approvals') ? StandIn::query()->where('state', 'agreed')->where('from_on', '<=', today()->toDateString())->where('to_on', '>=', today()->toDateString())->get(['away_id', 'person_id'])->groupBy('away_id')->map->pluck('person_id')->all() : [];
         foreach (Assignment::query()->now()->where('role', '!=', 'farmer')->whereHas('user', fn ($query) => $query->whereNull('blocked_at'))->toBase()->get(['user_id', 'role', 'area_id']) as $one) {
-            foreach (array_intersect($rights[$one->role] ?? [], ['reports.see', 'jobs.give', 'messages.write', 'farmers.write', 'nursery.plan', 'nursery.release', 'payments.prepare', 'payments.approve', 'costs.agree', 'accounts.manage', 'weights.correct', 'people.manage']) as $right) {
+            foreach (array_intersect($rights[$one->role] ?? [], ['reports.see', 'jobs.give', 'messages.write', 'farmers.write', 'nursery.plan', 'nursery.release', 'payments.prepare', 'payments.approve', 'costs.agree', 'accounts.manage', 'weights.correct', 'people.manage', 'market.write']) as $right) {
                 $all[$one->area_id][$right][] = $one->user_id;
                 foreach (in_array($right, Roles::PASS_ON, true) ? $stand[$one->user_id] ?? [] : [] as $person) {
                     $all[$one->area_id][$right][] = $person;
