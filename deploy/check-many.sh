@@ -78,13 +78,13 @@ dc stop db-copy >/dev/null 2>&1
 is "$(at web-b "$where")" '{"copy":false,"users":1}' "without the copy, the first database answers"
 dc up -d --wait db-copy >/dev/null 2>&1
 
-visitors() { # Four people who never stop looking, each answer on one line.
+visitors() { # Four people who never stop looking. Who is signed in sees the page, and the door sends such a person on. Anything else is a fault.
 	for n in 1 2 3 4; do
-		( while [ -e "$work/on" ]; do curl -sk -m 30 -b "$jar" -o /dev/null -w '%{http_code}\n' "$site/$([ $((n % 2)) = 0 ] && echo home || echo sign-in)" >> "$work/seen.$n" || true; done ) &
+		( while [ -e "$work/on" ]; do curl -sk -m 30 -b "$jar" -o /dev/null -w '%{http_code} %{redirect_url}\n' "$site/$([ $((n % 2)) = 0 ] && echo home || echo sign-in)" >> "$work/seen.$n" || true; done ) &
 	done
 }
 seen() { rm "$work/on"; sleep 3; cat "$work"/seen.* > "$work/all"; rm "$work"/seen.*; sort "$work/all" | uniq -c; }
-bad() { grep -vcE '^(200|302)$' "$work/all" || true; }
+bad() { grep -vcE "^(200 |302 $site/home)\$" "$work/all" || true; }
 
 say "A new version, while people look"
 printf 'FROM tshala:check\nENV APP_BUILD=new\n' > "$work/new"
