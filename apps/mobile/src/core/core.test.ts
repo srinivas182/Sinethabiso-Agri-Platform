@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAnimals, fewer, groupStage } from './animals';
 import { type Api, Offline, SignedOut } from './api';
+import { applyAsk, passagesOf, type Questions } from './ask';
 import {
 	applyBring,
 	type Bring,
@@ -1349,6 +1350,50 @@ describe('a yes', () => {
 		// Somebody else was faster: then it stands in the list of problems, with the reason.
 		await store.finish([{ id: row?.id ?? '', status: 'refused', message: 'Somebody decided already.' }]);
 		expect((await store.work('refused'))[0]?.message).toBe('Somebody decided already.');
+	});
+});
+
+describe('questions', () => {
+	const known = { open: [{ id: 'a' }, { id: 'b' }], mine: [] } as unknown as Questions;
+	it('takes what was answered or passed on away at once, and shows my own question', () => {
+		expect(
+			applyAsk(known, { kind: 'ask.reply', data: { id: 'a', text: 'Grass.' } }, 'now').open.map(
+				(one) => one.id,
+			),
+		).toEqual(['b']);
+		expect(applyAsk(known, { kind: 'ask.pass', data: { id: 'b' } }, 'now').open).toHaveLength(1);
+		const sent = { kind: 'ask.send' as const, data: { id: 'c', words: 'What do goats eat?', voice: true } };
+		const after = applyAsk(known, sent, 'now');
+		expect(after.mine[0]).toMatchObject({ id: 'c', state: 'thinking' });
+		// The office knows it already.
+		expect(applyAsk(after, sent, 'now').mine).toHaveLength(1);
+		const judged = applyAsk(after, { kind: 'ask.helped', data: { id: 'c', yes: false } }, 'now');
+		expect(judged.mine[0]?.helped).toBe(false);
+	});
+	it('leaves out the advice of another month', () => {
+		const advice = (id: string, months: number[]) => ({
+			id,
+			picture: 'sun',
+			text: { en: id },
+			farms: [],
+			months,
+			lesson: null,
+			wards: null,
+		});
+		expect(
+			passagesOf([], [advice('a', [7]), advice('b', []), advice('c', [1])], [], 1).map((one) => one.source),
+		).toEqual(['b', 'c']);
+	});
+	it('keeps an answer until it arrived', async () => {
+		await store.receive(
+			page([], { news: { questions: { mark: 'a', value: known } } } as unknown as Partial<Page>),
+		);
+		await store.ask({ kind: 'ask.reply', data: { id: 'a', text: 'Grass.' } });
+		expect((await store.questions())?.open.map((one) => one.id)).toEqual(['b']);
+		const [work] = await store.nextWork(25);
+		expect(work?.kind).toBe('ask.reply');
+		await store.finish([{ id: work?.id ?? '', status: 'done' }]);
+		expect(await store.nextWork(25)).toEqual([]);
 	});
 });
 

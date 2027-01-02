@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\LotFacts;
+use App\Platform\Field\OwnFacts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
@@ -21,8 +22,9 @@ use Modules\Farmers\Purpose;
 
 class CropsServiceProvider extends ServiceProvider
 {
-    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, LotFacts $lots): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, LotFacts $lots, OwnFacts $own): void
     {
+        $own->tell('crops', 'farm', '/my/farm', fn (string $farmer, string $language): array => $this->app->make(Farm::class)->told($farmer, $language));
         $lots->tell('crops', fn (array $load): array => $this->app->make(LotSprays::class)->of($load));
         $alerts->find('crops', function (): iterable {
             // Two days is what we promise.

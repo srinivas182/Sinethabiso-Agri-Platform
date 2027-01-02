@@ -207,6 +207,31 @@ class Farm
         return $farms;
     }
 
+    /**
+     * What a farmer hears who asks about the fields: which harvest comes next. A spray that is not over yet comes first.
+     *
+     * @return list<array{picture: string, key: string, blanks: array<string, string>}>
+     */
+    public function told(string $farmer, string $language): array
+    {
+        $lines = [];
+        foreach (Planting::query()->where('farmer_id', $farmer)->whereNull('ended_on')->with('crop')->orderBy('planted_on')->limit(20)->get() as $one) {
+            $small = $this->small($one);
+            $wait = $small['safe'] !== null;
+            $day = $wait ? $small['safe'] : $small['first'];
+            if ($day !== null && ($wait || Carbon::parse($small['last'])->gte(today()))) {
+                $lines[] = [$day, ['picture' => $one->crop->picture, 'key' => match (true) {
+                    $wait => 'farmer.ask.wait-spray',
+                    Carbon::parse($day)->lte(today()) => 'farmer.ask.harvest-now',
+                    default => 'farmer.ask.harvest',
+                }, 'blanks' => ['name' => $one->crop->name[$language] ?? $one->crop->name['en'], 'day' => Carbon::parse($day)->locale($language)->isoFormat('D MMMM')]]];
+            }
+        }
+        usort($lines, fn (array $one, array $other): int => [$one[1]['key'] !== 'farmer.ask.wait-spray', $one[0]] <=> [$other[1]['key'] !== 'farmer.ask.wait-spray', $other[0]]);
+
+        return array_slice(array_column($lines, 1), 0, 3);
+    }
+
     /** @return array<string, mixed> */
     public function small(Planting $one): array
     {

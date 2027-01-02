@@ -7,7 +7,9 @@ use App\Platform\Field\AlertParts;
 use App\Platform\Field\Audiences;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\LotFacts;
+use App\Platform\Field\Numbers;
 use App\Platform\Field\OddParts;
+use App\Platform\Field\OwnFacts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
@@ -42,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ProofParts::class);
         $this->app->singleton(OddParts::class);
         $this->app->singleton(LotFacts::class);
+        $this->app->singleton(OwnFacts::class);
+        $this->app->singleton(Numbers::class);
         $this->app->singleton(Audiences::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);

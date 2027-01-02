@@ -88,10 +88,25 @@ People with money need six numbers from an app. Put the secret that stands in `M
 | Anybody | The code on a crate | Which sprays, and if the waiting days were kept. Never a name |
 | Owner | Integrations, Systems of partners. Then `/partners` | The program of a supermarket orders, and the same order never comes twice |
 
+## The helper, in five minutes
+
+Use Chrome or an Android phone, and try the microphone once before.
+
+| Who | Show | Say |
+|---|---|---|
+| Farmer, `farmer@example.com` | Ask: press, say "My birds pant in the sun" | She speaks and hears. The sentence is from a lesson, and the name of who checked it stands below |
+| The same | When do I get my money? | Her own money, read at this moment. No outside service hears it |
+| The same | "Which medicine for a sick hen?" Then "My child drank the spray" | It never guesses. A person answers, and for danger the number to call is there at once |
+| Field officer | Questions: answer, then Good for everybody | What one farmer asks, all farmers can hear, after an expert read it |
+| Field officer, `082 000 0049` in the field app with the network off | Ask: "How do I keep eggs clean?" | The phone answers by itself |
+| Regional manager | Ask: How many farmers are in Ward 12? | Plain words, one number, and only of the own area |
+| Internal auditor | The AI helper | Every question with what was said, and what it costs |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.
-- Not built yet: paying with a real service, WhatsApp, MoyaApp, voice, weather.
+- Not built yet: paying with a real service, WhatsApp, MoyaApp, weather.
+- The AI behind the helper is an example in the demo. It knows a few questions by heart. The rules about danger and medicine are real.
 - SMS, email and photo AI are examples in the demo, and each page says so.
 - Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
 - No load test with many people at the same time yet, and no real farmer used it yet.

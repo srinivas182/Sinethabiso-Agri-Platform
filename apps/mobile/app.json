@@ -2,7 +2,7 @@
 	"expo": {
 		"name": "Tshala Field",
 		"slug": "tshala-field",
-		"version": "0.18.0",
+		"version": "0.19.0",
 		"scheme": "tshala",
 		"orientation": "default",
 		"userInterfaceStyle": "light",
@@ -25,16 +25,16 @@
 				"ACCESS_NETWORK_STATE",
 				"ACCESS_FINE_LOCATION",
 				"ACCESS_COARSE_LOCATION",
-				"CAMERA"
+				"CAMERA",
+				"RECORD_AUDIO"
 			],
 			"blockedPermissions": [
-				"android.permission.RECORD_AUDIO",
 				"android.permission.READ_MEDIA_IMAGES",
 				"android.permission.READ_EXTERNAL_STORAGE",
 				"android.permission.WRITE_EXTERNAL_STORAGE",
 				"android.permission.SYSTEM_ALERT_WINDOW"
 			],
-			"versionCode": 18
+			"versionCode": 19
 		},
 		"ios": {
 			"bundleIdentifier": "app.tshala.field",
@@ -67,14 +67,14 @@
 				"expo-image-picker",
 				{
 					"cameraPermission": "To take a photo of a farmer, after the farmer said yes.",
-					"microphonePermission": false
+					"microphonePermission": "To hear a question when you press the microphone. No recording is kept."
 				}
 			],
 			[
 				"expo-camera",
 				{
 					"cameraPermission": "To take a photo of a farmer, after the farmer said yes, and to read the code on a farmer card or a tray.",
-					"microphonePermission": false,
+					"microphonePermission": "To hear a question when you press the microphone. No recording is kept.",
 					"recordAudioAndroid": false
 				}
 			],
@@ -82,10 +82,17 @@
 			[
 				"expo-audio",
 				{
-					"microphonePermission": false
+					"microphonePermission": "To hear a question when you press the microphone. No recording is kept."
 				}
 			],
-			"expo-video"
+			"expo-video",
+			[
+				"expo-speech-recognition",
+				{
+					"microphonePermission": "To hear a question when you press the microphone. No recording is kept.",
+					"speechRecognitionPermission": "To turn your question into words."
+				}
+			]
 		]
 	}
 }

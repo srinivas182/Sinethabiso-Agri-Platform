@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast, darkEnough, textOn } from './colour';
+import { Finder, type Passage } from './helper';
 import { texts } from './texts';
 
 describe('colours of a customer', () => {
@@ -21,4 +23,39 @@ describe('texts', () => {
 		expect(t('hello', { name: 'Thandi' })).toBe('Sawubona, Thandi');
 		expect(t('nothing')).toBe('nothing');
 	});
+});
+
+describe('the helper', () => {
+	const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+	const start = read('modules/training/content/start.json');
+	const passages: Passage[] = [
+		...start.lessons.flatMap(
+			(lesson: { key: string; title: string; steps: { id: string; text: string }[] }) =>
+				lesson.steps.map((step) => ({
+					id: `${lesson.key}:${step.id}`,
+					kind: 'lesson',
+					source: lesson.key,
+					title: { en: lesson.title },
+					text: { en: step.text },
+					picture: 'star',
+					by: null,
+				})),
+		),
+		...start.advice.map((one: { text: string }, n: number) => ({
+			id: `a${n}`,
+			kind: 'advice',
+			source: `a${n}`,
+			title: { en: 'Advice of this month' },
+			text: { en: one.text },
+			picture: 'star',
+			by: null,
+		})),
+	];
+	const finder = new Finder(read('modules/ai-helper/content/book.json'), passages);
+	it.each(read('modules/ai-helper/content/cases.json').cases as [string, string, string | null, string[]][])(
+		'finds the same as the server: %s',
+		(words, kind, topic, found) => {
+			expect(finder.find(words)).toEqual({ kind, topic, passages: found });
+		},
+	);
 });

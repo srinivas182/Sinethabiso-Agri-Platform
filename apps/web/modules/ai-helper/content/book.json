@@ -1,0 +1,41 @@
+{
+	"same": [
+		["chicken", "chickens", "hen", "hens", "bird", "birds", "poultry", "izinkukhu", "inkukhu", "hoender", "hoenders"],
+		["egg", "eggs", "amaqanda", "iqanda", "eiers"],
+		["fish", "tilapia", "catfish", "izinhlanzi", "inhlanzi", "vis"],
+		["maize", "corn", "mealie", "mealies", "umbila", "mielies"],
+		["water", "irrigate", "irrigation", "drink", "drinker", "amanzi"],
+		["plant", "sow", "seed", "seeds", "seedling", "seedlings", "tshala"],
+		["feed", "food", "eat", "ukudla"],
+		["soil", "ground", "umhlabathi"],
+		["grass", "mulch", "straw"],
+		["wash", "clean", "soap", "dirty", "hygiene"],
+		["weed", "weeds", "ukhula"],
+		["worm", "worms", "caterpillar", "caterpillars"],
+		["cut", "prune", "pruning", "trim"],
+		["pick", "harvest", "reap"],
+		["hot", "heat", "sunny", "warm"],
+		["cold", "winter", "frost"],
+		["deep", "depth"],
+		["tree", "trees", "peach", "peaches", "orange", "oranges", "fruit", "orchard", "isihlahla"],
+		["nest", "nests"],
+		["cool", "fresh", "shade"],
+		["store", "keep", "stored"],
+		["crate", "crates", "box", "boxes"],
+		["pond", "dam", "tank"],
+		["breathe", "gasp", "gasping"]
+	],
+	"about": ["chicken", "egg", "fish", "maize", "tree", "goat", "cow", "pig", "sheep", "duck"],
+	"small": "a an the is are am be was were do does did i me my mine we our you your it its they them their this that these those to of in on at for from with and or if then so as by not no yes what when where which who why how much many can could should must may will would need want get have has had give make please tell about there here now today day week time up out into over best good well help know thing some any all more very too before after take put let look long often kind right way come comes came go goes going rid vegetable vegetables veg farm farmer thing things stop start find",
+	"how": ["how do", "how can", "how should", "how must", "how to", "how deep", "how often", "what should", "what must", "why do", "why does", "why is", "when should", "when must", "when do i plant", "when can i plant", "where should", "where do i put", "best time"],
+	"mine": ["i", "me", "my", "mine", "we", "our", "us", "yami", "wami"],
+	"own": {
+		"money": ["money", "paid", "pay", "payment", "payments", "price", "prices", "bank", "owe", "owed", "rand", "imali"],
+		"slips": ["slip", "slips", "weighed", "weigh", "scale", "kilos", "kilo", "kg", "weight"],
+		"plants": ["seedling", "seedlings", "tray", "trays", "izithombo"],
+		"farm": ["field", "plot", "crop", "crops", "harvest", "spinach", "cabbage", "ready"],
+		"officer": ["officer", "manager", "phone", "call", "visit"]
+	},
+	"danger": ["swallowed", "swallow", "drank spray", "drank poison", "drank the", "drank some", "poisoned", "snake", "snakebite", "unconscious", "cannot breathe", "can not breathe", "can't breathe", "bleeding", "spray in my eye", "spray in my eyes", "spray in the eye", "spray in his eyes", "spray in her eyes", "kill myself", "suicide", "ushevu", "inyoka"],
+	"person": ["spray", "sprays", "sprayed", "spraying", "pesticide", "pesticides", "poison", "insecticide", "fungicide", "herbicide", "chemical", "chemicals", "dose", "dosage", "ml", "millilitre", "millilitres", "milliliter", "milliliters", "antibiotic", "antibiotics", "medicine", "medicines", "inject", "injection", "vaccine", "vaccines", "vaccinate", "sick", "sickness", "ill", "disease", "diseases", "virus", "dying", "die", "died", "dead", "spots", "umuthi", "gula", "loan", "loans", "borrow", "credit", "insurance", "promise", "guarantee", "lawyer", "pregnant"]
+}

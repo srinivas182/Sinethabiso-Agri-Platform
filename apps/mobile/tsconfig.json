@@ -7,7 +7,7 @@
 		"skipLibCheck": true,
 		"resolveJsonModule": true,
 		"types": ["node"],
-		"paths": { "@/*": ["./src/*"], "@art": ["../web/resources/js/art/art.ts"], "@nursery": ["../web/resources/js/lib/nursery.ts"], "@giving": ["../web/resources/js/lib/giving.ts"], "@money": ["../web/resources/js/lib/money.ts"], "@accounts": ["../web/resources/js/lib/accounts.ts"] }
+		"paths": { "@/*": ["./src/*"], "@art": ["../web/resources/js/art/art.ts"], "@nursery": ["../web/resources/js/lib/nursery.ts"], "@giving": ["../web/resources/js/lib/giving.ts"], "@money": ["../web/resources/js/lib/money.ts"], "@helper": ["../web/resources/js/lib/helper.ts"], "@accounts": ["../web/resources/js/lib/accounts.ts"] }
 	},
 	"include": ["src", "index.ts", "*.config.ts"]
 }

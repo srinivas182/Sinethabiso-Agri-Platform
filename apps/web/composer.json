@@ -51,7 +51,8 @@
             "Modules\\Budgets\\": "modules/budgets/src/",
             "Modules\\Approvals\\": "modules/approvals/src/",
             "Modules\\Market\\": "modules/market/src/",
-            "Modules\\Partners\\": "modules/partners/src/"
+            "Modules\\Partners\\": "modules/partners/src/",
+            "Modules\\AiHelper\\": "modules/ai-helper/src/"
         }
     },
     "autoload-dev": {

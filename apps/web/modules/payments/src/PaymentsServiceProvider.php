@@ -6,7 +6,9 @@ use App\Models\User;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\Audiences;
 use App\Platform\Field\FieldParts;
+use App\Platform\Field\Numbers;
 use App\Platform\Field\OddParts;
+use App\Platform\Field\OwnFacts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
@@ -32,8 +34,17 @@ class PaymentsServiceProvider extends ServiceProvider
         $this->app->singletonIf(Locks::class);
     }
 
-    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks, YesParts $yes, ProofParts $proofs, OddParts $odd): void
+    public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks, YesParts $yes, ProofParts $proofs, OddParts $odd, OwnFacts $own, Numbers $asked): void
     {
+        $own->tell('payments', 'money', '/my/money', fn (string $farmer, string $language): array => $this->app->make(Money::class)->told($farmer, $language));
+        foreach (['owed' => ['Money for farmers, not paid yet', 'owe owed unpaid waiting', 'is for farmers in {area} and not paid yet.'], 'paid' => ['Paid this month', 'paid pay payments spent', 'was paid to farmers in {area} this month.']] as $key => [$name, $words, $says]) {
+            $asked->add('payments', $key, $name, $words, 'payments.see', 'money', function (Area $area) use ($key, $says): array {
+                $cents = DB::table('ward_money')->where('area_path', 'like', $area->path.'%')->sum($key === 'owed' ? 'owed' : 'month');
+                $rand = 'R '.number_format((int) $cents / 100, 0, '.', ' ');
+
+                return ['value' => $rand, 'text' => $rand.' '.strtr($says, ['{area}' => $area->name]), 'href' => '/hq/money'];
+            });
+        }
         $yes->add('payments', 'pay-run', 'Payment lists', 'The payment approver, with 6 numbers', AskRuns::class);
         $yes->add('payments', 'price', 'Prices', 'The payment approver', AskPrices::class);
         $yes->add('payments', 'way', 'Bank details', 'The manager of the area, or the finance manager', AskWays::class);

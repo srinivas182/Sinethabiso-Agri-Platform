@@ -3,6 +3,7 @@
 namespace Modules\Payments;
 
 use App\Platform\People\Area;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Weighing\Weighing;
@@ -162,6 +163,27 @@ class Money
         }
 
         return array_map(fn (array $one): array => ['owed' => 0, 'year' => 0, 'payments' => [], 'way' => null, 'next' => null, 'backs' => [], ...$one], $all);
+    }
+
+    /**
+     * What a farmer hears who asks about money. Only what was weighed and what was paid, never a day or a promise.
+     *
+     * @return list<array{picture: string, key: string, blanks: array<string, string>}>
+     */
+    public function told(string $farmer, string $language): array
+    {
+        $money = $this->of([$farmer], 3)[$farmer] ?? null;
+        $rand = fn (int $cents): string => "R\u{a0}".number_format($cents / 100, 2, ',', "\u{a0}");
+        $lines = [];
+        if (($money['owed'] ?? 0) > 0) {
+            $lines[] = ['picture' => 'scale', 'key' => 'farmer.ask.owed', 'blanks' => ['money' => $rand((int) $money['owed'])]];
+        }
+        $paid = array_find($money['payments'] ?? [], fn (array $one): bool => $one['state'] === 'paid');
+        if ($paid !== null) {
+            $lines[] = ['picture' => 'money', 'key' => 'farmer.ask.paid-last', 'blanks' => ['money' => $rand((int) $paid['net']), 'day' => Carbon::parse($paid['day'])->locale($language)->isoFormat('D MMMM')]];
+        }
+
+        return $lines;
     }
 
     /**

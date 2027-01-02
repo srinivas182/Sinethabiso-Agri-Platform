@@ -5,6 +5,7 @@ import {
 	CircleQuestionMark,
 	GraduationCap,
 	MessageCircle,
+	Mic,
 	Plus,
 	ReceiptText,
 	TriangleAlert,
@@ -62,6 +63,7 @@ export function Home({ go }: { go: Go }) {
 	const jobs = useStored((store) => store.myJobs()) ?? [];
 	const told = useStored((store) => store.news('told'));
 	const costs = useStored((store) => store.costs());
+	const questions = useStored((store) => store.questions());
 	const yes = useStored((store) => store.yeses()) ?? [];
 	const fetched = useStored((store) => store.meta('fetched'));
 	const card = (
@@ -145,6 +147,19 @@ export function Home({ go }: { go: Go }) {
 							? `${jobs.length === 1 ? '1 job' : `${jobs.length} jobs`}. First: ${jobTitle(jobs[0])}`
 							: 'Whom to visit next',
 						() => go({ name: 'round' }),
+					)}
+				{questions &&
+					card(
+						questions.open.some((one) => one.kind === 'danger') ? c.tomato : c.beetroot,
+						c.white,
+						<Mic size={46} color={c.white} />,
+						questions.open.length > 0
+							? `${questions.open.length} ${questions.open.length === 1 ? 'question' : 'questions'} for you`
+							: 'Ask',
+						questions.open[0]
+							? `${questions.open[0].name}: ${questions.open[0].words}`
+							: 'Speak, and hear what the lessons say',
+						() => go({ name: 'ask' }),
 					)}
 				{bad.length > 0 &&
 					card(

@@ -5,6 +5,7 @@ namespace Modules\Weighing;
 use App\Models\User;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\OddParts;
+use App\Platform\Field\OwnFacts;
 use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
 use App\Platform\Field\YesParts;
@@ -24,8 +25,10 @@ class WeighingServiceProvider extends ServiceProvider
         $this->app->singletonIf(Went::class);
     }
 
-    public function boot(FieldParts $parts, WardParts $wards, YesParts $yes, ProofParts $proofs, OddParts $odd): void
+    public function boot(FieldParts $parts, WardParts $wards, YesParts $yes, ProofParts $proofs, OddParts $odd, OwnFacts $own): void
     {
+        $own->tell('weighing', 'slips', '/my/slips', fn (string $farmer, string $language): array => Weighing::query()->where('farmer_id', $farmer)->where('weighed_on', '>=', today()->subYear()->toDateString())->orderByDesc('weighed_on')->orderByDesc('weighed_at')->limit(2)->get()
+            ->map(fn (Weighing $one): array => ['picture' => $one->picture, 'key' => $one->unit === 'kg' ? 'farmer.ask.slip' : 'farmer.ask.slip-pieces', 'blanks' => ['n' => rtrim(rtrim(number_format((float) $one->net, 1, ',', ' '), '0'), ','), 'name' => $one->name[$language] ?? $one->name['en'], 'day' => $one->weighed_on->locale($language)->isoFormat('dddd D MMMM')]])->all());
         $yes->add('weighing', 'weight', 'Changes of a weight', 'The manager of the area', AskChanges::class);
         $proofs->add('weighing', 'slip', 'Slips', 'scale', SlipProof::class);
         $odd->find('weighing', fn (): iterable => $this->app->make(Odd::class)->find());

@@ -3,6 +3,7 @@
 namespace Modules\Dashboards;
 
 use App\Platform\Field\AlertParts;
+use App\Platform\Field\Numbers;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
 use App\Platform\People\Assignment;
@@ -15,8 +16,9 @@ class DashboardsServiceProvider extends ServiceProvider
 {
     private const ASKED = "jsonb_exists_all(answers, ARRAY['photo','place','messages','share'])";
 
-    public function boot(WardParts $parts, AlertParts $alerts): void
+    public function boot(WardParts $parts, AlertParts $alerts, Numbers $asked): void
     {
+        AskedNumbers::add($asked);
         $farmers = fn (Area $ward) => DB::table('farmers')->where('area_path', 'like', $ward->path.'%')->whereNull('left_at')->whereNull('merged_into');
         $parts->number('farmers', function (Area $ward) use ($farmers): array {
             $row = $farmers($ward)->selectRaw('count(*) AS farmers, count(*) FILTER (WHERE '.self::ASKED.') AS asked, count(*) FILTER (WHERE created_at > ?) AS new_week, max(updated_at) AS last', [now()->subWeek()])->first();

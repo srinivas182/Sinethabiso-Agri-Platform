@@ -59,6 +59,10 @@ const what = (work: WorkRow, lessons: Record<string, string>) => {
 	if (work.kind === 'crop.care') return `Care: ${care[work.data.kind]?.name}`;
 	if (work.kind === 'crop.problem') return `Help: ${seen[work.data.kind]?.name}`;
 	if (work.kind === 'cost.add') return 'Cost';
+	if (work.kind === 'ask.send') return 'Your question';
+	if (work.kind === 'ask.reply') return 'Your answer';
+	if (work.kind === 'ask.pass') return 'Question for an expert';
+	if (work.kind === 'ask.helped') return 'Did it help';
 	if (work.kind === 'yes.say') return work.data.yes ? 'Your yes' : 'Your no';
 	if (isPay(work)) return payWork[work.kind];
 	if (isGiving(work)) return givingWork[work.kind];
@@ -249,7 +253,15 @@ export function Outbox({ go }: { go: Go }) {
 		costs?.[id] ??
 		(/^\d{6}-/.test(id) ? `Slip ${id}` : (names[id] ?? 'A farmer'));
 	const title = (one: WorkRow) =>
-		one.kind === 'job.done' || one.kind === 'yes.say' ? one.data.title : name(one.farmer);
+		one.kind === 'job.done' || one.kind === 'yes.say'
+			? one.data.title
+			: one.kind === 'ask.send'
+				? one.data.words
+				: one.kind === 'ask.reply'
+					? one.data.text
+					: one.kind.startsWith('ask.')
+						? 'A question'
+						: name(one.farmer);
 	const nothing = work.length + photos.length === 0;
 	return (
 		<Frame go={go}>

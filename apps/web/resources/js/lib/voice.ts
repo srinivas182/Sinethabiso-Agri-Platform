@@ -57,3 +57,58 @@ export function useVoice(pack: Pack) {
 	};
 	return { can, say, stop, speaking };
 }
+
+/** Reads several sentences one after the other. Each one with its recording, or with a voice of the browser. */
+export function useReader(language: string) {
+	const [reading, setReading] = useState<string | null>(null);
+	const sound = useRef<HTMLAudioElement | null>(null);
+	const turn = useRef(0);
+	const voice = useBrowserVoice(language);
+
+	const stop = useCallback(() => {
+		turn.current++;
+		sound.current?.pause();
+		sound.current = null;
+		window.speechSynthesis?.cancel();
+		setReading(null);
+	}, []);
+	useEffect(() => stop, [stop]);
+
+	const can = (all: { id: string; sound?: string | null }[]) =>
+		all.length > 0 && (voice !== null || all.every((one) => !!one.sound));
+	const read = (all: { id: string; text: string; sound?: string | null }[]) => {
+		stop();
+		const mine = turn.current;
+		const next = (n: number): void => {
+			const one = all[n];
+			if (mine !== turn.current) return;
+			if (!one) {
+				setReading(null);
+				return;
+			}
+			setReading(one.id);
+			const done = () => next(n + 1);
+			if (one.sound) {
+				const audio = new Audio(one.sound);
+				sound.current = audio;
+				audio.onended = done;
+				audio.onerror = done;
+				audio.play().catch(done);
+				return;
+			}
+			if (!voice) {
+				done();
+				return;
+			}
+			const words = new SpeechSynthesisUtterance(one.text);
+			words.voice = voice;
+			words.lang = voice.lang;
+			words.rate = 0.9;
+			words.onend = done;
+			words.onerror = done;
+			window.speechSynthesis.speak(words);
+		};
+		next(0);
+	};
+	return { can, read, stop, reading };
+}

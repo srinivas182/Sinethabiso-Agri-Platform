@@ -27,6 +27,8 @@ import {
 	MapPinned,
 	Menu,
 	MessageCircle,
+	MessageCircleQuestion,
+	Mic,
 	Palette,
 	Plug,
 	ReceiptText,
@@ -34,6 +36,7 @@ import {
 	ScanEye,
 	ScanSearch,
 	Shapes,
+	Sparkles,
 	Sprout,
 	Store,
 	Tag,
@@ -89,6 +92,14 @@ const groups: { name: string; items: Item[] }[] = [
 				may: 'reports.see',
 			},
 			{
+				href: '/hq/ask',
+				name: 'Ask',
+				icon: Mic,
+				tile: 'bg-beetroot text-white',
+				module: 'ai-helper',
+				may: ['reports.see', 'payments.see', 'farmers.write', 'lessons.manage', 'training.write'],
+			},
+			{
 				href: '/hq/alerts',
 				name: 'Alerts',
 				icon: Bell,
@@ -142,6 +153,14 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: 'People',
 		items: [
+			{
+				href: '/hq/questions',
+				name: 'Questions of farmers',
+				icon: MessageCircleQuestion,
+				tile: 'bg-beetroot text-white',
+				module: 'ai-helper',
+				may: ['farmers.write', 'lessons.manage'],
+			},
 			{
 				href: '/hq/jobs',
 				name: 'Jobs',
@@ -431,6 +450,14 @@ const groups: { name: string; items: Item[] }[] = [
 				tile: 'bg-beetroot text-white',
 				module: 'approvals',
 				may: ['audit.write', 'audit.see'],
+			},
+			{
+				href: '/hq/questions/use',
+				name: 'The AI helper',
+				icon: Sparkles,
+				tile: 'bg-maize text-soil',
+				module: 'ai-helper',
+				may: ['history.see', 'integrations.manage'],
 			},
 			{
 				href: '/hq/history',

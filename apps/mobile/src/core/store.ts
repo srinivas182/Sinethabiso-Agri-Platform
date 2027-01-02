@@ -1,4 +1,5 @@
 import { applyAnimals, isAnimals } from './animals';
+import { type AskWork, applyAsk, type Questions } from './ask';
 import { applyBring, type Bring, type BringWork, isBring } from './bring';
 import { applyCost, type CostNews, type CostWork } from './costs';
 import { applyPhoto, isPhoto } from './eyes';
@@ -109,6 +110,7 @@ const isDay = (kind: string) =>
 	kind === 'job.done' ||
 	kind === 'cost.add' ||
 	kind === 'yes.say' ||
+	kind.startsWith('ask.') ||
 	isNursery(kind) ||
 	isTrip(kind) ||
 	isBring(kind);
@@ -439,6 +441,19 @@ export class Store {
 			await this.note(work, work.data.id);
 			if (photo) await this.putPhoto(work.data.id, photo, `cost:${work.data.id}`);
 		});
+	}
+
+	// Questions
+
+	async questions(): Promise<Questions | null> {
+		const known = await this.news('questions');
+		if (!known) return null;
+		return (await this.work())
+			.filter((one) => one.kind.startsWith('ask.'))
+			.reduce((all, one) => applyAsk(all, one as unknown as AskWork, one.at), known);
+	}
+	ask(work: AskWork) {
+		return this.write(() => this.note(work, work.data.id));
 	}
 
 	// What waits for a yes
