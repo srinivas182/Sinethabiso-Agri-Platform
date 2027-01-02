@@ -1,0 +1,13 @@
+{$PUBLIC_NAME} {
+	reverse_proxy web-a:80 web-b:80 web-c:80 {
+		lb_policy least_conn
+		# Who stops is asked no more, and a page that found nobody tries the next one.
+		lb_try_duration 15s
+		lb_try_interval 200ms
+		health_uri /status
+		health_interval 2s
+		health_timeout 2s
+		health_fails 1
+		fail_duration 5s
+	}
+}

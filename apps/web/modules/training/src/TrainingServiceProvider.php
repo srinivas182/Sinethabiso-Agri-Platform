@@ -19,9 +19,9 @@ class TrainingServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, WardParts $wards): void
     {
-        $this->app->make(StartParts::class)->need('training', 'lessons', 'Lessons', 'Somebody who knows farming reads them and opens them', '/hq/training/lessons', 'an expert', fn (): bool => Lesson::query()->open()->exists());
-        MyData::add($this->app->make(PersonData::class));
-        $work = fn (): PhoneWork => $this->app->make(PhoneWork::class);
+        app(StartParts::class)->need('training', 'lessons', 'Lessons', 'Somebody who knows farming reads them and opens them', '/hq/training/lessons', 'an expert', fn (): bool => Lesson::query()->open()->exists());
+        MyData::add(app(PersonData::class));
+        $work = fn (): PhoneWork => app(PhoneWork::class);
         $parts->work('training', 'training.add', fn ($me, $data, $at) => $work()->plan($me, $data, $at));
         $parts->work('training', 'training.came', fn ($me, $data, $at) => $work()->came($me, $data, $at));
         $parts->work('training', 'training.done', fn ($me, $data, $at) => $work()->finish($me, $data, $at));
@@ -34,14 +34,14 @@ class TrainingServiceProvider extends ServiceProvider
 
         // A farmer is new, farms something else, left or learned: then the ward is counted again, a moment later.
         Farmer::saved(function (Farmer $farmer): void {
-            if ($this->app->make(ModuleManager::class)->isOn('training')) {
+            if (app(ModuleManager::class)->isOn('training')) {
                 CountNeeds::dispatch($farmer->area_id)->delay(20)->afterCommit();
             }
         });
         $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->job(new CountNeeds)->dailyAt('02:10')->onOneServer());
 
-        $wards->number('training', fn (Area $ward): array => $this->app->make(WardNumbers::class)->numbers($ward));
-        $wards->waits('training', fn (User $me, Area $ward): array => $this->app->make(WardNumbers::class)->waiting($me, $ward));
-        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Training::class)->move($one->double, $one->keep));
+        $wards->number('training', fn (Area $ward): array => app(WardNumbers::class)->numbers($ward));
+        $wards->waits('training', fn (User $me, Area $ward): array => app(WardNumbers::class)->waiting($me, $ward));
+        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => app(Training::class)->move($one->double, $one->keep));
     }
 }

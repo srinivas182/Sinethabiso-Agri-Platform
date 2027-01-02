@@ -22,15 +22,15 @@ class Library
 
     private ?Finder $finder = null;
 
-    public function __construct(private readonly Languages $languages, private readonly ModuleManager $modules) {}
+    /* Languages and modules are asked for each time: this object lives longer than one page, and they do not. */
 
     public function mark(): string
     {
         $row = DB::selectOne("SELECT (SELECT count(*) || coalesce(max(updated_at)::text, '') FROM lessons WHERE published_at IS NOT NULL) || '|' || (SELECT count(*) || coalesce(max(updated_at)::text, '') FROM advice WHERE published_at IS NOT NULL)
             || '|' || (SELECT count(*) || coalesce(max(updated_at)::text, '') FROM helper_answers WHERE published_at IS NOT NULL) || '|' || (SELECT count(*) || coalesce(max(updated_at)::text, '') FROM lesson_files WHERE kind = 'sound') AS mark");
-        $crops = $this->modules->isOn('crops') ? (string) DB::table('crops')->whereNotNull('published_at')->selectRaw("count(*) || coalesce(max(updated_at)::text, '') AS m")->value('m') : '';
+        $crops = app(ModuleManager::class)->isOn('crops') ? (string) DB::table('crops')->whereNotNull('published_at')->selectRaw("count(*) || coalesce(max(updated_at)::text, '') AS m")->value('m') : '';
 
-        return md5($row->mark.$crops.today()->format('Y-m').implode(',', $this->languages->open('farmer')));
+        return md5($row->mark.$crops.today()->format('Y-m').implode(',', app(Languages::class)->open('farmer')));
     }
 
     /** @return list<Passage> */
@@ -104,13 +104,13 @@ class Library
     /** @return list<Passage> */
     private function crops(): array
     {
-        if (! $this->modules->isOn('crops')) {
+        if (! app(ModuleManager::class)->isOn('crops')) {
             return [];
         }
         $all = [];
         $packs = [];
-        foreach ($this->languages->open('farmer') as $language) {
-            $packs[$language] = $this->languages->pack($language, 'farmer')['texts'];
+        foreach (app(Languages::class)->open('farmer') as $language) {
+            $packs[$language] = app(Languages::class)->pack($language, 'farmer')['texts'];
         }
         foreach (Crop::query()->open()->orderBy('created_at')->orderBy('id')->limit(100)->get() as $crop) {
             $say = fn (string $key, array $blanks): array => collect($packs)->map(fn (array $texts, string $language): string => strtr($texts[$key], ['{name}' => $crop->name[$language] ?? $crop->name['en'], ...array_map(fn ($one) => $one($language), $blanks)]))->all();

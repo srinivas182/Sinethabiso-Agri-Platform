@@ -30,4 +30,9 @@ Bring `release.json` on the page Releases. Keep the `.key` with a person, never 
 
 **Copies elsewhere:** set up a place in `/opt/tshala/rclone.conf` (for DigitalOcean Spaces: type `s3`), and write `BACKUP_TO="spaces:name"` in `/opt/tshala/care.env`. Switch on versions or a lock for deleted files there, so that nobody who owns the server can erase the copies.
 
-`check.sh` plays all of this with real containers in the checks on GitHub.
+## Many servers
+`compose.many.yml` shows how the parts stand when one server is not enough: a front, three web servers, workers, a database with a copy, and files that all servers share. `roll.sh IMAGE` changes one web server after the other, so that no page stops. For a real customer take the database, the memory, the files and the front from the provider, with their own backups. The caretaker `tshala` is only for one server.
+
+**When something goes wrong:** [docs/bad-days.md](../docs/bad-days.md).
+
+`check.sh` and `check-many.sh` play all of this with real containers in the checks on GitHub.

@@ -109,6 +109,7 @@ it('gives a job to somebody of the ward, who does it once', function (): void {
     $other = Task::query()->open()->sole();
     $this->actingAs($this->sipho)->post("/hq/jobs/{$other->id}/done")->assertNotFound();
     $this->travel(2)->days();
+    $this->withSession(['signed_in_at' => now()->getTimestamp()]);
     $this->actingAs($this->boss)->get('/hq/jobs?show=late')->assertInertia(fn (Page $page) => $page->has('jobs', 1)->where('jobs.0.late', true));
     $this->post("/hq/jobs/{$other->id}/back")->assertSessionHasNoErrors();
     expect(Task::query()->open()->count())->toBe(0)->and(HistoryEntry::where('subject_type', 'task')->count())->toBe(4);
@@ -125,6 +126,7 @@ it('shows a ward manager the day on one page, the most important thing on top', 
     app(Rounds::class)->give($this->boss, $ward, ['kind' => 'call', 'for' => $this->sipho->id, 'farmer' => $thandi->id, 'due' => '2027-01-15']);
     DB::table('animal_alarms')->insert(['id' => (string) Str::uuid7(), 'area_id' => $ward->id, 'area_path' => $ward->path, 'about' => 'birds', 'farms' => 3, 'created_at' => now(), 'updated_at' => now()]);
     $this->travel(1)->days();
+    $this->withSession(['signed_in_at' => now()->getTimestamp()]);
     $this->get("/hq/wards/{$ward->id}")->assertInertia(fn (Page $page) => $page->where('lead', '3 things wait. First: many birds die on 3 farms.')->where('waiting.0.tone', 'bad')->where('waiting.1.title', 'One job is late'));
     $this->get("/hq/wards/{$this->at['farWard']->id}")->assertNotFound();
     $this->get("/hq/wards/{$this->at['region']->id}")->assertNotFound();

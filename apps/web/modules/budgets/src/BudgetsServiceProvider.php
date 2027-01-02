@@ -27,30 +27,30 @@ class BudgetsServiceProvider extends ServiceProvider
         $yes->add('budgets', 'move', 'Money between pots', 'The payment approver, with 6 numbers', AskMoves::class);
         $yes->add('budgets', 'month', 'Closing a month', 'The payment approver', AskMonths::class);
         $proofs->add('budgets', 'cost', 'Costs', 'receipt', CostProof::class);
-        $odd->find('budgets', fn (): iterable => $this->app->make(Odd::class)->find());
-        $phone = fn (): PhoneCosts => $this->app->make(PhoneCosts::class);
+        $odd->find('budgets', fn (): iterable => app(Odd::class)->find());
+        $phone = fn (): PhoneCosts => app(PhoneCosts::class);
         $parts->worker('budgets', 'costs.write');
         $parts->work('budgets', 'cost.add', fn ($me, $data) => $phone()->add($me, $data));
         $parts->photo('budgets', 'cost', fn ($me, string $id) => $phone()->photo($me, $id));
         $parts->news('budgets', 'costs', fn ($me) => $phone()->news($me));
-        $wards->waits('budgets', fn (User $me, Area $ward): array => $this->app->make(Warnings::class)->ward($me, $ward));
-        $alerts->find('budgets', fn (): iterable => $this->app->make(Warnings::class)->find());
+        $wards->waits('budgets', fn (User $me, Area $ward): array => app(Warnings::class)->ward($me, $ward));
+        $alerts->find('budgets', fn (): iterable => app(Warnings::class)->find());
         // In the same transaction as the payments, so that the book never misses one.
         Event::listen(RunMoved::class, function (RunMoved $one): void {
-            if ($this->app->make(ModuleManager::class)->isOn('budgets')) {
-                $this->app->make(FarmerBook::class)->moved($one);
+            if (app(ModuleManager::class)->isOn('budgets')) {
+                app(FarmerBook::class)->moved($one);
             }
         });
         Event::listen(CameBack::class, function (CameBack $one): void {
-            if ($this->app->make(ModuleManager::class)->isOn('budgets')) {
-                $this->app->make(FarmerBook::class)->cameBack($one);
+            if (app(ModuleManager::class)->isOn('budgets')) {
+                app(FarmerBook::class)->cameBack($one);
             }
         });
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->call(function (): void {
                 foreach (['bookings', 'bank_lines'] as $table) {
-                    $this->app->make(MonthParts::class)->prepare($table);
+                    app(MonthParts::class)->prepare($table);
                 }
             })->name('accounts-parts')->daily()->onOneServer();
         });

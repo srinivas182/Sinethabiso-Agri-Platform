@@ -77,8 +77,8 @@ class FarmerMoneyController
 
     public function decide(Request $request, PayWay $way): RedirectResponse
     {
-        $data = $request->validate(Answers::rules('decide'), Answers::SAY);
         abort_unless($this->access->may($request->user(), 'payments.prepare') || $this->access->may($request->user(), 'jobs.give', $way->farmer->area), 404);
+        $data = $request->validate(Answers::rules('decide'), Answers::SAY);
         $this->try(fn () => $this->ways->decide($request->user(), $way, (bool) $data['yes'], $data['why'] ?? null));
         CountMoney::dispatch($way->area_id);
 

@@ -26,6 +26,7 @@ test('every page is easy on this device', async ({ page }, info) => {
 		['modules', '/hq/modules'],
 		['integrations', '/hq/integrations'],
 		['health', '/hq/health'],
+		['bad-days', '/hq/bad-days'],
 		['history', '/hq/history'],
 		['languages', '/hq/languages'],
 		['translate', '/hq/languages/zu/farmer'],

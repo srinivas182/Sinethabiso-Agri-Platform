@@ -21,6 +21,7 @@ use App\Platform\People\Access;
 use App\Platform\People\PersonPhones;
 use App\Platform\People\Roles;
 use App\Platform\Privacy\PersonData;
+use App\Platform\Screens\Badges;
 use App\Platform\Settings\Settings;
 use App\Platform\Start\StartParts;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -51,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PersonData::class);
         $this->app->singleton(StartParts::class);
         $this->app->singleton(Audiences::class);
+        $this->app->singleton(Badges::class);
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);
         }

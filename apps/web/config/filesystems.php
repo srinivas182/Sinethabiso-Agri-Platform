@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Photos of farmers never have an address of their own. Each one goes through a page that asks who looks.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
@@ -56,6 +57,8 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            // The whole place is closed. No file has a door of its own, so nobody must ask for it.
+            'retain_visibility' => false,
             'throw' => false,
             'report' => false,
         ],

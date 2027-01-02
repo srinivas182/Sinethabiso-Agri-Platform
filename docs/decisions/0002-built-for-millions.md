@@ -1,6 +1,6 @@
 # 2. Built for millions
 
-1 January 2027, accepted. Nothing here has been load tested yet. That is sprint 23, and a first measurement comes in sprint 11.
+1 January 2027, accepted. Measured in sprint 23 on one small computer, see [decision 14](0014-what-one-server-carries.md).
 
 ## What the base already does
 - **Web servers keep nothing.** Sessions, cache and jobs are in Redis, files in storage. Any number of servers can share the work. `/status` tells the load balancer which one can serve.

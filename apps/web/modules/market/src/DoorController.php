@@ -7,6 +7,7 @@ use App\Platform\Field\WardParts;
 use App\Platform\History\History;
 use App\Platform\People\Area;
 use App\Platform\People\Phone;
+use App\Platform\Safety\SignInWatch;
 use App\Platform\SignIn\PhoneCodes;
 use App\Platform\SignIn\SendCode;
 use Illuminate\Http\RedirectResponse;
@@ -77,7 +78,7 @@ class DoorController
         return $data === null ? redirect('/market/join') : Inertia::render('market/Join', ['step' => 'code', 'phone' => Phone::hidden($data['phone']), 'demoCode' => $request->session()->get('demo-code')]);
     }
 
-    public function check(Request $request, PhoneCodes $codes, Joining $joining, History $history): RedirectResponse
+    public function check(Request $request, PhoneCodes $codes, Joining $joining, History $history, SignInWatch $watch): RedirectResponse
     {
         $data = $this->waiting($request);
         if ($data === null) {
@@ -95,6 +96,7 @@ class DoorController
         Auth::login($person);
         $request->session()->regenerate();
         $request->session()->put('signed_in_at', now()->getTimestamp());
+        $watch->entered($request, $person);
         $person->forceFill(['last_sign_in_at' => now()])->save();
         $history->record('person.signed-in', 'person', $person->id, $person->name);
 

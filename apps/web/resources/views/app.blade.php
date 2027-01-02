@@ -12,7 +12,7 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     @viteReactRefresh
     @vite(['resources/css/app.css', 'resources/js/app.tsx'])
-    <style>{!! $brand->css() !!}</style>
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">{!! $brand->css() !!}</style>
     @inertiaHead
 </head>
 <body>

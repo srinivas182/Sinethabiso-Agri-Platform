@@ -98,6 +98,7 @@ it('knows missed goals, a fall, late jobs and a late plan', function (): void {
     $sipho = person('field-officer', $this->at['ward'], 'Sipho');
     app(Rounds::class)->give($this->naledi, $this->at['ward'], ['kind' => 'other', 'words' => 'Repair the pump', 'for' => $sipho->id, 'due' => '2027-02-10']);
     $this->travel(1)->days();
+    $this->withSession(['signed_in_at' => now()->getTimestamp()]);
     DB::table('plans')->insert(['id' => (string) str()->uuid7(), 'area_id' => Area::nation()->id, 'product' => 'crop:x', 'name' => 'Spinach', 'picture' => 'spinach', 'unit' => 'kg', 'from_on' => '2027-02-01', 'to_on' => '2027-04-30', 'amount' => 1000, 'set_by' => 'Ayanda']);
     findAlerts();
     expect(alertsOf($this->naledi))->toBe(['Ward 12 misses its goals.', 'One job is late in Ward 12.'])
@@ -154,6 +155,7 @@ it('lets the ward send its week with words, and the region read it', function ()
     findAlerts();
     expect(alertsOf($this->naledi))->toContain('The week of Ward 12 is not sent.')->and(alertsOf($this->zodwa))->not->toContain('2 wards did not send their week.');
     $this->travel(1)->days();
+    $this->withSession(['signed_in_at' => now()->getTimestamp()]);
     findAlerts();
     expect(alertsOf($this->zodwa))->toContain('2 wards did not send their week.');
 

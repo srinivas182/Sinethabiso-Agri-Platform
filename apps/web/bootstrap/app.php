@@ -8,7 +8,9 @@ use App\Http\Middleware\KeepSafe;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLanguage;
 use App\Http\Middleware\StartSession;
+use App\Http\Middleware\WatchPages;
 use App\Platform\Field\SaysNo;
+use App\Platform\Health\Watch;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -27,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(WatchPages::class);
         $middleware->web(append: [SetLanguage::class, KeepSafe::class, HandleInertiaRequests::class], replace: [Illuminate\Session\Middleware\StartSession::class => StartSession::class]);
         $middleware->alias(['module' => EnsureModuleIsOn::class, 'may' => EnsureMay::class]);
         $middleware->redirectUsersTo('/home');
@@ -37,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->report(fn (Throwable $fault) => app(Watch::class)->fault($fault));
         // A "no" from deep inside is an answer for the person, and not a fault of the program.
         $exceptions->dontReport([SaysNo::class]);
         $exceptions->render(fn (SaysNo $no, Request $request) => $request->expectsJson() ? response()->json(['message' => $no->getMessage()], 422) : back()->withErrors(['work' => $no->getMessage()]));

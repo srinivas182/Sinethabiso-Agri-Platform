@@ -25,9 +25,9 @@ class DistributionServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, OwnFacts $own): void
     {
-        MyData::add($this->app->make(PersonData::class));
-        $own->tell('distribution', 'plants', '/my/seedlings', fn (string $farmer, string $language): array => $this->app->make(PhoneGiving::class)->told($farmer, $language));
-        $phone = fn (): PhoneGiving => $this->app->make(PhoneGiving::class);
+        MyData::add(app(PersonData::class));
+        $own->tell('distribution', 'plants', '/my/seedlings', fn (string $farmer, string $language): array => app(PhoneGiving::class)->told($farmer, $language));
+        $phone = fn (): PhoneGiving => app(PhoneGiving::class);
         foreach (['trip.load' => 'load', 'trip.give' => 'give', 'trip.stop' => 'stop', 'wish.add' => 'wish', 'wish.gone' => 'unwish', 'plants.planted' => 'planted', 'plants.died' => 'died'] as $kind => $about) {
             $parts->work('distribution', $kind, fn ($me, $data, $at) => $phone()->do($about, $me, $data, $at));
         }
@@ -41,9 +41,9 @@ class DistributionServiceProvider extends ServiceProvider
         $audiences->add('distribution', 'stop', fn ($query, string $id) => $query->whereIn('farmers.id', DB::table('allotments')->where('stop_id', $id)->where('state', 'set')->select('farmer_id')));
         $audiences->add('distribution', 'batch', fn ($query, string $id) => $query->whereIn('farmers.id', DB::table('allotments')->where('batch_id', $id)->where('state', 'given')->select('farmer_id')));
 
-        $wards->waits('distribution', fn (User $me, Area $ward): array => $this->app->make(Warnings::class)->ward($me, $ward));
-        $alerts->find('distribution', fn (): iterable => $this->app->make(Warnings::class)->find());
-        Event::listen(BatchStopped::class, fn (BatchStopped $one) => $this->app->make(Giving::class)->stopped($one->by, $one->batches));
-        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $this->app->make(Giving::class)->merge($one->double, $one->keep));
+        $wards->waits('distribution', fn (User $me, Area $ward): array => app(Warnings::class)->ward($me, $ward));
+        $alerts->find('distribution', fn (): iterable => app(Warnings::class)->find());
+        Event::listen(BatchStopped::class, fn (BatchStopped $one) => app(Giving::class)->stopped($one->by, $one->batches));
+        Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => app(Giving::class)->merge($one->double, $one->keep));
     }
 }

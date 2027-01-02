@@ -15,8 +15,8 @@ class PhotoAiServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts): void
     {
-        MyData::add($this->app->make(PersonData::class));
-        $ai = fn (): PhotoAi => $this->app->make(PhotoAi::class);
+        MyData::add(app(PersonData::class));
+        $ai = fn (): PhotoAi => app(PhotoAi::class);
         $parts->besideProblems('photo-ai', fn (array $problems) => $ai()->beside($problems));
         $parts->work('photo-ai', 'photo.ask', fn ($me, $data) => $ai()->fromPhone('ask', $me, $data));
         $parts->work('photo-ai', 'photo.decide', fn ($me, $data) => $ai()->fromPhone('decide', $me, $data));

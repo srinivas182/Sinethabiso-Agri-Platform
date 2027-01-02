@@ -125,6 +125,14 @@ This is for our own team, and not for a customer. It is a second installation: m
 | The same | Releases: test, a few, all | Nothing goes to everybody before others tried it |
 | Owner of a customer, `asha@example.com` in the first installation | Updates and backups: the practice, then Wait a week | Our backup was opened three days ago. And the customer chooses the hour |
 
+## Is it safe and does it hold, in three minutes
+
+| Who | Show | Say |
+|---|---|---|
+| Owner, `asha@example.com` | Health: ten lights, slow places, faults | We hear about a problem before a farmer calls |
+| The same | A bad day, then Print | Six bad days, and the first step of each. It hangs on the wall, because on a bad day no page opens |
+| Anybody | Sign in on a second browser, then the change history | The owner of an account hears about a new place |
+
 ## What we say before they ask
 - No money moves in the demo. The service or the bank that pays is the choice of the customer.
 - The files of the bank in the demo are invented. We try a real one of each bank before the start.
@@ -132,5 +140,6 @@ This is for our own team, and not for a customer. It is a second installation: m
 - The AI behind the helper is an example in the demo. It knows a few questions by heart. The rules about danger and medicine are real.
 - SMS, email and photo AI are examples in the demo, and each page says so.
 - Growing times, lessons and advice are drafts until an expert checks them. isiZulu is a draft until a person who speaks it checks it.
-- No load test with many people at the same time yet, and no real farmer used it yet.
+- Load was measured on one small computer with a million invented farmers. 100,000 people at one time is worked out and not tried. No real farmer used it yet.
+- We tested the safety ourselves. Nobody from outside did it yet, and that must come before real farmers.
 - The demo answers from one computer. The real one needs a server, a domain and the accounts of the customer.

@@ -211,6 +211,7 @@ it('shows a farmer the lessons and the advice of this month for what she farms',
     $near->update(['area_id' => $this->at['region']->id, 'area_path' => $this->at['region']->path]);
     $this->get('/my/lessons')->assertInertia(fn (Page $page) => $page->has('advice', 1)->where('advice.0.picture', 'can'));
     $this->travelTo('2027-06-15 10:00');
+    $this->withSession(['signed_in_at' => now()->getTimestamp()]);
     $this->get('/my/lessons')->assertInertia(fn (Page $page) => $page->where('advice.0.picture', 'house'));
 
     $this->postJson("/my/lessons/{$this->eggs->id}", ['answers' => [0, 1, 0]])->assertOk()->assertJsonPath('passed', true);

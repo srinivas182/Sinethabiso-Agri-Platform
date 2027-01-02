@@ -17,7 +17,7 @@ class VisitsServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
     {
-        MyData::add($this->app->make(PersonData::class));
+        MyData::add(app(PersonData::class));
         $alerts->find('visits', function (): iterable {
             $today = today()->toDateString();
             // Who leads the ward hears it once for all jobs, and who has the job hears it too.
@@ -28,7 +28,7 @@ class VisitsServiceProvider extends ServiceProvider
                 yield ['key' => 'mine:late', 'kind' => 'late', 'area' => $one->area_id, 'for' => $one->for_id, 'tone' => 'wait', 'picture' => 'boots', 'title' => $one->n === 1 ? 'One of your jobs is late.' : "{$one->n} of your jobs are late.", 'text' => 'Do it today, or say why not', 'href' => '/hq/jobs'];
             }
         });
-        $rounds = fn (): Rounds => $this->app->make(Rounds::class);
+        $rounds = fn (): Rounds => app(Rounds::class);
         $parts->work('visits', 'visit.add', fn ($me, $data, $at) => $rounds()->fromPhone('visit', $me, $data, $at));
         $parts->work('visits', 'job.done', fn ($me, $data, $at) => $rounds()->fromPhone('job', $me, $data, $at));
         $parts->news('visits', 'round', fn ($me) => $rounds()->news($me));
@@ -39,7 +39,7 @@ class VisitsServiceProvider extends ServiceProvider
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => $rounds()->move($one->double, $one->keep));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
-            $schedule->call(fn () => $this->app->make(MonthParts::class)->prepare('visits'))->name('visits-parts')->daily()->onOneServer();
+            $schedule->call(fn () => app(MonthParts::class)->prepare('visits'))->name('visits-parts')->daily()->onOneServer();
         });
     }
 }

@@ -9,6 +9,6 @@ class FieldAppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->app->make(PersonPhones::class)->offer('field-app', DevicesController::of(...));
+        app(PersonPhones::class)->offer('field-app', DevicesController::of(...));
     }
 }

@@ -11,6 +11,9 @@ use Symfony\Component\HttpFoundation\Response;
 /** Ends a session at once when a person is blocked or signed out everywhere, and asks for the second step. */
 class KeepSafe
 {
+    /** After so many hours a person signs in again, also when the page was used all the time. Shorter for who can move money or change rights. */
+    private const HOURS = ['strong' => 12, 'all' => 24 * 30];
+
     private const OPEN = ['second-step', 'second-step/*', 'sign-out', 'language', 'voice/*', 'brand/*'];
 
     public function __construct(private readonly Access $access) {}
@@ -22,7 +25,13 @@ class KeepSafe
             return $next($request);
         }
         $out = $person->signed_out_at !== null && $request->session()->get('signed_in_at', 0) <= $person->signed_out_at->getTimestamp();
-        if ($person->blocked_at !== null || $out) {
+        $since = $request->session()->get('signed_in_at');
+        if ($since === null) {
+            // Nobody gets a session without an end.
+            $request->session()->put('signed_in_at', $since = now()->getTimestamp());
+        }
+        $old = now()->getTimestamp() - (int) $since > 3600 * self::HOURS[$this->access->needsSecondStep($person) ? 'strong' : 'all'];
+        if ($person->blocked_at !== null || $out || $old) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

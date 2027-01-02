@@ -17,9 +17,9 @@ class PrivacyServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, AlertParts $alerts): void
     {
-        $this->app->make(StartParts::class)->need('privacy', 'officer', 'Privacy officer', 'The law wants this person registered with the Information Regulator', '/hq/privacy', 'you', fn (): bool => ($this->app->make(Paper::class)->officer()['registered'] ?? null) !== null);
-        $this->app->make(StartParts::class)->need('farmers', 'consent', 'Words of the four questions', 'A lawyer reads what farmers say yes to', '/hq/privacy/outside', 'a lawyer', fn (): bool => $this->app->make(Settings::class)->get('consent.checked') !== null);
-        $parts->work('privacy', 'privacy.ask', fn ($me, $data) => $this->app->make(PhoneRights::class)->ask($me, $data));
+        app(StartParts::class)->need('privacy', 'officer', 'Privacy officer', 'The law wants this person registered with the Information Regulator', '/hq/privacy', 'you', fn (): bool => (app(Paper::class)->officer()['registered'] ?? null) !== null);
+        app(StartParts::class)->need('farmers', 'consent', 'Words of the four questions', 'A lawyer reads what farmers say yes to', '/hq/privacy/outside', 'a lawyer', fn (): bool => app(Settings::class)->get('consent.checked') !== null);
+        $parts->work('privacy', 'privacy.ask', fn ($me, $data) => app(PhoneRights::class)->ask($me, $data));
         // Tells the phone of an officer that it can take such a request.
         $parts->news('privacy', 'rights', fn () => ['on', fn () => true]);
         $alerts->find('privacy', function (): iterable {
@@ -33,6 +33,6 @@ class PrivacyServiceProvider extends ServiceProvider
             }
         });
         Event::listen(FarmerMerged::class, fn (FarmerMerged $one) => DB::table('privacy_requests')->where('farmer_id', $one->double->id)->where(fn ($query) => $query->where('kind', '<>', 'erase')->orWhereNotIn('state', ['open', 'agreed']))->update(['farmer_id' => $one->keep->id]));
-        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->call(fn () => $this->app->make(Rights::class)->eraseWhoWaited())->name('privacy-erase')->dailyAt('03:10')->onOneServer());
+        $this->callAfterResolving(Schedule::class, fn (Schedule $schedule) => $schedule->call(fn () => app(Rights::class)->eraseWhoWaited())->name('privacy-erase')->dailyAt('03:10')->onOneServer());
     }
 }

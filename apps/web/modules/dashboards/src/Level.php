@@ -2,13 +2,13 @@
 
 namespace Modules\Dashboards;
 
+use App\Platform\Database\Copy;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
 use App\Platform\People\Assignment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A region, a province or the nation, added up from the kept counts of its wards.
@@ -34,7 +34,7 @@ class Level
         $ahead = $this->ahead($area);
         $before = $this->before($area);
         $now = Measures::of($numbers);
-        $wards = DB::table('ward_state')->where('area_path', 'like', $area->path.'%')->groupBy('state')->selectRaw('state, count(*) AS n')->pluck('n', 'state');
+        $wards = Copy::db()->table('ward_state')->where('area_path', 'like', $area->path.'%')->groupBy('state')->selectRaw('state, count(*) AS n')->pluck('n', 'state');
         $points = $this->points($area, $numbers, $children, $plans);
 
         return [
@@ -42,7 +42,7 @@ class Level
             'values' => array_map(fn (array $one, string $key) => ['key' => $key, 'value' => $one['value'], 'state' => $one['state'], 'before' => $before[$key]['value'] ?? null], $now, array_keys($now)),
             'why' => Measures::why($numbers), 'wards' => $wards, 'points' => $points,
             'lead' => $points[0]['title'] ?? ($numbers === [] ? 'The wards are counted for the first time. Come back in a few minutes.' : "All is well in {$area->name}."),
-            'counted' => ($at = DB::table('ward_state')->where('area_path', 'like', $area->path.'%')->min('counted_at')) === null ? null : Carbon::parse($at)->toIso8601String(),
+            'counted' => ($at = Copy::db()->table('ward_state')->where('area_path', 'like', $area->path.'%')->min('counted_at')) === null ? null : Carbon::parse($at)->toIso8601String(),
         ];
     }
 
@@ -67,7 +67,7 @@ class Level
     {
         $part = count(array_filter(explode('/', $area->path))) + ($below ? 2 : 1) + $depth;
         $all = [];
-        foreach (DB::select(<<<'SQL'
+        foreach (Copy::db()->select(<<<'SQL'
             SELECT split_part(area_path, '/', ?) AS id, count(*) AS wards, count(*) FILTER (WHERE state = 'bad') AS bad_wards, count(*) FILTER (WHERE (numbers->>'alarms')::int > 0) AS alarm_wards,
                 sum((numbers->>'farmers')::float) AS farmers, sum((numbers->>'officers')::float) AS officers, sum((numbers->>'asked')::float) AS asked, sum((numbers->>'new_week')::float) AS new_week,
                 sum((numbers->>'visited')::float) AS visited, sum((numbers->>'asked_help')::float) AS asked_help, sum((numbers->>'helped')::float) AS helped, sum((numbers->>'trained')::float) AS trained, sum((numbers->>'trainings')::float) AS trainings,
@@ -115,7 +115,7 @@ class Level
     /** @return array<string, array{value: int|null, of: int|float, state: string}> Four weeks ago */
     private function before(Area $area): array
     {
-        $row = DB::table('ward_weeks')->join('ward_state', 'ward_state.area_id', '=', 'ward_weeks.area_id')->where('area_path', 'like', $area->path.'%')->where('week', today()->startOfWeek(Carbon::MONDAY)->subWeeks(4)->toDateString());
+        $row = Copy::db()->table('ward_weeks')->join('ward_state', 'ward_state.area_id', '=', 'ward_weeks.area_id')->where('area_path', 'like', $area->path.'%')->where('week', today()->startOfWeek(Carbon::MONDAY)->subWeeks(4)->toDateString());
         foreach (Measures::ALL as [, $part, $whole]) {
             $row->selectRaw("sum((ward_weeks.numbers->>'{$part}')::float) AS {$part}")->selectRaw("sum((ward_weeks.numbers->>'{$whole}')::float) AS {$whole}");
         }
@@ -212,7 +212,7 @@ class Level
         $points = [];
         $alarms = (int) ($numbers['alarm_wards'] ?? 0);
         if ($alarms > 0) {
-            $one = $alarms > 1 ? null : DB::table('ward_state')->join('areas', 'areas.id', '=', 'ward_state.area_id')->where('area_path', 'like', $area->path.'%')->whereRaw("(numbers->>'alarms')::int > 0")->first(['areas.id', 'areas.name']);
+            $one = $alarms > 1 ? null : Copy::db()->table('ward_state')->join('areas', 'areas.id', '=', 'ward_state.area_id')->where('area_path', 'like', $area->path.'%')->whereRaw("(numbers->>'alarms')::int > 0")->first(['areas.id', 'areas.name']);
             $points[] = ['key' => 'alarms', 'picture' => 'gone', 'tone' => 'bad', 'title' => $one !== null ? "Many animals die in {$one->name}." : "Many animals die in {$alarms} wards.", 'text' => 'Ask if a vet is there', 'href' => $one !== null ? "/hq/wards/{$one->id}" : "/hq/wards?in={$area->id}"];
         }
         foreach ($plans as $plan) {
