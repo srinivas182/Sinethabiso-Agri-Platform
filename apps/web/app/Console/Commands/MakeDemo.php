@@ -234,6 +234,8 @@ class MakeDemo extends Command
         // Somebody who was asked for the year of birth can prove on the phone who is calling.
         DB::statement("UPDATE farmers SET born = 1960 + abs(hashtext(number)) % 45, sex = CASE WHEN abs(hashtext(id::text)) % 10 < 6 THEN 'woman' ELSE 'man' END WHERE born IS NULL");
         Farmer::where('name', 'Bheki Mthembu')->update(['born' => 1968, 'sex' => 'man']);
+        Farmer::whereIn('name', ['Thandi', 'Nomsa Dlamini', 'Zanele Khumalo', 'Gogo Maseko'])->update(['sex' => 'woman']);
+        Farmer::where('name', 'Gogo Maseko')->update(['born' => 1951]);
         $rights = app(Privacy\Rights::class);
         $sipho = User::where('email', 'field-officer@example.com')->sole();
         $nomvula = User::where('email', 'privacy-officer@example.com')->sole();
@@ -247,7 +249,8 @@ class MakeDemo extends Command
         $rights->done($nomvula, $done, 'Sipho brought the paper and read it with the farmer.');
         $old($rights->ask($sipho, $find('Bheki Mthembu'), 'correct', 'My pond is 400 square metres, and not 40', 'app'), 24);
         $old($rights->ask($sipho, $find('Jabu Ndlovu'), 'stop', 'Do not show my peaches on the wall', 'office'), 6);
-        foreach (Farmer::query()->here()->whereNotIn('name', ['Thandi', 'Nomsa Dlamini', 'Bheki Mthembu', 'Zanele Khumalo', 'Jabu Ndlovu', 'Gogo Maseko'])->orderBy('name')->limit(60)->get()->filter(fn (Farmer $one): bool => app(PersonData::class)->reasonsToWait($one->id) === [])->take(6)->values() as $n => $farmer) {
+        // Far from the wards where plants and money move in the demo, because those must be finished first.
+        foreach (Farmer::query()->here()->whereRaw("name ~ 'of Ward [0-9]{3}$'")->orderBy('name')->limit(60)->get()->filter(fn (Farmer $one): bool => app(PersonData::class)->reasonsToWait($one->id) === [])->take(6)->values() as $n => $farmer) {
             $old($rights->ask($sipho, $farmer, 'erase', $n === 0 ? 'I moved to the city' : null, 'office'), 3 + $n);
         }
         Privacy\Breach::create(['number' => Privacy\Rights::number('B'), 'title' => 'A phone with the field app was stolen', 'what' => 'The phone lay in the car. It was locked with the 4 numbers.', 'data' => ['names', 'phones', 'places'], 'people' => 'About 60', 'found_at' => now()->subHours(20), 'stopped' => 'We erased the phone from far, and nobody had opened it.', 'stopped_at' => now()->subHours(18), 'made_by' => $nomvula->name]);
