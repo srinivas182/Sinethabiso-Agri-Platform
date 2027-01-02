@@ -57,6 +57,8 @@ it('has a lock on every door, or says why it stands open', function (): void {
 });
 
 it('gives nobody the things of another ward', function (): void {
+    // A morning in the week. At night SMS wait for the morning, and the queue of the tests cannot wait.
+    $this->travelTo(now('Africa/Johannesburg')->next('Tuesday')->setTime(10, 0));
     $this->artisan('tshala:demo')->assertSuccessful();
     app()->forgetScopedInstances();
     $ward = Area::where('name', 'Ward 12')->sole();
