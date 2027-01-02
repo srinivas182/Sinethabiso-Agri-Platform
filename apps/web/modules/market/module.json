@@ -1,14 +1,13 @@
 {
     "key": "market",
     "name": "Busane Market",
-    "description": "Lots, prices, bookings, sales and returns.",
+    "description": "A shop for buyers, bookings that never sell a kilo twice, cars, bills and the way back to the farms.",
     "product": "market",
     "icon": "store",
-    "needs": [
-        "weighing"
-    ],
-    "ready": false,
+    "needs": ["weighing", "payments", "budgets"],
+    "ready": true,
     "onByDefault": false,
     "sprint": 18,
-    "order": 30
+    "order": 30,
+    "provider": "Modules\\Market\\MarketServiceProvider"
 }

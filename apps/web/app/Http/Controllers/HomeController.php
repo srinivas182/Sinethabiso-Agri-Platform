@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Platform\Languages\Languages;
+use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Access;
 use App\Platform\People\Assignment;
 use App\Platform\People\Roles;
@@ -19,6 +20,10 @@ class HomeController
         $person = $request->user();
         if ($access->may($person, 'modules.manage')) {
             return redirect('/hq');
+        }
+        // A buyer comes to buy, and not to an office.
+        if ($access->abilities($person) === ['market.buy'] && app(ModuleManager::class)->isOn('market')) {
+            return redirect('/shop');
         }
 
         return Inertia::render('Home', [

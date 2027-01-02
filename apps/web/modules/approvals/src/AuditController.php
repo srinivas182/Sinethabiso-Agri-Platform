@@ -107,7 +107,7 @@ class AuditController
     public function people(Request $request, Roles $roles): JsonResponse
     {
         $name = trim((string) $request->query('name'));
-        $rows = Assignment::query()->now()->where('role', '!=', 'farmer')->whereNotIn('role', Roles::ALONE)->where('user_id', '!=', $request->user()->id)->when(mb_strlen($name) < 2, fn ($query) => $query->whereRaw('false'))
+        $rows = Assignment::query()->now()->whereNotIn('role', ['farmer', 'buyer'])->whereNotIn('role', Roles::ALONE)->where('user_id', '!=', $request->user()->id)->when(mb_strlen($name) < 2, fn ($query) => $query->whereRaw('false'))
             ->whereHas('user', fn ($query) => $query->whereNull('blocked_at')->where('name', 'ilike', addcslashes($name, '%_\\').'%'))->with(['user', 'area'])->limit(12)->get();
 
         return response()->json(['people' => $rows->unique('user_id')->values()->map(fn (Assignment $one): array => ['id' => $one->user_id, 'name' => $one->user->name, 'role' => $roles->find($one->role)->name ?? '', 'area' => $one->area->name])]);

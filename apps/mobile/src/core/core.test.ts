@@ -3,6 +3,15 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyAnimals, fewer, groupStage } from './animals';
 import { type Api, Offline, SignedOut } from './api';
+import {
+	applyBring,
+	type Bring,
+	type BringLoad,
+	type BringStop,
+	type BringWork,
+	lotCode,
+	placesOf,
+} from './bring';
 import { applyCost, type CostNews, toCents } from './costs';
 import { sureness } from './eyes';
 import { addDays, applyFarm, expected, harvestTime, landSize, stage } from './farm';
@@ -1187,6 +1196,79 @@ describe('the day of a driver', () => {
 		expect(rows.map((one) => one.kind)).toEqual(['trip.load', 'trip.give', 'trip.stop']);
 		await store.finish(rows.map((one) => ({ id: one.id, status: 'done' }) as Result));
 		expect((await store.trips())?.[0]?.stops[0]?.people[0]?.got).toBe(100);
+		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
+	});
+});
+
+describe('food for buyers', () => {
+	const load = (number: string, ward: string): BringLoad => ({
+		number,
+		ward,
+		place: 'Behind the school',
+		name: 'Spinach',
+		picture: 'spinach',
+		unit: 'kg',
+		grade: 'A',
+		amount: 20,
+		has: null,
+	});
+	const stop = (id: string): BringStop => ({
+		id,
+		number: `B-${id}`,
+		buyer: `Shop ${id}`,
+		phone: null,
+		address: 'Main Road',
+		area: 'Ward 12',
+		note: null,
+		done: false,
+		lines: [],
+	});
+	const drive = (): Bring => ({
+		id: 'd',
+		day: '2027-02-11',
+		car: null,
+		state: 'planned',
+		loads: [load('L1', 'Ward 1'), load('L2', 'Ward 1'), load('L3', 'Ward 2')],
+		stops: [stop('a'), stop('b')],
+	});
+	const hand = (order: string): BringWork => ({
+		kind: 'bring.hand',
+		data: { drive: 'd', order, lines: [], proof: 'name', name: 'Ayanda', sign: null },
+	});
+
+	it('knows what is in the car, and lets a finished car go', () => {
+		expect(placesOf(drive()).map((one) => one.loads.length)).toEqual([2, 1]);
+		let all = applyBring([drive()], { kind: 'bring.load', data: { drive: 'd', offer: 'L2', amount: 18 } });
+		expect(all[0]?.loads.map((one) => one.has)).toEqual([null, 18, null]);
+		all = applyBring(all, hand('a'));
+		expect(all[0]?.stops.map((one) => one.done)).toEqual([true, false]);
+		expect(applyBring(all, { kind: 'bring.closed', data: { drive: 'd', order: 'b' } })).toEqual([]);
+		expect(applyBring(all, hand('b'))).toEqual([]);
+	});
+
+	it('reads the label of a load', () => {
+		expect(lotCode('https://x.example/check/L270102-G3S4Z-YQDAV')).toBe('L270102-G3S4Z-YQDAV');
+		expect(lotCode('B-4K7M-2QXR')).toBeNull();
+	});
+
+	it('keeps the work until the office has it', async () => {
+		const store = new Store(memory(), id, () => new Date('2027-02-11T08:00:00Z'));
+		await store.open();
+		await store.receive({
+			me: { name: 'Bongani', roles: [] },
+			wards: [],
+			farmers: [],
+			packs: null,
+			news: { bring: { mark: 'a', value: [drive()] } },
+			more: false,
+			since: 's',
+		} as unknown as Page);
+		await store.bring({ kind: 'bring.load', data: { drive: 'd', offer: 'L1', amount: 20 } });
+		await store.bring(hand('a'));
+		const rows = await store.nextWork(10);
+		expect(rows.map((one) => one.kind)).toEqual(['bring.load', 'bring.hand']);
+		await store.finish(rows.map((one) => ({ id: one.id, status: 'done' }) as Result));
+		expect((await store.brings())?.[0]?.stops[0]?.done).toBe(true);
 		expect(await store.counts()).toMatchObject({ waiting: 0, problems: 0 });
 	});
 });

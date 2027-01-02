@@ -14,17 +14,19 @@ use Modules\Farmers\Farmer;
 /** The farmer and her slips, and everybody who wants to know if a slip is real. */
 class MineController
 {
-    public function index(Request $request, Languages $languages): Response
+    public function index(Request $request, Languages $languages, Went $went): Response
     {
         $farmer = $this->mine($request);
         $wanted = $request->user()->language;
         $slips = Weighing::query()->where('farmer_id', $farmer->id)->where('weighed_on', '>=', today()->subYear()->toDateString())->orderByDesc('weighed_on')->orderByDesc('weighed_at')->limit(60)->get();
+        $where = $went->of(array_values($slips->pluck('lot')->filter()->unique()->all()));
         $changes = Change::whereIn('number', $slips->modelKeys())->orderBy('created_at')->get()->keyBy('number');
 
         return Inertia::render('weighing/Mine', [
             'pack' => $languages->pack(in_array($wanted, $languages->open('farmer'), true) ? $wanted : 'en', 'farmer'),
             'slips' => $slips->map(fn (Weighing $one) => [
                 ...$one->toPage(), 'called' => $one->name[$wanted] ?? $one->name['en'], 'photo' => $one->photo_path === null ? null : "/hq/weighing/slips/{$one->number}/photo", 'code' => Code::of(url("/slip/{$one->number}")),
+                'went' => $where[$one->lot ?? ''] ?? null,
                 'asked' => isset($changes[$one->number]) ? ['open' => $changes[$one->number]->decided_at === null, 'answer' => $changes[$one->number]->answer] : null,
             ]),
         ]);

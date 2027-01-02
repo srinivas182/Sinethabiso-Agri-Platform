@@ -925,6 +925,70 @@ test('a day in the nursery without network, and a second person lets plants leav
 	await officer.context.close();
 });
 
+test('a driver fetches food at the farms and brings it to buyers, without network', async ({
+	browser,
+}, info) => {
+	test.setTimeout(120_000);
+	const at = info.project.name;
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	const page = await context.newPage();
+	const problems: string[] = [];
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0048');
+	await expect(page.getByText('Food for buyers today')).toBeVisible();
+	await easy(page, 'bring-home', at);
+	await context.setOffline(true);
+	await press(page, 'Food for buyers');
+	await expect(page.getByText('2. Bring it').first()).toBeVisible();
+	await easy(page, 'bring-load', at);
+	const into = page.getByRole('button', { name: /^All in: / });
+	while ((await into.count()) > 0) {
+		const left = await into.count();
+		await into.first().click();
+		await expect(into).toHaveCount(left - 1);
+	}
+	await expect(page.getByText('All food is in the car').first()).toBeVisible();
+	// Two phones walk over the same day. Each has its own buyers.
+	const mine = at.includes('phone') ? [/^Hope Home/, /^Ubuntu Foods/] : [/^Sunrise School/, /^Mama Kitchen/];
+	await page.getByRole('button', { name: mine[0] }).click();
+	await page
+		.getByRole('button', { name: /^Less / })
+		.first()
+		.click();
+	await expect(page.getByRole('button', { name: /: too little in the car$/ })).toBeVisible();
+	await press(page, 'Handed over');
+	await expect(page.getByText('Write who takes it.')).toBeVisible();
+	await page.getByLabel('Who takes it?').fill('Ayanda');
+	await page.getByTestId('sign').scrollIntoViewIfNeeded();
+	const pad = await page.getByTestId('sign').boundingBox();
+	if (!pad) throw new Error('No place to sign');
+	await page.mouse.move(pad.x + 30, pad.y + 60);
+	await page.mouse.down();
+	for (const [x, y] of [
+		[70, 20],
+		[110, 80],
+		[150, 30],
+		[200, 70],
+	] as const)
+		await page.mouse.move(pad.x + x, pad.y + y, { steps: 4 });
+	await page.mouse.up();
+	await expect(page.getByRole('button', { name: 'Again' })).toBeVisible();
+	await easy(page, 'bring-hand', at);
+	await press(page, 'Handed over');
+	await expect(page.getByRole('heading', { name: 'Food for buyers', exact: true })).toBeVisible();
+	await easy(page, 'bring-way', at);
+	await page.getByRole('button', { name: mine[1] }).click();
+	await press(page, 'Nobody is here');
+	await expect(page.getByText(/Take the food back with you/)).toBeVisible();
+	await press(page, 'Yes, nobody was there');
+	await context.setOffline(false);
+	await press(page, 'Back');
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+	await context.close();
+});
+
 test('a driver brings plants without network, and an officer writes what became of them', async ({
 	browser,
 }, info) => {

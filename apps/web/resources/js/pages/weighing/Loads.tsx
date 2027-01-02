@@ -1,5 +1,5 @@
-import { Link, router } from '@inertiajs/react';
-import { Truck } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Store, Truck } from 'lucide-react';
 import { useState } from 'react';
 import type { PictureName } from '@/art/art';
 import { Office } from '@/layouts/Office';
@@ -49,6 +49,9 @@ export default function Loads({
 	next: string | null;
 }) {
 	const [problem, setProblem] = useState('');
+	// With the market, a load waits for a buyer. Without it, the car is there already.
+	const market = usePage<{ modulesOn: string[] }>().props.modulesOn.includes('market');
+	const word = market ? 'Offer it at the market' : 'It leaves now';
 	return (
 		<Office
 			title="Loads"
@@ -86,9 +89,9 @@ export default function Loads({
 						</div>
 						<Button
 							large
-							icon={Truck}
+							icon={market ? Store : Truck}
 							className="mt-4 w-full"
-							aria-label={`It leaves now: ${one.name}, grade ${one.grade}, ${one.pointName}`}
+							aria-label={`${word}: ${one.name}, grade ${one.grade}, ${one.pointName}`}
 							onClick={() =>
 								router.post(
 									'/hq/weighing/loads',
@@ -97,12 +100,14 @@ export default function Loads({
 								)
 							}
 						>
-							It leaves now
+							{word}
 						</Button>
 					</li>
 				))}
 			</ul>
-			{loads.length > 0 && <h2 className="mb-3 text-2xl">Left already</h2>}
+			{loads.length > 0 && (
+				<h2 className="mb-3 text-2xl">{market ? 'At the market, or gone' : 'Left already'}</h2>
+			)}
 			<ul className="grid max-w-3xl gap-2.5">
 				{loads.map((one) => (
 					<li key={one.number}>

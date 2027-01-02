@@ -27,6 +27,7 @@ use Modules\Distribution;
 use Modules\Farmers\Farmer;
 use Modules\Farmers\Farmers;
 use Modules\Livestock;
+use Modules\Market;
 use Modules\Messages;
 use Modules\Nursery;
 use Modules\Payments;
@@ -187,6 +188,10 @@ class MakeDemo extends Command
         }
         $this->money($places['ward']);
         $this->accounts($places['region'], $places['ward']);
+        if (! $modules->isOn('market')) {
+            $modules->switch('market', true);
+        }
+        $this->market($places['region'], $places['ward']);
         if (! $modules->isOn('approvals')) {
             $modules->switch('approvals', true);
         }
@@ -196,6 +201,125 @@ class MakeDemo extends Command
         (new WorkerBeat)->handle();
 
         return self::SUCCESS;
+    }
+
+    /** Five buyers, food from two regions, cars, bills, and some months before. */
+    private function market(Area $region, Area $ward): void
+    {
+        if (Market\Buyer::exists()) {
+            return;
+        }
+        $of = fn (string $role): User => User::where('email', "{$role}@example.com")->sole();
+        [$kagiso, $johan, $clerk, $checker, $sello] = [$of('market-manager'), $of('approver-1'), $of('weighing-clerk'), $of('quality-checker'), $of('driver')];
+        // The test of the app has a driver of its own.
+        $bongani = User::firstOrCreate(['email' => 'second-driver@example.com'], ['name' => 'Bongani', 'phone' => '+27820000048', 'password' => self::PASSWORD]);
+        Assignment::firstOrCreate(['user_id' => $bongani->id, 'role' => 'driver', 'area_id' => $region->id]);
+
+        $crop = fn (string $key): string => 'crop:'.Crops\Crop::where('key', $key)->value('id');
+        $eggs = 'eggs:'.Livestock\Kind::where('key', 'layers')->value('id');
+        $sell = app(Market\SalePrices::class);
+        foreach ([$crop('spinach') => [2200, 1700, 950], $crop('tomato') => [1900, 1450, 800], $crop('cabbage') => [1150, 900, 500], $crop('carrot') => [1450, 1100, 650], $crop('peach') => [2600, 1950, 1100], $eggs => [340, 280, 190]] as $product => [$a, $b, $c]) {
+            $sell->ask($kagiso, $product, ['A' => $a, 'B' => $b, 'C' => $c], today());
+            $sell->decide($johan, $product, true, null);
+        }
+        DB::table('market_prices')->update(['from_on' => today()->subDays(200)]);
+        $sell->ask($kagiso, $crop('cabbage'), ['A' => 1250, 'B' => 950, 'C' => 550], today()->addDays(4));
+
+        $buyers = [];
+        foreach ([['Fresh Corner', 'shop', 'buyer', 'Fatima', '12 Market Street', 800000, 7], ['Sunrise School', 'school', 'buyer-2', 'Teacher Zodwa', 'School Road', 900000, 30], ['Mama Kitchen', 'kitchen', 'buyer-3', 'Mama Joy', '3 Station Street', 700000, 7], ['Hope Home', 'care', 'buyer-4', 'Sister Grace', 'Hill Road 8', 500000, 14], ['Ubuntu Foods', 'super', 'buyer-5', 'Naledi', 'Big Mall, gate 4', 2500000, 3]] as $n => [$name, $kind, $mail, $who, $address, $limit, $days]) {
+            $person = User::firstOrCreate(['email' => "{$mail}@example.com"], ['name' => $who, 'phone' => '+2782000008'.$n, 'password' => self::PASSWORD]);
+            $person->update(['name' => $who]);
+            Assignment::firstOrCreate(['user_id' => $person->id, 'role' => 'buyer', 'area_id' => Area::nation()->id]);
+            $buyers[$name] = Market\Buyer::create(['name' => $name, 'kind' => $kind, 'phone' => $person->phone, 'address' => $address, 'area_id' => $n === 4 ? $region->id : $ward->id, 'area_path' => $n === 4 ? $region->path : $ward->path, 'days' => $days, 'limit_cents' => $limit, 'limit_by' => 'Johan', 'by_name' => $kagiso->name]);
+            $buyers[$name]->people()->attach($person->id);
+        }
+        app(Market\Buyers::class)->askLimit($kagiso, $buyers['Hope Home'], 900000);
+
+        // Food comes over the scale, as on every other day.
+        $scale = app(Weighing\Scale::class);
+        $bring = function (string $where, array $who, string $product, array $crates, string $grade = 'A') use ($scale, $clerk, $checker): Market\Offer {
+            $there = Area::where('level', 'ward')->where('name', $where)->sole();
+            foreach ($who as $name) {
+                $scale->grade($checker, $scale->weigh($clerk, Farmer::where('name', "{$name} of {$where}")->sole(), ['product' => $product, 'crates' => $crates, 'tare' => 0], now()), $grade, $grade === 'C' ? 'small' : null);
+            }
+            Weighing\CountWeights::count($there, today()->toDateString());
+
+            return Market\Offer::findOrFail($scale->load($clerk, $there, null, $product, $grade)->number);
+        };
+        $orders = app(Market\Orders::class);
+        $cars = app(Market\Drives::class);
+        $want = fn (string $product, int $amount, string $grade = 'A', int $off = 0): array => ['product' => $product, 'grade' => $grade, 'amount' => $amount, 'off' => $off];
+        $sign = 'M30 80L50 40L70 85L95 45L120 80L150 50L185 78L230 60L270 66';
+        $brings = function (User $driver, array $some) use ($cars, $kagiso, $sign): void {
+            $car = $cars->plan($kagiso, ['driver' => $driver->id, 'day' => $some[0]->day->toDateString(), 'car' => 'White van', 'orders' => array_column($some, 'id')]);
+            foreach ($cars->loads($car) as $one) {
+                $cars->load($driver, $car, $one['number'], $one['amount']);
+            }
+            foreach ($some as $one) {
+                $cars->hand($driver, $one->refresh(), ['lines' => [], 'proof' => 'sign', 'name' => $one->buyer->people()->value('name'), 'sign' => $sign]);
+            }
+        };
+
+        Carbon::setTestNow(today()->subDays(12)->setTime(9, 0));
+        $bring('Ward 61', ['Amina', 'Blessing', 'Connie'], $crop('cabbage'), [38, 41, 36]);
+        $bring('Ward 62', ['Amina', 'David'], $crop('tomato'), [24, 27, 22]);
+        $day = today()->addDay();
+        $old = [$orders->book($buyers['Ubuntu Foods']->people()->first(), $buyers['Ubuntu Foods'], [$want($crop('cabbage'), 220), $want($crop('tomato'), 60)], $day), $orders->book($buyers['Fresh Corner']->people()->first(), $buyers['Fresh Corner'], [$want($crop('cabbage'), 80), $want($crop('tomato'), 40)], $day)];
+        Carbon::setTestNow($day->copy()->setTime(10, 30));
+        $brings($sello, $old);
+        // This one is paid. The bank file of the demo knows nothing about it.
+        $old[1]->refresh()->income?->update(['state' => 'paid']);
+
+        Carbon::setTestNow();
+        Carbon::setTestNow(today()->subDays(2)->setTime(9, 0));
+        $bring('Ward 61', ['David', 'Esther', 'Frans'], $crop('spinach'), [26, 24, 28]);
+        $bring('Ward 62', ['Blessing', 'Connie'], $crop('carrot'), [33, 35, 31, 30]);
+        $bring('Ward 81', ['Amina', 'Blessing'], $crop('tomato'), [25, 26, 23], 'B');
+        $day = today()->addDay();
+        $some = array_map(fn (string $name) => $orders->book($buyers[$name]->people()->first(), $buyers[$name], [$want($crop('spinach'), 25), $want($crop('carrot'), 30)], $day), ['Fresh Corner', 'Sunrise School', 'Mama Kitchen']);
+        Carbon::setTestNow($day->copy()->setTime(9, 30));
+        $bring('Ward 61', ['Amina', 'Connie'], $crop('cabbage'), [40, 39, 42, 37]);
+        $app = [$orders->book($buyers['Hope Home']->people()->first(), $buyers['Hope Home'], [$want($crop('spinach'), 20), $want($crop('carrot'), 15)], today()->addDay()), $orders->book($buyers['Ubuntu Foods']->people()->first(), $buyers['Ubuntu Foods'], [$want($crop('cabbage'), 60), $want($crop('tomato'), 40, 'B')], today()->addDay())];
+        $brings($sello, $some);
+        $more = [$orders->book($buyers['Sunrise School']->people()->first(), $buyers['Sunrise School'], [$want($crop('cabbage'), 30)], today()->addDay()), $orders->book($buyers['Mama Kitchen']->people()->first(), $buyers['Mama Kitchen'], [$want($crop('cabbage'), 20), $want($crop('tomato'), 10, 'B')], today()->addDay(), 'The door is behind the shop')];
+
+        Carbon::setTestNow();
+        // In the morning, but never later than now: the history stays in order.
+        Carbon::setTestNow(today()->setTime(7, 0)->min(now()));
+        foreach ([$app, $more] as $n => $all) {
+            $cars->plan($kagiso, ['driver' => $bongani->id, 'day' => today()->toDateString(), 'car' => $n === 0 ? 'Blue truck' : 'White van', 'orders' => array_column($all, 'id')]);
+        }
+        foreach ([['Ward 61', ['Blessing', 'David'], 'spinach', [27, 25, 29]], ['Ward 62', ['Esther', 'Frans'], 'tomato', [26, 28, 24, 27]], ['Ward 81', ['Connie', 'David'], 'cabbage', [41, 38, 40]], ['Ward 82', ['Amina', 'Blessing', 'Connie'], 'carrot', [32, 34, 30]]] as [$where, $who, $key, $crates]) {
+            $bring($where, $who, $crop($key), $crates);
+        }
+        $bring('Ward 82', ['David'], $crop('tomato'), [25, 21], 'C');
+        $bring('Ward 11', ['Anele', 'Bafana', 'Cebile'], $eggs, [300, 240, 270]);
+        app(Market\Stock::class)->night();
+        // It must go soon, so it is cheaper.
+        $last = Market\Offer::where('product', $crop('spinach'))->where('left', '>', 0)->orderBy('good_until')->firstOrFail();
+        $last->update(['good_until' => today()->addDay()]);
+        app(Market\Stock::class)->cheaper($kagiso, $last, 30);
+        foreach ([['Hope Home', 'cabbage', 40], ['Ubuntu Foods', 'carrot', 60]] as [$name, $key, $amount]) {
+            $orders->book($buyers[$name]->people()->first(), $buyers[$name], [$want($crop($key), $amount)], today()->addDay());
+        }
+        foreach ([['Fresh Corner', 'spinach', 20, 1], ['Fresh Corner', 'tomato', 15, 4], ['Sunrise School', 'cabbage', 40, 1], ['Mama Kitchen', 'carrot', 25, 2]] as [$name, $key, $amount, $weekday]) {
+            Market\Standing::create(['buyer_id' => $buyers[$name]->id, 'product' => $crop($key), 'grade' => 'A', 'amount' => $amount, 'weekday' => $weekday, 'by_name' => $name]);
+        }
+        $claim = $some[0]->refresh()->lines()->where('name', 'Carrots')->first() ?? $some[0]->lines()->firstOrFail();
+        app(Market\Claims::class)->ask($buyers['Fresh Corner']->people()->firstOrFail(), $some[0], ['line' => $claim->id, 'amount' => 4, 'words' => 'Four kilos were soft'], null);
+        Carbon::setTestNow();
+
+        // The months before, only as sums. There are no orders behind them.
+        foreach (Area::where('level', 'ward')->orderBy('name')->get() as $n => $one) {
+            foreach ([['spinach', 2200, 1400], ['cabbage', 1150, 700], ['tomato', 1900, 1200], ['carrot', 1450, 900]] as $m => [$key, $price, $cost]) {
+                DB::table('market_months')->insertOrIgnore(array_map(function (int $back) use ($one, $n, $m, $key, $price, $cost, $crop): array {
+                    $sold = 120 + ($n * 37 + $m * 53 + $back * 29) % 160 + (5 - $back) * 35;
+                    $thrown = 4 + ($n + $back * 3 + $m) % 12 + $back * 2;
+
+                    return ['month' => today()->startOfMonth()->subMonths($back)->toDateString(), 'area_id' => $one->id, 'area_path' => $one->path, 'product' => $crop($key), 'offered' => $sold + $thrown + 14, 'sold' => $sold, 'refused' => 3, 'given' => 11, 'thrown' => $thrown, 'cents' => $sold * $price, 'cost' => $sold * $cost];
+                }, [5, 4, 3, 2, 1]));
+            }
+        }
     }
 
     /** Three more wards to compare: a good one, one to watch, and one that needs help. */

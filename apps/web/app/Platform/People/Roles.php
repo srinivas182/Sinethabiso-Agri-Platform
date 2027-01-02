@@ -89,6 +89,10 @@ class Roles
         ['audit.write', 'costs.write'],
         ['audit.write', 'costs.agree'],
         ['audit.write', 'roles.manage'],
+        // Who sells never buys, and who buys never decides about money.
+        ['market.write', 'market.buy'],
+        ['market.buy', 'payments.approve'],
+        ['audit.write', 'market.write'],
         // Who is measured never sets the goal.
         ['farmers.write', 'goals.manage'],
         ['weights.correct', 'goals.manage'],

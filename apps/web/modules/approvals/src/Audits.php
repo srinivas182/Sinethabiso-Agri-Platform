@@ -136,7 +136,7 @@ class Audits
 
     public function works(User $person): bool
     {
-        return $this->access->of($person)->contains(fn (Assignment $one): bool => $one->role !== 'farmer');
+        return $this->access->of($person)->contains(fn (Assignment $one): bool => ! in_array($one->role, ['farmer', 'buyer'], true));
     }
 
     private function say(User $by, Point $point, string $what, string $words, ?UploadedFile $file = null): void

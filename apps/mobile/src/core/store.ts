@@ -1,4 +1,5 @@
 import { applyAnimals, isAnimals } from './animals';
+import { applyBring, type Bring, type BringWork, isBring } from './bring';
 import { applyCost, type CostNews, type CostWork } from './costs';
 import { applyPhoto, isPhoto } from './eyes';
 import { applyFarm, isFarm } from './farm';
@@ -109,7 +110,8 @@ const isDay = (kind: string) =>
 	kind === 'cost.add' ||
 	kind === 'yes.say' ||
 	isNursery(kind) ||
-	isTrip(kind);
+	isTrip(kind) ||
+	isBring(kind);
 
 /** What a farmer knows after this. Knowing stays, also when somebody takes back that she came. */
 function learn(farmer: Farmer, lesson: string, now: 'came' | 'passed' | null): Farmer {
@@ -462,6 +464,16 @@ export class Store {
 			.filter((one) => isTrip(one.kind))
 			.reduce((all, one) => applyTrip(all, one as unknown as TripWork), known);
 	}
+	async brings(): Promise<Bring[] | null> {
+		const known = await this.news('bring');
+		if (!known) return null;
+		return (await this.work())
+			.filter((one) => isBring(one.kind))
+			.reduce((all, one) => applyBring(all, one as unknown as BringWork), known);
+	}
+	bring(work: BringWork) {
+		return this.write(() => this.note(work, work.kind === 'bring.load' ? work.data.drive : work.data.order));
+	}
 	drive(works: TripWork[]) {
 		return this.write(async () => {
 			for (const work of works)
@@ -758,6 +770,7 @@ export class Store {
 				if (result.status === 'done') await this.keepJobs(row);
 				if (result.status === 'done' && isNursery(row.kind)) await this.keepNursery(row);
 				if (result.status === 'done' && isTrip(row.kind)) await this.keepTrip(row);
+				if (result.status === 'done' && isBring(row.kind)) await this.keepBring(row);
 				if (result.status === 'done' && isDay(row.kind))
 					await this.db.run('DELETE FROM work WHERE id = ?', [row.id]);
 				else if (result.status === 'done') {
@@ -871,6 +884,10 @@ export class Store {
 	private async keepTrip(work: WorkRow) {
 		const value = applyTrip((await this.news('trips')) ?? [], work as unknown as TripWork);
 		await this.db.run(`UPDATE news SET value = ? WHERE name = 'trips'`, [JSON.stringify(value)]);
+	}
+	private async keepBring(work: WorkRow) {
+		const value = applyBring((await this.news('bring')) ?? [], work as unknown as BringWork);
+		await this.db.run(`UPDATE news SET value = ? WHERE name = 'bring'`, [JSON.stringify(value)]);
 	}
 	private async keepNursery(work: WorkRow) {
 		const known = await this.news('nursery');

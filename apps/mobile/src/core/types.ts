@@ -1,3 +1,4 @@
+import type { Bring, BringWork } from './bring';
 import type { CostNews, CostWork } from './costs';
 import type { FarmerPlants, PlantWork, Thing, Trip, TripWork } from './giving';
 import type { FarmerMoney, PayWork } from './money';
@@ -78,6 +79,7 @@ export type Work =
 	| PhotoWork
 	| NurseryWork
 	| TripWork
+	| BringWork
 	| PayWork
 	| CostWork
 	| YesWork
@@ -455,6 +457,7 @@ export interface News {
 	};
 	nursery: Nursery;
 	trips: Trip[];
+	bring: Bring[];
 	things: Thing[];
 	costs: CostNews;
 	/** What waits for a yes of this person. */

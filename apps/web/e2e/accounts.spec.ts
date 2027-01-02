@@ -62,7 +62,7 @@ test('four pots never mix, and the bank explains itself', async ({ page }, info)
 		await shot(name);
 	}
 	await page.goto('/hq/accounts/income');
-	await page.getByRole('link', { name: 'Receipt for Fresh Corner' }).click();
+	await page.getByRole('link', { name: 'Receipt for Fresh Corner' }).first().click();
 	await expect(page.getByText('This is not a tax invoice.')).toBeVisible();
 	await expectEasyPage(page);
 	await shot('accounts-receipt');
