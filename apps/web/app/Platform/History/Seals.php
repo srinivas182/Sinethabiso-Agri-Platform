@@ -103,6 +103,36 @@ class Seals
         return $broken;
     }
 
+    /**
+     * New seals after the main key changed. The sums stay, so a sum that somebody kept outside still fits.
+     * A seal that was not ours before is not made good: it stays wrong, and the next look says so.
+     *
+     * @return array{int, int}
+     */
+    public function move(string $old, string $new): array
+    {
+        [$moved, $broken, $last] = [0, 0, 0];
+        do {
+            $some = DB::table('history_seals')->whereNotNull('sum')->where('number', '>', $last)->orderBy('number')->limit(1000)->get(['number', 'sum', 'all_lines', 'seal']);
+            foreach ($some as $one) {
+                [$number, $sum, $all] = [(int) $one->number, $one->sum, (int) $one->all_lines];
+                $last = $number;
+                if (hash_equals((string) $one->seal, $this->seal($number, $sum, $all, $new))) {
+                    continue;
+                }
+                if (! hash_equals((string) $one->seal, $this->seal($number, $sum, $all, $old))) {
+                    $broken++;
+
+                    continue;
+                }
+                DB::table('history_seals')->where('number', $number)->update(['seal' => $this->seal($number, $sum, $all, $new)]);
+                $moved++;
+            }
+        } while ($some->count() === 1000);
+
+        return [$moved, $broken];
+    }
+
     /** @return array{lines: int, parts: int, until: string|null, sum: string|null, checked: string|null, unchecked: int, broken: list<array{from: string, to: string, why: string}>} */
     public function state(): array
     {
@@ -157,8 +187,8 @@ class Seals
         return [(int) $row->lines, $row->print];
     }
 
-    private function seal(int $number, string $sum, int $all): string
+    private function seal(int $number, string $sum, int $all, ?string $key = null): string
     {
-        return hash_hmac('sha256', "{$number}:{$sum}:{$all}", (string) config('app.key'));
+        return hash_hmac('sha256', "{$number}:{$sum}:{$all}", $key ?? (string) config('app.key'));
     }
 }

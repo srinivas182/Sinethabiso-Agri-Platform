@@ -15,12 +15,14 @@ use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
 use App\Platform\Field\YesParts;
 use App\Platform\FrontPage;
+use App\Platform\History\Seals;
 use App\Platform\Integrations\Catalog;
 use App\Platform\Languages\Languages;
 use App\Platform\People\Access;
 use App\Platform\People\PersonPhones;
 use App\Platform\People\Roles;
 use App\Platform\Privacy\PersonData;
+use App\Platform\Safety\KeyParts;
 use App\Platform\Screens\Badges;
 use App\Platform\Settings\Settings;
 use App\Platform\Start\StartParts;
@@ -53,6 +55,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(StartParts::class);
         $this->app->singleton(Audiences::class);
         $this->app->singleton(Badges::class);
+        $this->app->singleton(KeyParts::class, function (): KeyParts {
+            $parts = new KeyParts;
+            $parts->locked('users', ['second_step_secret', 'second_step_spare']);
+            $parts->locked('integration_connections', ['credentials']);
+            $parts->step('history_seals', fn (string $old, string $new): array => app(Seals::class)->move($old, $new));
+
+            return $parts;
+        });
         foreach ([Settings::class, Languages::class, Brand::class, Roles::class, Access::class] as $perRequest) {
             $this->app->scoped($perRequest);
         }

@@ -67,6 +67,14 @@ care restore "$old" --yes
 is "$(at tinker --execute 'echo Modules\Farmers\Farmer::orderBy("name")->pluck("name")->join(", ");' | tail -1 | tr -d '\r')" "Forgotten farmer, Jabu" "Jabu is back, and Nomsa stays forgotten"
 is "$(at tinker --execute 'echo Storage::get("photo.txt");' | tail -1 | tr -d '\r')" "a photo" "the photo is back"
 
+say "A stolen main key"
+before="$(sudo grep '^APP_KEY=' $green/.env)"
+care new-key --yes
+[ "$before" != "$(sudo grep '^APP_KEY=' $green/.env)" ] || { echo "WRONG: the key is the same"; exit 1; }
+is "$(sudo grep -c '^APP_PREVIOUS_KEYS=.' $green/.env || true)" 0 "the old key is gone"
+is "$(at tshala:proof | tail -1 | tr -d '\r' | jq -r '"\(.ok) \(.broken)"')" "true 0" "the history is whole with the new key"
+is "$(build)" two "the pages answer"
+
 say "The regular round finds nothing to do, and says hello"
 care round
 is "$(docker compose exec -T db psql -qAtU tshala tshala -c "SELECT (facts->>'number') FROM platform_customers WHERE address = 'green.localhost'")" 22002 "our team knows the version"

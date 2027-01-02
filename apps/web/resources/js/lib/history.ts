@@ -790,6 +790,11 @@ export const happenings: Record<
 		look: 'bg-maize text-soil',
 		text: (s) => `signed in from a new computer or phone, ${s}`,
 	},
+	'key.changed': {
+		icon: KeyRound,
+		look: 'bg-tomato text-white',
+		text: () => 'changed the main key of this installation',
+	},
 	'person.tries': {
 		icon: ShieldCheck,
 		look: 'bg-tomato text-white',
