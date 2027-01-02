@@ -7,6 +7,8 @@ use App\Platform\Field\FieldParts;
 use App\Platform\Field\WardParts;
 use App\Platform\Modules\ModuleManager;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
+use App\Platform\Start\StartParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +19,8 @@ class TrainingServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, WardParts $wards): void
     {
+        $this->app->make(StartParts::class)->need('training', 'lessons', 'Lessons', 'Somebody who knows farming reads them and opens them', '/hq/training/lessons', 'an expert', fn (): bool => Lesson::query()->open()->exists());
+        MyData::add($this->app->make(PersonData::class));
         $work = fn (): PhoneWork => $this->app->make(PhoneWork::class);
         $parts->work('training', 'training.add', fn ($me, $data, $at) => $work()->plan($me, $data, $at));
         $parts->work('training', 'training.came', fn ($me, $data, $at) => $work()->came($me, $data, $at));

@@ -1,0 +1,13 @@
+{
+    "key": "funders",
+    "name": "Results for funders",
+    "description": "What a programme reached, without a name, on a page and on paper.",
+    "product": "control",
+    "icon": "hand-heart",
+    "needs": ["dashboards"],
+    "ready": true,
+    "onByDefault": false,
+    "sprint": 21,
+    "order": 53,
+    "provider": "Modules\\Funders\\FundersServiceProvider"
+}

@@ -7,6 +7,7 @@ import { applyFarm, isFarm } from './farm';
 import { applyPlants, applyTrip, isPlants, isTrip, type PlantWork, type Trip, type TripWork } from './giving';
 import { applyPay, isPay, type PayWork } from './money';
 import { applyNursery, isNursery, type Nursery, type NurseryWork } from './nursery';
+import type { RightWork } from './rights';
 import { applyVisit, inOrder, isVisit } from './round';
 import type {
 	AnimalWork,
@@ -510,6 +511,13 @@ export class Store {
 	}
 	/** Where the money goes, a yes with a signature, or a question. */
 	pay(work: PayWork) {
+		return this.write(async () => {
+			await this.note(work, work.data.farmer);
+			await this.refresh(work.data.farmer);
+		});
+	}
+	/** What a farmer asks about the own data. */
+	askRight(work: RightWork) {
 		return this.write(async () => {
 			await this.note(work, work.data.farmer);
 			await this.refresh(work.data.farmer);

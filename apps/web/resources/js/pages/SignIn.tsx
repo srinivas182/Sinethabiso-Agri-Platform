@@ -1,5 +1,5 @@
-import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRight, Globe, Mail, Phone, TriangleAlert } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowRight, Globe, LifeBuoy, Mail, Phone, TriangleAlert } from 'lucide-react';
 import { type FormEvent, type ReactNode, useEffect, useRef } from 'react';
 import { SpeakButton } from '@/field/parts';
 import { type Pack, texts } from '@/lib/texts';
@@ -103,7 +103,7 @@ function Problem({ children }: { children: ReactNode }) {
 
 export default function SignIn({ step, pack, choices, phone, demoCode, people }: Props) {
 	const t = texts(pack);
-	const { notice } = usePage<{ notice: string | null }>().props;
+	const { notice, doors } = usePage<{ notice: string | null; doors: { help: boolean } }>().props;
 	const form = useForm({ phone: '', email: '', password: '', code: '' });
 	const error = (name: 'phone' | 'email' | 'password' | 'code') =>
 		form.errors[name] ? t(form.errors[name]) : undefined;
@@ -293,6 +293,12 @@ export default function SignIn({ step, pack, choices, phone, demoCode, people }:
 							{t('farmer.signin.again')}
 						</button>
 					</>
+				)}
+				{doors.help && step !== 'second' && (
+					<Link href="/help" className={`${other} mt-2`}>
+						<LifeBuoy size={23} aria-hidden="true" />
+						{t('farmer.help')}
+					</Link>
 				)}
 				{step === 'second' && <p className="mt-6 text-lg">{t('farmer.signin.second.spare')}</p>}
 			</div>

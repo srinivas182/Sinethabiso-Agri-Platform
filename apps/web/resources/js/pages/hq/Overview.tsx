@@ -7,12 +7,13 @@ import { Status } from '@/ui/Status';
 
 interface Props {
 	version: string;
+	start: { next: string | null; steps: number; passed: number; done: number; needs: number };
 	health: { ok: boolean; broken: string[]; total: number };
 	modules: { key: string; name: string; product: Product; state: 'on' | 'off' | 'building' }[];
 	connections: { works: number; fails: number; ready: number };
 }
 
-export default function Overview({ version, health, modules, connections }: Props) {
+export default function Overview({ start, version, health, modules, connections }: Props) {
 	const count = (state: string) => modules.filter((module) => module.state === state).length;
 	const title = health.ok ? 'Everything works' : `Look at this first: ${health.broken[0]}`;
 	const steps = [
@@ -24,6 +25,21 @@ export default function Overview({ version, health, modules, connections }: Prop
 
 	return (
 		<Office title={title} lead={`Tshala ${version}`}>
+			<Link
+				href="/hq/start"
+				className="mb-5 flex flex-wrap items-center gap-5 rounded-3xl bg-soil p-5 text-white sm:px-8"
+			>
+				<Picture name="seed" size={64} />
+				<span className="min-w-0 flex-1 basis-52 text-lg leading-snug">
+					<strong className="block text-2xl">
+						{start.next ? 'Set up your programme' : 'Before real people come'}
+					</strong>
+					{start.next
+						? `${start.passed} of ${start.steps} small steps are done`
+						: `${start.done} of ${start.needs} things are ready`}
+				</span>
+				<ArrowRight size={30} aria-hidden="true" />
+			</Link>
 			<div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
 				<section className="relative overflow-hidden rounded-3xl bg-maize p-6 sm:p-8">
 					<h2 className="text-2xl">{next ? 'Your next step' : 'You are ready'}</h2>

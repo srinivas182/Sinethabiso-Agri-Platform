@@ -15,6 +15,8 @@ use App\Platform\Field\WardParts;
 use App\Platform\Field\YesParts;
 use App\Platform\People\Access;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
+use App\Platform\Start\StartParts;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,8 @@ class PaymentsServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, Produce $produce, Locks $locks, YesParts $yes, ProofParts $proofs, OddParts $odd, OwnFacts $own, Numbers $asked): void
     {
+        $this->app->make(StartParts::class)->need('payments', 'prices', 'Prices for farmers', 'Two people agree to each price', '/hq/money/prices', 'you', fn (): bool => DB::table('prices')->where('state', 'agreed')->exists());
+        MyData::add($this->app->make(PersonData::class));
         $own->tell('payments', 'money', '/my/money', fn (string $farmer, string $language): array => $this->app->make(Money::class)->told($farmer, $language));
         foreach (['owed' => ['Money for farmers, not paid yet', 'owe owed unpaid waiting', 'is for farmers in {area} and not paid yet.'], 'paid' => ['Paid this month', 'paid pay payments spent', 'was paid to farmers in {area} this month.']] as $key => [$name, $words, $says]) {
             $asked->add('payments', $key, $name, $words, 'payments.see', 'money', function (Area $area) use ($key, $says): array {

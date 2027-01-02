@@ -5,6 +5,7 @@ namespace Modules\Visits;
 use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\WardParts;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ class VisitsServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
     {
+        MyData::add($this->app->make(PersonData::class));
         $alerts->find('visits', function (): iterable {
             $today = today()->toDateString();
             // Who leads the ward hears it once for all jobs, and who has the job hears it too.

@@ -1282,3 +1282,31 @@ test('an officer asks and answers by voice, without network', async ({ browser }
 	expect(problems).toEqual([]);
 	await context.close();
 });
+
+test('a farmer says that something is wrong, without network', async ({ browser }, info) => {
+	const at = info.project.name;
+	const problems: string[] = [];
+	const context = await browser.newContext({ ...info.project.use, baseURL: 'http://127.0.0.1:8020' });
+	const page = await context.newPage();
+	page.on('pageerror', (error) => problems.push(error.message));
+	await signIn(page, '082 000 0090');
+	await context.setOffline(true);
+	await press(page, 'Menu');
+	await press(page, 'Farmers');
+	await page.getByText(at === 'tablet' ? 'Nomsa Dlamini' : 'Zanele Khumalo').click();
+	await press(page, 'Privacy');
+	await easy(page, 'rights', at);
+	await press(page, 'Something is wrong');
+	await press(page, 'Write it down');
+	await expect(page.getByText('Write what is wrong.')).toBeVisible();
+	await easy(page, 'rights-wrong', at);
+	await page.getByLabel('What is wrong?').fill('I have three children, and not four.');
+	await press(page, 'Write it down');
+	await expect(page.getByText('It is written down')).toBeInViewport();
+	await easy(page, 'rights-done', at);
+	await context.setOffline(false);
+	await press(page, /waiting to go|All is safe|Sending|Everything is sent/);
+	await expect(page.getByRole('heading', { name: 'Everything is sent' })).toBeVisible({ timeout: 20_000 });
+	expect(problems).toEqual([]);
+	await context.close();
+});

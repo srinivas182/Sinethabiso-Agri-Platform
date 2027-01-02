@@ -9,6 +9,7 @@ use App\Platform\Field\FieldParts;
 use App\Platform\Field\OwnFacts;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -24,6 +25,7 @@ class DistributionServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, Audiences $audiences, OwnFacts $own): void
     {
+        MyData::add($this->app->make(PersonData::class));
         $own->tell('distribution', 'plants', '/my/seedlings', fn (string $farmer, string $language): array => $this->app->make(PhoneGiving::class)->told($farmer, $language));
         $phone = fn (): PhoneGiving => $this->app->make(PhoneGiving::class);
         foreach (['trip.load' => 'load', 'trip.give' => 'give', 'trip.stop' => 'stop', 'wish.add' => 'wish', 'wish.gone' => 'unwish', 'plants.planted' => 'planted', 'plants.died' => 'died'] as $kind => $about) {

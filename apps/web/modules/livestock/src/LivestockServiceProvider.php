@@ -8,6 +8,7 @@ use App\Platform\Field\FieldParts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,7 @@ class LivestockServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts): void
     {
+        MyData::add($this->app->make(PersonData::class));
         $alerts->find('livestock', function (): iterable {
             // Two days is what we promise.
             foreach (DB::table('animal_problems')->join('areas', 'areas.path', '=', 'animal_problems.area_path')->whereNull('animal_problems.closed_at')->whereNull('animal_problems.answered_at')->where('animal_problems.created_at', '<', now()->subDays(2))->groupBy('areas.id', 'areas.name')->selectRaw('areas.id, areas.name, count(*) AS n')->get() as $one) {

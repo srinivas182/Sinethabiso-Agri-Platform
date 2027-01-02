@@ -79,5 +79,6 @@
 	"site.form.busy": "One moment",
 	"site.form.privacy": "We use this only to contact you about the demo, and erase it after 12 months.",
 	"site.form.sent": "Thank you. We will contact you.",
-	"site.form.sent.text": "Have one ward and one crop in mind. That is all you need."
+	"site.form.sent.text": "Have one ward and one crop in mind. That is all you need.",
+	"site.privacy": "Privacy"
 }

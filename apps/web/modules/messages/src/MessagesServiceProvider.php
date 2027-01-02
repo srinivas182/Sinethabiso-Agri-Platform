@@ -6,6 +6,7 @@ use App\Platform\Field\AlertParts;
 use App\Platform\Field\FieldParts;
 use App\Platform\Field\YesParts;
 use App\Platform\People\Access;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class MessagesServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, AlertParts $alerts, YesParts $yes): void
     {
+        MyData::add($this->app->make(PersonData::class));
         $yes->add('messages', 'message', 'SMS to farmers', 'Another person who writes messages, in the area or above', AskMessages::class);
         $alerts->find('messages', function (): iterable {
             foreach (Message::query()->where('state', 'asks')->with('area')->limit(500)->get() as $one) {

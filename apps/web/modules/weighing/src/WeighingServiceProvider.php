@@ -10,6 +10,7 @@ use App\Platform\Field\ProofParts;
 use App\Platform\Field\WardParts;
 use App\Platform\Field\YesParts;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
@@ -27,6 +28,7 @@ class WeighingServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, YesParts $yes, ProofParts $proofs, OddParts $odd, OwnFacts $own): void
     {
+        MyData::add($this->app->make(PersonData::class));
         $own->tell('weighing', 'slips', '/my/slips', fn (string $farmer, string $language): array => Weighing::query()->where('farmer_id', $farmer)->where('weighed_on', '>=', today()->subYear()->toDateString())->orderByDesc('weighed_on')->orderByDesc('weighed_at')->limit(2)->get()
             ->map(fn (Weighing $one): array => ['picture' => $one->picture, 'key' => $one->unit === 'kg' ? 'farmer.ask.slip' : 'farmer.ask.slip-pieces', 'blanks' => ['n' => rtrim(rtrim(number_format((float) $one->net, 1, ',', ' '), '0'), ','), 'name' => $one->name[$language] ?? $one->name['en'], 'day' => $one->weighed_on->locale($language)->isoFormat('dddd D MMMM')]])->all());
         $yes->add('weighing', 'weight', 'Changes of a weight', 'The manager of the area', AskChanges::class);

@@ -10,6 +10,8 @@ use App\Platform\Field\OwnFacts;
 use App\Platform\Field\Produce;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
+use App\Platform\Start\StartParts;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
@@ -24,6 +26,8 @@ class CropsServiceProvider extends ServiceProvider
 {
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, LotFacts $lots, OwnFacts $own): void
     {
+        $this->app->make(StartParts::class)->need('crops', 'crops', 'Growing times', 'Somebody who knows farming opens each crop', '/hq/crops', 'an expert', fn (): bool => Crop::query()->open()->exists());
+        MyData::add($this->app->make(PersonData::class));
         $own->tell('crops', 'farm', '/my/farm', fn (string $farmer, string $language): array => $this->app->make(Farm::class)->told($farmer, $language));
         $lots->tell('crops', fn (array $load): array => $this->app->make(LotSprays::class)->of($load));
         $alerts->find('crops', function (): iterable {

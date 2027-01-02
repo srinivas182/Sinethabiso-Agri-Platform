@@ -21,6 +21,7 @@ import { New } from './screens/New';
 import { Batch, Nursery } from './screens/Nursery';
 import { Outbox } from './screens/Outbox';
 import { BadPlants, Plants } from './screens/Plants';
+import { Rights } from './screens/Rights';
 import { Round, Visit } from './screens/Round';
 import { PinScreen, SignIn } from './screens/SignIn';
 import { Told } from './screens/Told';
@@ -56,6 +57,7 @@ export type Place =
 	| { name: 'stop'; trip: string; id: string }
 	| { name: 'plants'; id: string }
 	| { name: 'money'; id: string }
+	| { name: 'rights'; id: string }
 	| { name: 'bad' }
 	| { name: 'batch'; id: string }
 	| { name: 'told' }
@@ -126,6 +128,7 @@ function Screens() {
 				{now.name === 'stop' && <Stop key={now.id} go={go} trip={now.trip} id={now.id} />}
 				{now.name === 'plants' && <Plants key={now.id} go={go} id={now.id} />}
 				{now.name === 'money' && <Money key={now.id} go={go} id={now.id} />}
+				{now.name === 'rights' && <Rights key={now.id} go={go} id={now.id} />}
 				{now.name === 'bad' && <BadPlants go={go} />}
 				{now.name === 'batch' && <Batch key={now.id} go={go} id={now.id} />}
 				{now.name === 'told' && <Told go={go} />}

@@ -8,6 +8,7 @@ use App\Platform\Field\FieldParts;
 use App\Platform\Field\OwnFacts;
 use App\Platform\Field\WardParts;
 use App\Platform\People\Area;
+use App\Platform\Privacy\PersonData;
 use App\Platform\Support\MonthParts;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,7 @@ class AiHelperServiceProvider extends ServiceProvider
 
     public function boot(FieldParts $parts, WardParts $wards, AlertParts $alerts, OwnFacts $own): void
     {
+        MyData::add($this->app->make(PersonData::class));
         $own->tell('ai-helper', 'officer', '/my/ask', function (string $farmer): array {
             $one = $this->app->make(Helper::class)->officer((string) DB::table('farmers')->where('id', $farmer)->value('area_id'));
 

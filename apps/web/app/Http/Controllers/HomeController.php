@@ -25,6 +25,10 @@ class HomeController
         if ($access->abilities($person) === ['market.buy'] && app(ModuleManager::class)->isOn('market')) {
             return redirect('/shop');
         }
+        // A funder comes for the results, and for nothing else.
+        if ($access->abilities($person) === ['results.see'] && app(ModuleManager::class)->isOn('funders')) {
+            return redirect('/results');
+        }
 
         return Inertia::render('Home', [
             'roles' => $access->of($person)->map(fn (Assignment $one) => [
