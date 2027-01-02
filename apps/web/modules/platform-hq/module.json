@@ -1,12 +1,14 @@
 {
     "key": "platform-hq",
-    "name": "Many customers",
-    "description": "New customers, packages, safe updates and countries.",
+    "name": "Platform HQ",
+    "description": "For our own team: every customer with its own server, signed updates and the state of the backups. It lives in an installation of its own and never sees a farmer.",
     "product": "shared",
     "icon": "building-2",
     "needs": [],
-    "ready": false,
+    "alone": true,
+    "ready": true,
     "onByDefault": false,
     "sprint": 22,
-    "order": 63
+    "order": 63,
+    "provider": "Modules\\PlatformHq\\PlatformHqServiceProvider"
 }

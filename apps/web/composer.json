@@ -55,7 +55,8 @@
             "Modules\\AiHelper\\": "modules/ai-helper/src/",
             "Modules\\Privacy\\": "modules/privacy/src/",
             "Modules\\Support\\": "modules/support/src/",
-            "Modules\\Funders\\": "modules/funders/src/"
+            "Modules\\Funders\\": "modules/funders/src/",
+            "Modules\\PlatformHq\\": "modules/platform-hq/src/"
         }
     },
     "autoload-dev": {

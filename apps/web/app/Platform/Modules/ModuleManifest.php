@@ -25,6 +25,8 @@ final readonly class ModuleManifest
         public ?string $provider,
         public bool $isExtension,
         public string $path,
+        /** Needs an installation of its own, without the modules for farms. */
+        public bool $alone = false,
     ) {}
 
     public static function fromFile(string $file, bool $isExtension): self
@@ -61,6 +63,7 @@ final readonly class ModuleManifest
             provider: $data['provider'] ?? null,
             isExtension: $isExtension,
             path: dirname($file),
+            alone: (bool) ($data['alone'] ?? false),
         );
     }
 }

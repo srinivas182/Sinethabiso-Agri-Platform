@@ -60,6 +60,12 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: composer install --no-interaction --prefer-dist && npm ci --no-audit --no-fund && npm run build
       - run: cp .env.example .env && sed -i 's/TSHALA_SECOND_STEP=true/TSHALA_SECOND_STEP=false/' .env && php artisan key:generate && php artisan migrate --force && php artisan tshala:demo
+      - name: A second installation for our own team
+        run: |
+          PGPASSWORD=tshala createdb -h 127.0.0.1 -U tshala tshala_hq
+          php artisan migrate --force && php artisan tshala:hq demo
+          PHP_CLI_SERVER_WORKERS=2 nohup php artisan serve --host=127.0.0.1 --port=8011 --no-reload > serve-hq.log 2>&1 &
+        env: { DB_DATABASE: tshala_hq, CACHE_PREFIX: hq-, REDIS_PREFIX: hq-, SESSION_COOKIE: hq_session, APP_URL: "http://127.0.0.1:8011", TSHALA_CUSTOMER: "Our own team" }
       - run: npx playwright install --with-deps chromium
       - name: Look at every page
         run: |
@@ -73,9 +79,11 @@ jobs:
         with: { name: pictures, path: "apps/web/shots", retention-days: 14 }
   package:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - run: shellcheck -S warning deploy/*.sh deploy/tshala apps/web/modules/platform-hq/install.sh
+        working-directory: .
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with: { context: apps/web, load: true, tags: "tshala:check", build-args: "APP_BUILD=check", cache-from: type=gha, cache-to: "type=gha,mode=max" }
@@ -83,7 +91,7 @@ jobs:
         working-directory: deploy
         env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }
         run: |
-          printf 'APP_ENV=production\nAPP_KEY=base64:%s\nAPP_URL=https://localhost\nSERVER_NAME=localhost\nLOG_CHANNEL=stderr\nDB_CONNECTION=pgsql\nDB_HOST=db\nDB_DATABASE=tshala\nDB_USERNAME=tshala\nDB_PASSWORD=check\nREDIS_HOST=memory\nREDIS_PASSWORD=check\nSESSION_DRIVER=redis\nCACHE_STORE=redis\nQUEUE_CONNECTION=redis\n' "$(openssl rand -base64 32)" > .env
+          printf 'APP_ENV=production\nAPP_KEY=base64:%s\nAPP_URL=https://localhost:18443\nSERVER_NAME=localhost\nLOG_CHANNEL=stderr\nDB_CONNECTION=pgsql\nDB_HOST=db\nDB_DATABASE=tshala\nDB_USERNAME=tshala\nDB_PASSWORD=check\nREDIS_HOST=memory\nREDIS_PASSWORD=check\nSESSION_DRIVER=redis\nCACHE_STORE=redis\nQUEUE_CONNECTION=redis\n' "$(openssl rand -base64 32)" > .env
           mkdir -p extensions
           docker compose up -d --wait db memory
           docker compose run --rm --no-deps web migrate --force
@@ -94,6 +102,10 @@ jobs:
           sleep 65
           docker compose exec -T web php artisan tinker --execute 'foreach (app(App\Platform\Health\Health::class)->checks() as $c) { echo ($c["ok"] ? "ok   " : "BAD  ").$c["name"].": ".$c["text"].PHP_EOL; }' | tee health.txt
           ! grep -q BAD health.txt
+      - name: A second customer on its own, updates, a broken release, a backup that comes back
+        working-directory: deploy
+        env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }
+        run: sudo apt-get install -yq age rclone jq >/dev/null && bash check.sh
       - if: failure()
         working-directory: deploy
         env: { TSHALA_IMAGE: "tshala:check", HTTP_PORT: "18080", HTTPS_PORT: "18443" }
@@ -101,3 +113,4 @@ jobs:
           docker compose ps -a
           sudo ss -lntup
           docker compose logs --tail=80
+          sudo sh -c 'cd /tmp/green && TSHALA_IMAGE=$(cat current) COMPOSE_PROJECT_NAME=green docker compose logs --tail=60' || true

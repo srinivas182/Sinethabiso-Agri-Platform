@@ -5,13 +5,13 @@ set -euo pipefail
 address="${1:?Write the web address of this server, like test.example.com}"
 folder=/opt/tshala
 
-apt-get update -q && apt-get install -yq ca-certificates curl openssl ufw unattended-upgrades
+apt-get update -q && apt-get install -yq ca-certificates curl openssl jq age rclone ufw unattended-upgrades
 command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
 
 id tshala >/dev/null 2>&1 || useradd --create-home --shell /bin/bash tshala
 usermod -aG docker tshala
-install -d -o tshala -g tshala -m 750 "$folder" "$folder/backups" "$folder/extensions"
+install -d -o tshala -g tshala -m 750 "$folder" "$folder/backups" "$folder/extensions" "$folder/keys" "$folder/trust"
 install -d -o tshala -g tshala -m 700 /home/tshala/.ssh
 
 if [ ! -f "$folder/.env" ]; then
@@ -44,6 +44,13 @@ ENV
 	chown tshala:tshala "$folder/.env"
 fi
 
+if [ ! -f "$folder/keys/backup.key" ]; then
+	age-keygen -o "$folder/keys/backup.key" 2>/dev/null && age-keygen -y "$folder/keys/backup.key" > "$folder/keys/backup.pub"
+	touch "$folder/rclone.conf" && chown -R tshala:tshala "$folder/keys" "$folder/rclone.conf"
+fi
+cat > /etc/cron.d/tshala-care <<CRON
+*/10 * * * * tshala $folder/tshala round >> $folder/state/care.log 2>&1
+CRON
 key=/home/tshala/.ssh/deploy
 if [ ! -f "$key" ]; then
 	ssh-keygen -q -t ed25519 -N '' -C tshala-deploy -f "$key"

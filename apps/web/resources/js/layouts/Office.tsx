@@ -5,8 +5,10 @@ import {
 	Banknote,
 	Bell,
 	Blocks,
+	Building2,
 	CircleCheck,
 	CircleCheckBig,
+	DatabaseBackup,
 	Egg,
 	FileText,
 	Flower2,
@@ -73,6 +75,8 @@ interface Item {
 	icon: LucideIcon;
 	tile: string;
 	module?: string;
+	/** Not in the installation that has this module. */
+	without?: string;
 	/** Pages under this address belong here too. */
 	also?: string;
 	/** Only for a person who may do this. */
@@ -84,7 +88,30 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: '',
 		items: [
-			{ href: '/hq', name: 'Overview', icon: House, tile: 'bg-maize text-soil', may: 'modules.manage' },
+			{
+				href: '/hq',
+				name: 'Overview',
+				icon: House,
+				tile: 'bg-maize text-soil',
+				may: 'modules.manage',
+				without: 'platform-hq',
+			},
+			{
+				href: '/hq/customers',
+				name: 'Customers',
+				icon: Building2,
+				tile: 'bg-spinach text-white',
+				module: 'platform-hq',
+				may: 'modules.manage',
+			},
+			{
+				href: '/hq/releases',
+				name: 'Releases',
+				icon: Rocket,
+				tile: 'bg-tomato text-white',
+				module: 'platform-hq',
+				may: 'modules.manage',
+			},
 			{ href: '/home', name: 'Home', icon: House, tile: 'bg-maize text-soil', unless: 'modules.manage' },
 			{
 				href: '/hq/today',
@@ -436,7 +463,14 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: 'Set up',
 		items: [
-			{ href: '/hq/start', name: 'Start', icon: Rocket, tile: 'bg-maize text-soil', may: 'modules.manage' },
+			{
+				href: '/hq/start',
+				name: 'Start',
+				icon: Rocket,
+				tile: 'bg-maize text-soil',
+				may: 'modules.manage',
+				without: 'platform-hq',
+			},
 			{
 				href: '/hq/modules',
 				name: 'Modules',
@@ -471,6 +505,13 @@ const groups: { name: string; items: Item[] }[] = [
 	{
 		name: 'Control',
 		items: [
+			{
+				href: '/hq/care',
+				name: 'Updates and backups',
+				icon: DatabaseBackup,
+				tile: 'bg-spinach text-white',
+				may: 'health.see',
+			},
 			{ href: '/hq/health', name: 'Health', icon: Activity, tile: 'bg-tomato text-white', may: 'health.see' },
 			{
 				href: '/hq/privacy',
@@ -525,6 +566,7 @@ function Navigation({
 			items: group.items.filter(
 				(item) =>
 					(!item.module || modulesOn.includes(item.module)) &&
+					(!item.without || !modulesOn.includes(item.without)) &&
 					(!item.may || [item.may].flat().some((one) => may.includes(one))) &&
 					!(item.unless && may.includes(item.unless)),
 			),

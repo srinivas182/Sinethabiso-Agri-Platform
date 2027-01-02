@@ -747,6 +747,44 @@ export const happenings: Record<
 		text: (s) => `stopped a link to the results of ${s}`,
 	},
 	'languages.wanted': { icon: ShieldCheck, look: 'bg-water text-white', text: () => `chose the languages` },
+	'care.wish': {
+		icon: ShieldCheck,
+		look: 'bg-water text-white',
+		text: () => `changed when updates may come`,
+	},
+	'privacy.again': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `forgot ${s} farmers again after a backup came back`,
+	},
+	'hq.customer': { icon: ShieldCheck, look: 'bg-spinach text-white', text: (s) => `added the customer ${s}` },
+	'hq.customer-changed': {
+		icon: ShieldCheck,
+		look: 'bg-maize text-soil',
+		text: (s) => `changed the customer ${s}`,
+	},
+	'hq.customer-stopped': {
+		icon: ShieldCheck,
+		look: 'bg-mist text-soil',
+		text: (s) => `ended the updates for ${s}`,
+	},
+	'hq.code': { icon: ShieldCheck, look: 'bg-water text-white', text: (s) => `made an install line for ${s}` },
+	'hq.key': {
+		icon: ShieldCheck,
+		look: 'bg-beetroot text-white',
+		text: (s) => `added the signing key of ${s}`,
+	},
+	'hq.key-gone': {
+		icon: ShieldCheck,
+		look: 'bg-mist text-soil',
+		text: (s) => `took away the signing key of ${s}`,
+	},
+	'hq.release': { icon: ShieldCheck, look: 'bg-spinach text-white', text: (s) => `brought version ${s}` },
+	'hq.stage': {
+		icon: ShieldCheck,
+		look: 'bg-water text-white',
+		text: (s) => `changed who gets version ${s}`,
+	},
 	'question.replied': {
 		icon: Mic,
 		look: 'bg-beetroot text-white',

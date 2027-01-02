@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AreasController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\CareController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IntegrationsController;
@@ -76,6 +77,8 @@ Route::middleware('auth')->prefix('hq')->group(function (): void {
         Route::delete('/languages/{language}/voice', [LanguagesController::class, 'erase']);
     });
     Route::get('/health', [HealthController::class, 'show'])->middleware('may:health.see');
+    Route::get('/care', [CareController::class, 'show'])->middleware('may:health.see');
+    Route::post('/care', [CareController::class, 'want'])->middleware('may:modules.manage');
 
     Route::get('/people', [PeopleController::class, 'index'])->middleware('may:people.see');
     Route::middleware('may:people.manage')->group(function (): void {

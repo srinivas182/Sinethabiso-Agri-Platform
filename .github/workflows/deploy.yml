@@ -44,6 +44,6 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
           go() { ssh -i ~/.ssh/id -o StrictHostKeyChecking=yes "tshala@$SSH_HOST" "$@"; }
-          scp -i ~/.ssh/id -o StrictHostKeyChecking=yes deploy/compose.yml deploy/release.sh "tshala@$SSH_HOST:/opt/tshala/"
+          scp -i ~/.ssh/id -o StrictHostKeyChecking=yes deploy/compose.yml deploy/release.sh deploy/tshala "tshala@$SSH_HOST:/opt/tshala/"
           printf '%s' "$REGISTRY_TOKEN" | go "docker login ghcr.io -u '$ACTOR' --password-stdin" >/dev/null
           go "bash /opt/tshala/release.sh '$IMAGE'; result=\$?; docker logout ghcr.io >/dev/null; exit \$result"
