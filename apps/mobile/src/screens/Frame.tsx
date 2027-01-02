@@ -14,7 +14,7 @@ import {
 	WifiOff,
 	X,
 } from 'lucide-react-native';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Circle, Path, Svg } from 'react-native-svg';
@@ -88,12 +88,19 @@ export function Frame({
 	children,
 	scroll = true,
 	back = c.white,
+	top,
 }: {
 	go: Go;
 	children: ReactNode;
 	scroll?: boolean;
 	back?: string;
+	/** When this changes, the page goes to its top, because something new stands there. */
+	top?: unknown;
 }) {
+	const page = useRef<ScrollView>(null);
+	useEffect(() => {
+		if (top) page.current?.scrollTo({ y: 0, animated: false });
+	}, [top]);
 	const safe = useSafeAreaInsets();
 	const { lock, signOut } = useField();
 	const counts = useStored((store) => store.counts());
@@ -183,7 +190,7 @@ export function Frame({
 			</View>
 			<NetBar go={go} />
 			{scroll ? (
-				<ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={inner}>
+				<ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={inner}>
 					{children}
 				</ScrollView>
 			) : (

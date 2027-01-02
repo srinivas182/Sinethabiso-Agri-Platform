@@ -116,7 +116,7 @@ export function Ask({ go }: { go: Go }) {
 	};
 	const on = ears === 'listening';
 	return (
-		<Frame go={go}>
+		<Frame go={go} top={found}>
 			<View style={{ gap: 16 }}>
 				<Head title="Ask" onBack={() => go({ name: 'home' })} />
 				{/* The answer stands on top, where the eyes are. */}

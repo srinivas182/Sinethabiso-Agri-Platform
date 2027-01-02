@@ -1259,6 +1259,7 @@ test('an officer asks and answers by voice, without network', async ({ browser }
 	await page.getByLabel('Your question').fill(`Which medicine for a goat? ${at}`);
 	await press(page, 'Ask this');
 	await expect(page.getByText('Nobody may guess about this. An expert gets your question.')).toBeVisible();
+	await expect(page.getByText('Nobody may guess about this. An expert gets your question.')).toBeInViewport();
 	await expect(page.getByText('On its way')).toBeVisible();
 	await easy(page, 'ask-person', at);
 
